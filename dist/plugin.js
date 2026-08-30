@@ -13834,7 +13834,28 @@ async function fetchPointWeather(options) {
             sample = parseWindyPointForecast(res, lat, lon, timeUtc, model);
         }
         catch (err) {
-            // Graceful fallback to oceanic simulation if network times out or model unavailable
+            sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+        }
+    }
+    else if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
+        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API
+        try {
+            const isoTime = new Date(timeUtc).toISOString();
+            const dateStr = isoTime.split('T')[0];
+            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const [marineRes, weatherRes] = await Promise.all([
+                fetch(marineUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null),
+                fetch(weatherUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+            ]);
+            if (marineRes || weatherRes) {
+                sample = parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model);
+            }
+            else {
+                sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+            }
+        }
+        catch (e) {
             sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
         }
     }
@@ -13959,6 +13980,77 @@ function simulateRealisticOceanWeather(lat, lon, timeUtc, model) {
         // General drift
         currentSpeedKnots = 0.5 + 0.2 * Math.sin(lat * 0.3 + lon * 0.2);
         currentDirectionDeg = (windDirectionDeg + 45) % 360; // Ekman transport
+    }
+    const beaufort = getBeaufortScale(windSpeedKnots);
+    return {
+        lat,
+        lon,
+        timeUtc,
+        formattedTimeUtc: formatUtcDateTime(timeUtc),
+        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+        beaufortScale: beaufort.scale,
+        beaufortDescription: beaufort.description,
+        waveHeightM: Number(waveHeightM.toFixed(2)),
+        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+        swellHeightM: Number(swellHeightM.toFixed(2)),
+        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+        modelUsed: model,
+        isInterpolated: false,
+        confidenceLevel: 'HIGH'
+    };
+}
+function parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model) {
+    const hourIdx = new Date(timeUtc).getUTCHours();
+    let windSpeedKnots = 14.0;
+    let windDirectionDeg = 240.0;
+    let waveHeightM = 1.8;
+    let waveDirectionDeg = 240.0;
+    let wavePeriodSec = 7.0;
+    let swellHeightM = 1.2;
+    let swellDirectionDeg = 230.0;
+    let swellPeriodSec = 9.0;
+    let currentSpeedKnots = 0.5;
+    let currentDirectionDeg = 90.0;
+    if (weatherRes?.hourly) {
+        const h = weatherRes.hourly;
+        if (h.wind_speed_10m && h.wind_speed_10m[hourIdx] !== undefined) {
+            windSpeedKnots = Number(h.wind_speed_10m[hourIdx]) || 14.0;
+        }
+        if (h.wind_direction_10m && h.wind_direction_10m[hourIdx] !== undefined) {
+            windDirectionDeg = Number(h.wind_direction_10m[hourIdx]) || 240.0;
+        }
+    }
+    if (marineRes?.hourly) {
+        const mh = marineRes.hourly;
+        if (mh.wave_height && mh.wave_height[hourIdx] !== undefined) {
+            waveHeightM = Number(mh.wave_height[hourIdx]) || 1.8;
+        }
+        if (mh.wave_direction && mh.wave_direction[hourIdx] !== undefined) {
+            waveDirectionDeg = Number(mh.wave_direction[hourIdx]) || 240.0;
+        }
+        if (mh.wave_period && mh.wave_period[hourIdx] !== undefined) {
+            wavePeriodSec = Number(mh.wave_period[hourIdx]) || 7.0;
+        }
+        if (mh.swell_wave_height && mh.swell_wave_height[hourIdx] !== undefined) {
+            swellHeightM = Number(mh.swell_wave_height[hourIdx]) || 1.2;
+        }
+        if (mh.swell_wave_direction && mh.swell_wave_direction[hourIdx] !== undefined) {
+            swellDirectionDeg = Number(mh.swell_wave_direction[hourIdx]) || 230.0;
+        }
+        if (mh.swell_wave_period && mh.swell_wave_period[hourIdx] !== undefined) {
+            swellPeriodSec = Number(mh.swell_wave_period[hourIdx]) || 9.0;
+        }
+        if (mh.ocean_current_velocity && mh.ocean_current_velocity[hourIdx] !== undefined) {
+            currentSpeedKnots = (Number(mh.ocean_current_velocity[hourIdx]) || 0.25) * 1.94384;
+        }
+        if (mh.ocean_current_direction && mh.ocean_current_direction[hourIdx] !== undefined) {
+            currentDirectionDeg = Number(mh.ocean_current_direction[hourIdx]) || 90.0;
+        }
     }
     const beaufort = getBeaufortScale(windSpeedKnots);
     return {

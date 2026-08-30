@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherPlanShip — Commercial Ship Passage Planning & Weather Routing</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚓</text></svg>">
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0b132b;
+            color: #f1f5f9;
+        }
+
+        #app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* Full Screen Leaflet Map */
+        #map {
+            flex: 1;
+            height: 100%;
+            width: 100%;
+            background: #060a17;
+            z-index: 1;
+        }
+
+        /* WeatherPlanShip Sidebar */
+        #sidebar-container {
+            width: 420px;
+            min-width: 380px;
+            max-width: 450px;
+            height: 100%;
+            background: #0b132b;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #1e293b;
+        }
+
+        #weatherplanship-app {
+            height: 100%;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        /* Top Navbar Controls over Map */
+        .map-top-bar {
+            position: absolute;
+            top: 14px;
+            left: 56px;
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(11, 19, 43, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+            font-size: 12px;
+        }
+
+        .map-brand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            color: #00d2d3;
+            letter-spacing: 0.5px;
+        }
+
+        .map-badge {
+            background: #1e293b;
+            color: #94a3b8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        /* Custom Leaflet Dark Tooltips & Popups */
+        .leaflet-popup-content-wrapper {
+            background: #0b132b;
+            color: #f1f5f9;
+            border: 1px solid #00d2d3;
+            border-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .leaflet-popup-tip {
+            background: #0b132b;
+        }
+
+        .leaflet-popup-content {
+            margin: 8px 12px;
+            line-height: 1.4;
+            color: #f1f5f9;
+        }
+
+        .leaflet-container {
+            background-color: #060a17;
+        }
+
+        @media (max-width: 768px) {
+            #app-container {
+                flex-direction: column;
+            }
+            #sidebar-container {
+                width: 100%;
+                max-width: 100%;
+                height: 50vh;
+            }
+            #map {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- Leaflet Map Canvas -->
+        <div id="map"></div>
+
+        <!-- Top Status Bar -->
+        <div class="map-top-bar">
+            <div class="map-brand">
+                <span>⚓</span>
+                <span>WeatherPlanShip</span>
+            </div>
+            <span class="map-badge">STANDALONE EDITION</span>
+            <span style="color:#64748b;">|</span>
+            <span style="color:#94a3b8;font-size:11px;">Created by <strong>@c.wijaya.t</strong> (GitHub: <strong>@rcwpt</strong>)</span>
+        </div>
+
+        <!-- Sidebar Hosting WeatherPlanShip Engine & UI -->
+        <div id="sidebar-container">
+            <div id="weatherplanship-app"></div>
+        </div>
+    </div>
+
+    <!-- Map Initialization Script -->
+    <script>
+        // Initialize Global Leaflet Map
+        const map = L.map('map', {
+            center: [20.0, 120.0],
+            zoom: 4,
+            zoomControl: true,
+            attributionControl: true
+        });
+
+        // Base Layer: CartoDB Dark Matter (High Contrast Maritime Theme)
+        const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">CARTO</a> &bull; WeatherPlanShip',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Satellite Imagery Layer
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; ESRI World Imagery',
+            maxZoom: 18
+        });
+
+        // OpenSeaMap Maritime Overlay (Seamarks, buoys, lighthouses, navigation channels)
+        const seaMarksLayer = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="http://www.openseamap.org">OpenSeaMap</a>',
+            maxZoom: 18
+        }).addTo(map);
+
+        // Layer Controls
+        const baseMaps = {
+            "🌙 Dark Maritime Nautical": darkLayer,
+            "🛰️ Global Satellite": satelliteLayer
+        };
+
+        const overlayMaps = {
+            "⚓ OpenSeaMap Seamarks & Buoys": seaMarksLayer
+        };
+
+        L.control.layers(baseMaps, overlayMaps, { position: 'topleft' }).addTo(map);
+
+        // Expose global map instance for WeatherPlanShip Map Renderer
+        window.map = map;
+        window.leafletMap = map;
+        window.L = L;
+    </script>
+
+    <!-- Load Standalone WeatherPlanShip Svelte App Bundle -->
+    <script src="dist/standalone.js"></script>
+
+</body>
+</html>

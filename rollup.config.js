@@ -3,7 +3,6 @@ import resolve from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 import typescript from '@rollup/plugin-typescript';
 import json from '@rollup/plugin-json';
-import css from 'rollup-plugin-css-only';
 import sveltePreprocess from 'svelte-preprocess';
 import fs from 'fs';
 
@@ -32,35 +31,75 @@ function copyPluginConfig() {
     };
 }
 
-export default {
-    input: 'src/plugin.svelte',
-    output: {
-        format: 'es',
-        name: 'windyPluginWeatherPlanShip',
-        file: 'dist/plugin.js',
-        sourcemap: true
+export default [
+    // 1. Windy Plugin ES Module Bundle
+    {
+        input: 'src/plugin.svelte',
+        output: {
+            format: 'es',
+            name: 'windyPluginWeatherPlanShip',
+            file: 'dist/plugin.js',
+            sourcemap: true
+        },
+        external: (id) => id.startsWith('@windy/') || id === 'leaflet',
+        plugins: [
+            svelte({
+                preprocess: sveltePreprocess(),
+                emitCss: false,
+                compilerOptions: {
+                    dev: true,
+                    accessors: true
+                }
+            }),
+            resolve({
+                browser: true,
+                dedupe: ['svelte'],
+                preferBuiltins: false
+            }),
+            commonjs(),
+            typescript({
+                sourceMap: true,
+                inlineSources: true
+            }),
+            json(),
+            copyPluginConfig()
+        ]
     },
-    external: (id) => id.startsWith('@windy/') || id === 'leaflet',
-    plugins: [
-        svelte({
-            preprocess: sveltePreprocess(),
-            emitCss: false,
-            compilerOptions: {
-                dev: true,
-                accessors: true
+
+    // 2. Standalone Web App IIFE Bundle (Runs in any browser without server)
+    {
+        input: 'src/standalone.ts',
+        output: {
+            format: 'iife',
+            name: 'WeatherPlanShipApp',
+            file: 'dist/standalone.js',
+            sourcemap: true,
+            globals: {
+                leaflet: 'L',
+                '@windy/map': '{ map: window.map, whenMapInitialized: (cb) => cb(window.map) }'
             }
-        }),
-        resolve({
-            browser: true,
-            dedupe: ['svelte'],
-            preferBuiltins: false
-        }),
-        commonjs(),
-        typescript({
-            sourceMap: true,
-            inlineSources: true
-        }),
-        json(),
-        copyPluginConfig()
-    ]
-};
+        },
+        external: (id) => id.startsWith('@windy/') || id === 'leaflet',
+        plugins: [
+            svelte({
+                preprocess: sveltePreprocess(),
+                emitCss: false,
+                compilerOptions: {
+                    dev: true,
+                    accessors: true
+                }
+            }),
+            resolve({
+                browser: true,
+                dedupe: ['svelte'],
+                preferBuiltins: false
+            }),
+            commonjs(),
+            typescript({
+                sourceMap: true,
+                inlineSources: true
+            }),
+            json()
+        ]
+    }
+];

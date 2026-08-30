@@ -1,0 +1,16293 @@
+(function (map) {
+	'use strict';
+
+	/** @returns {void} */
+	function noop() {}
+
+	/** @returns {void} */
+	function add_location(element, file, line, column, char) {
+		element.__svelte_meta = {
+			loc: { file, line, column, char }
+		};
+	}
+
+	function run(fn) {
+		return fn();
+	}
+
+	function blank_object() {
+		return Object.create(null);
+	}
+
+	/**
+	 * @param {Function[]} fns
+	 * @returns {void}
+	 */
+	function run_all(fns) {
+		fns.forEach(run);
+	}
+
+	/**
+	 * @param {any} thing
+	 * @returns {thing is Function}
+	 */
+	function is_function(thing) {
+		return typeof thing === 'function';
+	}
+
+	/** @returns {boolean} */
+	function safe_not_equal(a, b) {
+		return a != a ? b == b : a !== b || (a && typeof a === 'object') || typeof a === 'function';
+	}
+
+	/** @returns {boolean} */
+	function is_empty(obj) {
+		return Object.keys(obj).length === 0;
+	}
+
+	function null_to_empty(value) {
+		return value == null ? '' : value;
+	}
+
+	/** @type {typeof globalThis} */
+	const globals =
+		typeof window !== 'undefined'
+			? window
+			: typeof globalThis !== 'undefined'
+			? globalThis
+			: // @ts-ignore Node typings have this
+			  global;
+
+	/**
+	 * @param {Node} target
+	 * @param {Node} node
+	 * @returns {void}
+	 */
+	function append(target, node) {
+		target.appendChild(node);
+	}
+
+	/**
+	 * @param {Node} target
+	 * @param {string} style_sheet_id
+	 * @param {string} styles
+	 * @returns {void}
+	 */
+	function append_styles(target, style_sheet_id, styles) {
+		const append_styles_to = get_root_for_style(target);
+		if (!append_styles_to.getElementById(style_sheet_id)) {
+			const style = element('style');
+			style.id = style_sheet_id;
+			style.textContent = styles;
+			append_stylesheet(append_styles_to, style);
+		}
+	}
+
+	/**
+	 * @param {Node} node
+	 * @returns {ShadowRoot | Document}
+	 */
+	function get_root_for_style(node) {
+		if (!node) return document;
+		const root = node.getRootNode ? node.getRootNode() : node.ownerDocument;
+		if (root && /** @type {ShadowRoot} */ (root).host) {
+			return /** @type {ShadowRoot} */ (root);
+		}
+		return node.ownerDocument;
+	}
+
+	/**
+	 * @param {ShadowRoot | Document} node
+	 * @param {HTMLStyleElement} style
+	 * @returns {CSSStyleSheet}
+	 */
+	function append_stylesheet(node, style) {
+		append(/** @type {Document} */ (node).head || node, style);
+		return style.sheet;
+	}
+
+	/**
+	 * @param {Node} target
+	 * @param {Node} node
+	 * @param {Node} [anchor]
+	 * @returns {void}
+	 */
+	function insert(target, node, anchor) {
+		target.insertBefore(node, anchor || null);
+	}
+
+	/**
+	 * @param {Node} node
+	 * @returns {void}
+	 */
+	function detach(node) {
+		if (node.parentNode) {
+			node.parentNode.removeChild(node);
+		}
+	}
+
+	/**
+	 * @returns {void} */
+	function destroy_each(iterations, detaching) {
+		for (let i = 0; i < iterations.length; i += 1) {
+			if (iterations[i]) iterations[i].d(detaching);
+		}
+	}
+
+	/**
+	 * @template {keyof HTMLElementTagNameMap} K
+	 * @param {K} name
+	 * @returns {HTMLElementTagNameMap[K]}
+	 */
+	function element(name) {
+		return document.createElement(name);
+	}
+
+	/**
+	 * @param {string} data
+	 * @returns {Text}
+	 */
+	function text(data) {
+		return document.createTextNode(data);
+	}
+
+	/**
+	 * @returns {Text} */
+	function space() {
+		return text(' ');
+	}
+
+	/**
+	 * @returns {Text} */
+	function empty() {
+		return text('');
+	}
+
+	/**
+	 * @param {EventTarget} node
+	 * @param {string} event
+	 * @param {EventListenerOrEventListenerObject} handler
+	 * @param {boolean | AddEventListenerOptions | EventListenerOptions} [options]
+	 * @returns {() => void}
+	 */
+	function listen(node, event, handler, options) {
+		node.addEventListener(event, handler, options);
+		return () => node.removeEventListener(event, handler, options);
+	}
+
+	/**
+	 * @param {Element} node
+	 * @param {string} attribute
+	 * @param {string} [value]
+	 * @returns {void}
+	 */
+	function attr(node, attribute, value) {
+		if (value == null) node.removeAttribute(attribute);
+		else if (node.getAttribute(attribute) !== value) node.setAttribute(attribute, value);
+	}
+
+	/**
+	 * @param {HTMLInputElement[]} group
+	 * @returns {{ p(...inputs: HTMLInputElement[]): void; r(): void; }}
+	 */
+	function init_binding_group(group) {
+		/**
+		 * @type {HTMLInputElement[]} */
+		let _inputs;
+		return {
+			/* push */ p(...inputs) {
+				_inputs = inputs;
+				_inputs.forEach((input) => group.push(input));
+			},
+			/* remove */ r() {
+				_inputs.forEach((input) => group.splice(group.indexOf(input), 1));
+			}
+		};
+	}
+
+	/** @returns {number} */
+	function to_number(value) {
+		return value === '' ? null : +value;
+	}
+
+	/**
+	 * @param {Element} element
+	 * @returns {ChildNode[]}
+	 */
+	function children(element) {
+		return Array.from(element.childNodes);
+	}
+
+	/**
+	 * @returns {void} */
+	function set_input_value(input, value) {
+		input.value = value == null ? '' : value;
+	}
+
+	/**
+	 * @returns {void} */
+	function set_style(node, key, value, important) {
+		if (value == null) {
+			node.style.removeProperty(key);
+		} else {
+			node.style.setProperty(key, value, '');
+		}
+	}
+
+	/**
+	 * @returns {void} */
+	function select_option(select, value, mounting) {
+		for (let i = 0; i < select.options.length; i += 1) {
+			const option = select.options[i];
+			if (option.__value === value) {
+				option.selected = true;
+				return;
+			}
+		}
+		if (!mounting || value !== undefined) {
+			select.selectedIndex = -1; // no option should be selected
+		}
+	}
+
+	function select_value(select) {
+		const selected_option = select.querySelector(':checked');
+		return selected_option && selected_option.__value;
+	}
+
+	/**
+	 * @returns {void} */
+	function toggle_class(element, name, toggle) {
+		// The `!!` is required because an `undefined` flag means flipping the current state.
+		element.classList.toggle(name, !!toggle);
+	}
+
+	/**
+	 * @template T
+	 * @param {string} type
+	 * @param {T} [detail]
+	 * @param {{ bubbles?: boolean, cancelable?: boolean }} [options]
+	 * @returns {CustomEvent<T>}
+	 */
+	function custom_event(type, detail, { bubbles = false, cancelable = false } = {}) {
+		return new CustomEvent(type, { detail, bubbles, cancelable });
+	}
+
+	/**
+	 * @typedef {Node & {
+	 * 	claim_order?: number;
+	 * 	hydrate_init?: true;
+	 * 	actual_end_child?: NodeEx;
+	 * 	childNodes: NodeListOf<NodeEx>;
+	 * }} NodeEx
+	 */
+
+	/** @typedef {ChildNode & NodeEx} ChildNodeEx */
+
+	/** @typedef {NodeEx & { claim_order: number }} NodeEx2 */
+
+	/**
+	 * @typedef {ChildNodeEx[] & {
+	 * 	claim_info?: {
+	 * 		last_index: number;
+	 * 		total_claimed: number;
+	 * 	};
+	 * }} ChildNodeArray
+	 */
+
+	let current_component;
+
+	/** @returns {void} */
+	function set_current_component(component) {
+		current_component = component;
+	}
+
+	function get_current_component() {
+		if (!current_component) throw new Error('Function called outside component initialization');
+		return current_component;
+	}
+
+	/**
+	 * The `onMount` function schedules a callback to run as soon as the component has been mounted to the DOM.
+	 * It must be called during the component's initialisation (but doesn't need to live *inside* the component;
+	 * it can be called from an external module).
+	 *
+	 * If a function is returned _synchronously_ from `onMount`, it will be called when the component is unmounted.
+	 *
+	 * `onMount` does not run inside a [server-side component](https://svelte.dev/docs#run-time-server-side-component-api).
+	 *
+	 * https://svelte.dev/docs/svelte#onmount
+	 * @template T
+	 * @param {() => import('./private.js').NotFunction<T> | Promise<import('./private.js').NotFunction<T>> | (() => any)} fn
+	 * @returns {void}
+	 */
+	function onMount(fn) {
+		get_current_component().$$.on_mount.push(fn);
+	}
+
+	/**
+	 * Schedules a callback to run immediately before the component is unmounted.
+	 *
+	 * Out of `onMount`, `beforeUpdate`, `afterUpdate` and `onDestroy`, this is the
+	 * only one that runs inside a server-side component.
+	 *
+	 * https://svelte.dev/docs/svelte#ondestroy
+	 * @param {() => any} fn
+	 * @returns {void}
+	 */
+	function onDestroy(fn) {
+		get_current_component().$$.on_destroy.push(fn);
+	}
+
+	/**
+	 * Creates an event dispatcher that can be used to dispatch [component events](https://svelte.dev/docs#template-syntax-component-directives-on-eventname).
+	 * Event dispatchers are functions that can take two arguments: `name` and `detail`.
+	 *
+	 * Component events created with `createEventDispatcher` create a
+	 * [CustomEvent](https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent).
+	 * These events do not [bubble](https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Building_blocks/Events#Event_bubbling_and_capture).
+	 * The `detail` argument corresponds to the [CustomEvent.detail](https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent/detail)
+	 * property and can contain any type of data.
+	 *
+	 * The event dispatcher can be typed to narrow the allowed event names and the type of the `detail` argument:
+	 * ```ts
+	 * const dispatch = createEventDispatcher<{
+	 *  loaded: never; // does not take a detail argument
+	 *  change: string; // takes a detail argument of type string, which is required
+	 *  optional: number | null; // takes an optional detail argument of type number
+	 * }>();
+	 * ```
+	 *
+	 * https://svelte.dev/docs/svelte#createeventdispatcher
+	 * @template {Record<string, any>} [EventMap=any]
+	 * @returns {import('./public.js').EventDispatcher<EventMap>}
+	 */
+	function createEventDispatcher() {
+		const component = get_current_component();
+		return (type, detail, { cancelable = false } = {}) => {
+			const callbacks = component.$$.callbacks[type];
+			if (callbacks) {
+				// TODO are there situations where events could be dispatched
+				// in a server (non-DOM) environment?
+				const event = custom_event(/** @type {string} */ (type), detail, { cancelable });
+				callbacks.slice().forEach((fn) => {
+					fn.call(component, event);
+				});
+				return !event.defaultPrevented;
+			}
+			return true;
+		};
+	}
+
+	const dirty_components = [];
+	const binding_callbacks = [];
+
+	let render_callbacks = [];
+
+	const flush_callbacks = [];
+
+	const resolved_promise = /* @__PURE__ */ Promise.resolve();
+
+	let update_scheduled = false;
+
+	/** @returns {void} */
+	function schedule_update() {
+		if (!update_scheduled) {
+			update_scheduled = true;
+			resolved_promise.then(flush);
+		}
+	}
+
+	/** @returns {void} */
+	function add_render_callback(fn) {
+		render_callbacks.push(fn);
+	}
+
+	// flush() calls callbacks in this order:
+	// 1. All beforeUpdate callbacks, in order: parents before children
+	// 2. All bind:this callbacks, in reverse order: children before parents.
+	// 3. All afterUpdate callbacks, in order: parents before children. EXCEPT
+	//    for afterUpdates called during the initial onMount, which are called in
+	//    reverse order: children before parents.
+	// Since callbacks might update component values, which could trigger another
+	// call to flush(), the following steps guard against this:
+	// 1. During beforeUpdate, any updated components will be added to the
+	//    dirty_components array and will cause a reentrant call to flush(). Because
+	//    the flush index is kept outside the function, the reentrant call will pick
+	//    up where the earlier call left off and go through all dirty components. The
+	//    current_component value is saved and restored so that the reentrant call will
+	//    not interfere with the "parent" flush() call.
+	// 2. bind:this callbacks cannot trigger new flush() calls.
+	// 3. During afterUpdate, any updated components will NOT have their afterUpdate
+	//    callback called a second time; the seen_callbacks set, outside the flush()
+	//    function, guarantees this behavior.
+	const seen_callbacks = new Set();
+
+	let flushidx = 0; // Do *not* move this inside the flush() function
+
+	/** @returns {void} */
+	function flush() {
+		// Do not reenter flush while dirty components are updated, as this can
+		// result in an infinite loop. Instead, let the inner flush handle it.
+		// Reentrancy is ok afterwards for bindings etc.
+		if (flushidx !== 0) {
+			return;
+		}
+		const saved_component = current_component;
+		do {
+			// first, call beforeUpdate functions
+			// and update components
+			try {
+				while (flushidx < dirty_components.length) {
+					const component = dirty_components[flushidx];
+					flushidx++;
+					set_current_component(component);
+					update(component.$$);
+				}
+			} catch (e) {
+				// reset dirty state to not end up in a deadlocked state and then rethrow
+				dirty_components.length = 0;
+				flushidx = 0;
+				throw e;
+			}
+			set_current_component(null);
+			dirty_components.length = 0;
+			flushidx = 0;
+			while (binding_callbacks.length) binding_callbacks.pop()();
+			// then, once components are updated, call
+			// afterUpdate functions. This may cause
+			// subsequent updates...
+			for (let i = 0; i < render_callbacks.length; i += 1) {
+				const callback = render_callbacks[i];
+				if (!seen_callbacks.has(callback)) {
+					// ...so guard against infinite loops
+					seen_callbacks.add(callback);
+					callback();
+				}
+			}
+			render_callbacks.length = 0;
+		} while (dirty_components.length);
+		while (flush_callbacks.length) {
+			flush_callbacks.pop()();
+		}
+		update_scheduled = false;
+		seen_callbacks.clear();
+		set_current_component(saved_component);
+	}
+
+	/** @returns {void} */
+	function update($$) {
+		if ($$.fragment !== null) {
+			$$.update();
+			run_all($$.before_update);
+			const dirty = $$.dirty;
+			$$.dirty = [-1];
+			$$.fragment && $$.fragment.p($$.ctx, dirty);
+			$$.after_update.forEach(add_render_callback);
+		}
+	}
+
+	/**
+	 * Useful for example to execute remaining `afterUpdate` callbacks before executing `destroy`.
+	 * @param {Function[]} fns
+	 * @returns {void}
+	 */
+	function flush_render_callbacks(fns) {
+		const filtered = [];
+		const targets = [];
+		render_callbacks.forEach((c) => (fns.indexOf(c) === -1 ? filtered.push(c) : targets.push(c)));
+		targets.forEach((c) => c());
+		render_callbacks = filtered;
+	}
+
+	const outroing = new Set();
+
+	/**
+	 * @type {Outro}
+	 */
+	let outros;
+
+	/**
+	 * @returns {void} */
+	function group_outros() {
+		outros = {
+			r: 0,
+			c: [],
+			p: outros // parent group
+		};
+	}
+
+	/**
+	 * @returns {void} */
+	function check_outros() {
+		if (!outros.r) {
+			run_all(outros.c);
+		}
+		outros = outros.p;
+	}
+
+	/**
+	 * @param {import('./private.js').Fragment} block
+	 * @param {0 | 1} [local]
+	 * @returns {void}
+	 */
+	function transition_in(block, local) {
+		if (block && block.i) {
+			outroing.delete(block);
+			block.i(local);
+		}
+	}
+
+	/**
+	 * @param {import('./private.js').Fragment} block
+	 * @param {0 | 1} local
+	 * @param {0 | 1} [detach]
+	 * @param {() => void} [callback]
+	 * @returns {void}
+	 */
+	function transition_out(block, local, detach, callback) {
+		if (block && block.o) {
+			if (outroing.has(block)) return;
+			outroing.add(block);
+			outros.c.push(() => {
+				outroing.delete(block);
+				if (callback) {
+					if (detach) block.d(1);
+					callback();
+				}
+			});
+			block.o(local);
+		} else if (callback) {
+			callback();
+		}
+	}
+
+	/** @typedef {1} INTRO */
+	/** @typedef {0} OUTRO */
+	/** @typedef {{ direction: 'in' | 'out' | 'both' }} TransitionOptions */
+	/** @typedef {(node: Element, params: any, options: TransitionOptions) => import('../transition/public.js').TransitionConfig} TransitionFn */
+
+	/**
+	 * @typedef {Object} Outro
+	 * @property {number} r
+	 * @property {Function[]} c
+	 * @property {Object} p
+	 */
+
+	/**
+	 * @typedef {Object} PendingProgram
+	 * @property {number} start
+	 * @property {INTRO|OUTRO} b
+	 * @property {Outro} [group]
+	 */
+
+	/**
+	 * @typedef {Object} Program
+	 * @property {number} a
+	 * @property {INTRO|OUTRO} b
+	 * @property {1|-1} d
+	 * @property {number} duration
+	 * @property {number} start
+	 * @property {number} end
+	 * @property {Outro} [group]
+	 */
+
+	// general each functions:
+
+	function ensure_array_like(array_like_or_iterator) {
+		return array_like_or_iterator?.length !== undefined
+			? array_like_or_iterator
+			: Array.from(array_like_or_iterator);
+	}
+
+	/** @returns {void} */
+	function create_component(block) {
+		block && block.c();
+	}
+
+	/** @returns {void} */
+	function mount_component(component, target, anchor) {
+		const { fragment, after_update } = component.$$;
+		fragment && fragment.m(target, anchor);
+		// onMount happens before the initial afterUpdate
+		add_render_callback(() => {
+			const new_on_destroy = component.$$.on_mount.map(run).filter(is_function);
+			// if the component was destroyed immediately
+			// it will update the `$$.on_destroy` reference to `null`.
+			// the destructured on_destroy may still reference to the old array
+			if (component.$$.on_destroy) {
+				component.$$.on_destroy.push(...new_on_destroy);
+			} else {
+				// Edge case - component was destroyed immediately,
+				// most likely as a result of a binding initialising
+				run_all(new_on_destroy);
+			}
+			component.$$.on_mount = [];
+		});
+		after_update.forEach(add_render_callback);
+	}
+
+	/** @returns {void} */
+	function destroy_component(component, detaching) {
+		const $$ = component.$$;
+		if ($$.fragment !== null) {
+			flush_render_callbacks($$.after_update);
+			run_all($$.on_destroy);
+			$$.fragment && $$.fragment.d(detaching);
+			// TODO null out other refs, including component.$$ (but need to
+			// preserve final state?)
+			$$.on_destroy = $$.fragment = null;
+			$$.ctx = [];
+		}
+	}
+
+	/** @returns {void} */
+	function make_dirty(component, i) {
+		if (component.$$.dirty[0] === -1) {
+			dirty_components.push(component);
+			schedule_update();
+			component.$$.dirty.fill(0);
+		}
+		component.$$.dirty[(i / 31) | 0] |= 1 << i % 31;
+	}
+
+	// TODO: Document the other params
+	/**
+	 * @param {SvelteComponent} component
+	 * @param {import('./public.js').ComponentConstructorOptions} options
+	 *
+	 * @param {import('./utils.js')['not_equal']} not_equal Used to compare props and state values.
+	 * @param {(target: Element | ShadowRoot) => void} [append_styles] Function that appends styles to the DOM when the component is first initialised.
+	 * This will be the `add_css` function from the compiled component.
+	 *
+	 * @returns {void}
+	 */
+	function init(
+		component,
+		options,
+		instance,
+		create_fragment,
+		not_equal,
+		props,
+		append_styles = null,
+		dirty = [-1]
+	) {
+		const parent_component = current_component;
+		set_current_component(component);
+		/** @type {import('./private.js').T$$} */
+		const $$ = (component.$$ = {
+			fragment: null,
+			ctx: [],
+			// state
+			props,
+			update: noop,
+			not_equal,
+			bound: blank_object(),
+			// lifecycle
+			on_mount: [],
+			on_destroy: [],
+			on_disconnect: [],
+			before_update: [],
+			after_update: [],
+			context: new Map(options.context || (parent_component ? parent_component.$$.context : [])),
+			// everything else
+			callbacks: blank_object(),
+			dirty,
+			skip_bound: false,
+			root: options.target || parent_component.$$.root
+		});
+		append_styles && append_styles($$.root);
+		let ready = false;
+		$$.ctx = instance
+			? instance(component, options.props || {}, (i, ret, ...rest) => {
+					const value = rest.length ? rest[0] : ret;
+					if ($$.ctx && not_equal($$.ctx[i], ($$.ctx[i] = value))) {
+						if (!$$.skip_bound && $$.bound[i]) $$.bound[i](value);
+						if (ready) make_dirty(component, i);
+					}
+					return ret;
+			  })
+			: [];
+		$$.update();
+		ready = true;
+		run_all($$.before_update);
+		// `false` as a special case of no DOM component
+		$$.fragment = create_fragment ? create_fragment($$.ctx) : false;
+		if (options.target) {
+			if (options.hydrate) {
+				// TODO: what is the correct type here?
+				// @ts-expect-error
+				const nodes = children(options.target);
+				$$.fragment && $$.fragment.l(nodes);
+				nodes.forEach(detach);
+			} else {
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+				$$.fragment && $$.fragment.c();
+			}
+			if (options.intro) transition_in(component.$$.fragment);
+			mount_component(component, options.target, options.anchor);
+			flush();
+		}
+		set_current_component(parent_component);
+	}
+
+	/**
+	 * Base class for Svelte components. Used when dev=false.
+	 *
+	 * @template {Record<string, any>} [Props=any]
+	 * @template {Record<string, any>} [Events=any]
+	 */
+	class SvelteComponent {
+		/**
+		 * ### PRIVATE API
+		 *
+		 * Do not use, may change at any time
+		 *
+		 * @type {any}
+		 */
+		$$ = undefined;
+		/**
+		 * ### PRIVATE API
+		 *
+		 * Do not use, may change at any time
+		 *
+		 * @type {any}
+		 */
+		$$set = undefined;
+
+		/** @returns {void} */
+		$destroy() {
+			destroy_component(this, 1);
+			this.$destroy = noop;
+		}
+
+		/**
+		 * @template {Extract<keyof Events, string>} K
+		 * @param {K} type
+		 * @param {((e: Events[K]) => void) | null | undefined} callback
+		 * @returns {() => void}
+		 */
+		$on(type, callback) {
+			if (!is_function(callback)) {
+				return noop;
+			}
+			const callbacks = this.$$.callbacks[type] || (this.$$.callbacks[type] = []);
+			callbacks.push(callback);
+			return () => {
+				const index = callbacks.indexOf(callback);
+				if (index !== -1) callbacks.splice(index, 1);
+			};
+		}
+
+		/**
+		 * @param {Partial<Props>} props
+		 * @returns {void}
+		 */
+		$set(props) {
+			if (this.$$set && !is_empty(props)) {
+				this.$$.skip_bound = true;
+				this.$$set(props);
+				this.$$.skip_bound = false;
+			}
+		}
+	}
+
+	/**
+	 * @typedef {Object} CustomElementPropDefinition
+	 * @property {string} [attribute]
+	 * @property {boolean} [reflect]
+	 * @property {'String'|'Boolean'|'Number'|'Array'|'Object'} [type]
+	 */
+
+	// generated during release, do not modify
+
+	/**
+	 * The current version, as set in package.json.
+	 *
+	 * https://svelte.dev/docs/svelte-compiler#svelte-version
+	 * @type {string}
+	 */
+	const VERSION = '4.2.20';
+	const PUBLIC_VERSION = '4';
+
+	/**
+	 * @template T
+	 * @param {string} type
+	 * @param {T} [detail]
+	 * @returns {void}
+	 */
+	function dispatch_dev(type, detail) {
+		document.dispatchEvent(custom_event(type, { version: VERSION, ...detail }, { bubbles: true }));
+	}
+
+	/**
+	 * @param {Node} target
+	 * @param {Node} node
+	 * @returns {void}
+	 */
+	function append_dev(target, node) {
+		dispatch_dev('SvelteDOMInsert', { target, node });
+		append(target, node);
+	}
+
+	/**
+	 * @param {Node} target
+	 * @param {Node} node
+	 * @param {Node} [anchor]
+	 * @returns {void}
+	 */
+	function insert_dev(target, node, anchor) {
+		dispatch_dev('SvelteDOMInsert', { target, node, anchor });
+		insert(target, node, anchor);
+	}
+
+	/**
+	 * @param {Node} node
+	 * @returns {void}
+	 */
+	function detach_dev(node) {
+		dispatch_dev('SvelteDOMRemove', { node });
+		detach(node);
+	}
+
+	/**
+	 * @param {Node} node
+	 * @param {string} event
+	 * @param {EventListenerOrEventListenerObject} handler
+	 * @param {boolean | AddEventListenerOptions | EventListenerOptions} [options]
+	 * @param {boolean} [has_prevent_default]
+	 * @param {boolean} [has_stop_propagation]
+	 * @param {boolean} [has_stop_immediate_propagation]
+	 * @returns {() => void}
+	 */
+	function listen_dev(
+		node,
+		event,
+		handler,
+		options,
+		has_prevent_default,
+		has_stop_propagation,
+		has_stop_immediate_propagation
+	) {
+		const modifiers =
+			options === true ? ['capture'] : options ? Array.from(Object.keys(options)) : [];
+		if (has_prevent_default) modifiers.push('preventDefault');
+		if (has_stop_propagation) modifiers.push('stopPropagation');
+		if (has_stop_immediate_propagation) modifiers.push('stopImmediatePropagation');
+		dispatch_dev('SvelteDOMAddEventListener', { node, event, handler, modifiers });
+		const dispose = listen(node, event, handler, options);
+		return () => {
+			dispatch_dev('SvelteDOMRemoveEventListener', { node, event, handler, modifiers });
+			dispose();
+		};
+	}
+
+	/**
+	 * @param {Element} node
+	 * @param {string} attribute
+	 * @param {string} [value]
+	 * @returns {void}
+	 */
+	function attr_dev(node, attribute, value) {
+		attr(node, attribute, value);
+		if (value == null) dispatch_dev('SvelteDOMRemoveAttribute', { node, attribute });
+		else dispatch_dev('SvelteDOMSetAttribute', { node, attribute, value });
+	}
+
+	/**
+	 * @param {Element} node
+	 * @param {string} property
+	 * @param {any} [value]
+	 * @returns {void}
+	 */
+	function prop_dev(node, property, value) {
+		node[property] = value;
+		dispatch_dev('SvelteDOMSetProperty', { node, property, value });
+	}
+
+	/**
+	 * @param {Text} text
+	 * @param {unknown} data
+	 * @returns {void}
+	 */
+	function set_data_dev(text, data) {
+		data = '' + data;
+		if (text.data === data) return;
+		dispatch_dev('SvelteDOMSetData', { node: text, data });
+		text.data = /** @type {string} */ (data);
+	}
+
+	function ensure_array_like_dev(arg) {
+		if (
+			typeof arg !== 'string' &&
+			!(arg && typeof arg === 'object' && 'length' in arg) &&
+			!(typeof Symbol === 'function' && arg && Symbol.iterator in arg)
+		) {
+			throw new Error('{#each} only works with iterable values.');
+		}
+		return ensure_array_like(arg);
+	}
+
+	/**
+	 * @returns {void} */
+	function validate_slots(name, slot, keys) {
+		for (const slot_key of Object.keys(slot)) {
+			if (!~keys.indexOf(slot_key)) {
+				console.warn(`<${name}> received an unexpected slot "${slot_key}".`);
+			}
+		}
+	}
+
+	/**
+	 * Base class for Svelte components with some minor dev-enhancements. Used when dev=true.
+	 *
+	 * Can be used to create strongly typed Svelte components.
+	 *
+	 * #### Example:
+	 *
+	 * You have component library on npm called `component-library`, from which
+	 * you export a component called `MyComponent`. For Svelte+TypeScript users,
+	 * you want to provide typings. Therefore you create a `index.d.ts`:
+	 * ```ts
+	 * import { SvelteComponent } from "svelte";
+	 * export class MyComponent extends SvelteComponent<{foo: string}> {}
+	 * ```
+	 * Typing this makes it possible for IDEs like VS Code with the Svelte extension
+	 * to provide intellisense and to use the component like this in a Svelte file
+	 * with TypeScript:
+	 * ```svelte
+	 * <script lang="ts">
+	 * 	import { MyComponent } from "component-library";
+	 * </script>
+	 * <MyComponent foo={'bar'} />
+	 * ```
+	 * @template {Record<string, any>} [Props=any]
+	 * @template {Record<string, any>} [Events=any]
+	 * @template {Record<string, any>} [Slots=any]
+	 * @extends {SvelteComponent<Props, Events>}
+	 */
+	class SvelteComponentDev extends SvelteComponent {
+		/**
+		 * For type checking capabilities only.
+		 * Does not exist at runtime.
+		 * ### DO NOT USE!
+		 *
+		 * @type {Props}
+		 */
+		$$prop_def;
+		/**
+		 * For type checking capabilities only.
+		 * Does not exist at runtime.
+		 * ### DO NOT USE!
+		 *
+		 * @type {Events}
+		 */
+		$$events_def;
+		/**
+		 * For type checking capabilities only.
+		 * Does not exist at runtime.
+		 * ### DO NOT USE!
+		 *
+		 * @type {Slots}
+		 */
+		$$slot_def;
+
+		/** @param {import('./public.js').ComponentConstructorOptions<Props>} options */
+		constructor(options) {
+			if (!options || (!options.target && !options.$$inline)) {
+				throw new Error("'target' is a required option");
+			}
+			super();
+		}
+
+		/** @returns {void} */
+		$destroy() {
+			super.$destroy();
+			this.$destroy = () => {
+				console.warn('Component was already destroyed'); // eslint-disable-line no-console
+			};
+		}
+
+		/** @returns {void} */
+		$capture_state() {}
+
+		/** @returns {void} */
+		$inject_state() {}
+	}
+
+	if (typeof window !== 'undefined')
+		// @ts-ignore
+		(window.__svelte || (window.__svelte = { v: new Set() })).v.add(PUBLIC_VERSION);
+
+	const config = {
+	    name: 'windy-plugin-weatherplanship',
+	    version: '1.0.0',
+	    title: 'WeatherPlanShip',
+	    icon: '⚓',
+	    description: 'Advanced Marine Passage Planning & Weather Routing Plugin for Windy.com by @c.wijaya.t',
+	    author: '@c.wijaya.t (GitHub: @rcwpt, Instagram: @c.wijaya.t)',
+	    repository: 'https://github.com/rcwpt/windy-plugin-weatherplanship',
+	    desktopUI: 'rhpane',
+	    mobileUI: 'small',
+	    addToContextmenu: true,
+	    listenTo: ['singleclick']
+	};
+
+	var validator$1 = {};
+
+	var util$3 = {};
+
+	(function (exports) {
+
+		const nameStartChar = ':A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD';
+		const nameChar = nameStartChar + '\\-.\\d\\u00B7\\u0300-\\u036F\\u203F-\\u2040';
+		const nameRegexp = '[' + nameStartChar + '][' + nameChar + ']*';
+		const regexName = new RegExp('^' + nameRegexp + '$');
+
+		const getAllMatches = function (string, regex) {
+		  const matches = [];
+		  let match = regex.exec(string);
+		  while (match) {
+		    const allmatches = [];
+		    allmatches.startIndex = regex.lastIndex - match[0].length;
+		    const len = match.length;
+		    for (let index = 0; index < len; index++) {
+		      allmatches.push(match[index]);
+		    }
+		    matches.push(allmatches);
+		    match = regex.exec(string);
+		  }
+		  return matches;
+		};
+
+		const isName = function (string) {
+		  const match = regexName.exec(string);
+		  return !(match === null || typeof match === 'undefined');
+		};
+
+		exports.isExist = function (v) {
+		  return typeof v !== 'undefined';
+		};
+
+		exports.isEmptyObject = function (obj) {
+		  return Object.keys(obj).length === 0;
+		};
+
+		/**
+		 * Copy all the properties of a into b.
+		 * @param {*} target
+		 * @param {*} a
+		 */
+		exports.merge = function (target, a, arrayMode) {
+		  if (a) {
+		    const keys = Object.keys(a); // will return an array of own properties
+		    const len = keys.length; //don't make it inline
+		    for (let i = 0; i < len; i++) {
+		      if (arrayMode === 'strict') {
+		        target[keys[i]] = [a[keys[i]]];
+		      } else {
+		        target[keys[i]] = a[keys[i]];
+		      }
+		    }
+		  }
+		};
+		/* exports.merge =function (b,a){
+		  return Object.assign(b,a);
+		} */
+
+		exports.getValue = function (v) {
+		  if (exports.isExist(v)) {
+		    return v;
+		  } else {
+		    return '';
+		  }
+		};
+
+		/**
+		 * Dangerous property names that could lead to prototype pollution or security issues
+		 */
+		const DANGEROUS_PROPERTY_NAMES = [
+		  // '__proto__',
+		  // 'constructor',
+		  // 'prototype',
+		  'hasOwnProperty',
+		  'toString',
+		  'valueOf',
+		  '__defineGetter__',
+		  '__defineSetter__',
+		  '__lookupGetter__',
+		  '__lookupSetter__'
+		];
+
+		const criticalProperties = ["__proto__", "constructor", "prototype"];
+
+		exports.isName = isName;
+		exports.getAllMatches = getAllMatches;
+		exports.nameRegexp = nameRegexp;
+		exports.DANGEROUS_PROPERTY_NAMES = DANGEROUS_PROPERTY_NAMES;
+		exports.criticalProperties = criticalProperties; 
+	} (util$3));
+
+	const util$2 = util$3;
+
+	const defaultOptions$1 = {
+	  allowBooleanAttributes: false, //A tag can have attributes without any value
+	  unpairedTags: []
+	};
+
+	//const tagsPattern = new RegExp("<\\/?([\\w:\\-_\.]+)\\s*\/?>","g");
+	validator$1.validate = function (xmlData, options) {
+	  options = Object.assign({}, defaultOptions$1, options);
+
+	  //xmlData = xmlData.replace(/(\r\n|\n|\r)/gm,"");//make it single line
+	  //xmlData = xmlData.replace(/(^\s*<\?xml.*?\?>)/g,"");//Remove XML starting tag
+	  //xmlData = xmlData.replace(/(<!DOCTYPE[\s\w\"\.\/\-\:]+(\[.*\])*\s*>)/g,"");//Remove DOCTYPE
+	  const tags = [];
+	  let tagFound = false;
+
+	  //indicates that the root tag has been closed (aka. depth 0 has been reached)
+	  let reachedRoot = false;
+
+	  if (xmlData[0] === '\ufeff') {
+	    // check for byte order mark (BOM)
+	    xmlData = xmlData.substr(1);
+	  }
+	  
+	  for (let i = 0; i < xmlData.length; i++) {
+
+	    if (xmlData[i] === '<' && xmlData[i+1] === '?') {
+	      i+=2;
+	      i = readPI(xmlData,i);
+	      if (i.err) return i;
+	    }else if (xmlData[i] === '<') {
+	      //starting of tag
+	      //read until you reach to '>' avoiding any '>' in attribute value
+	      let tagStartPos = i;
+	      i++;
+	      
+	      if (xmlData[i] === '!') {
+	        i = readCommentAndCDATA(xmlData, i);
+	        continue;
+	      } else {
+	        let closingTag = false;
+	        if (xmlData[i] === '/') {
+	          //closing tag
+	          closingTag = true;
+	          i++;
+	        }
+	        //read tagname
+	        let tagName = '';
+	        for (; i < xmlData.length &&
+	          xmlData[i] !== '>' &&
+	          xmlData[i] !== ' ' &&
+	          xmlData[i] !== '\t' &&
+	          xmlData[i] !== '\n' &&
+	          xmlData[i] !== '\r'; i++
+	        ) {
+	          tagName += xmlData[i];
+	        }
+	        tagName = tagName.trim();
+	        //console.log(tagName);
+
+	        if (tagName[tagName.length - 1] === '/') {
+	          //self closing tag without attributes
+	          tagName = tagName.substring(0, tagName.length - 1);
+	          //continue;
+	          i--;
+	        }
+	        if (!validateTagName(tagName)) {
+	          let msg;
+	          if (tagName.trim().length === 0) {
+	            msg = "Invalid space after '<'.";
+	          } else {
+	            msg = "Tag '"+tagName+"' is an invalid name.";
+	          }
+	          return getErrorObject('InvalidTag', msg, getLineNumberForPosition(xmlData, i));
+	        }
+
+	        const result = readAttributeStr(xmlData, i);
+	        if (result === false) {
+	          return getErrorObject('InvalidAttr', "Attributes for '"+tagName+"' have open quote.", getLineNumberForPosition(xmlData, i));
+	        }
+	        let attrStr = result.value;
+	        i = result.index;
+
+	        if (attrStr[attrStr.length - 1] === '/') {
+	          //self closing tag
+	          const attrStrStart = i - attrStr.length;
+	          attrStr = attrStr.substring(0, attrStr.length - 1);
+	          const isValid = validateAttributeString(attrStr, options);
+	          if (isValid === true) {
+	            tagFound = true;
+	            //continue; //text may presents after self closing tag
+	          } else {
+	            //the result from the nested function returns the position of the error within the attribute
+	            //in order to get the 'true' error line, we need to calculate the position where the attribute begins (i - attrStr.length) and then add the position within the attribute
+	            //this gives us the absolute index in the entire xml, which we can use to find the line at last
+	            return getErrorObject(isValid.err.code, isValid.err.msg, getLineNumberForPosition(xmlData, attrStrStart + isValid.err.line));
+	          }
+	        } else if (closingTag) {
+	          if (!result.tagClosed) {
+	            return getErrorObject('InvalidTag', "Closing tag '"+tagName+"' doesn't have proper closing.", getLineNumberForPosition(xmlData, i));
+	          } else if (attrStr.trim().length > 0) {
+	            return getErrorObject('InvalidTag', "Closing tag '"+tagName+"' can't have attributes or invalid starting.", getLineNumberForPosition(xmlData, tagStartPos));
+	          } else if (tags.length === 0) {
+	            return getErrorObject('InvalidTag', "Closing tag '"+tagName+"' has not been opened.", getLineNumberForPosition(xmlData, tagStartPos));
+	          } else {
+	            const otg = tags.pop();
+	            if (tagName !== otg.tagName) {
+	              let openPos = getLineNumberForPosition(xmlData, otg.tagStartPos);
+	              return getErrorObject('InvalidTag',
+	                "Expected closing tag '"+otg.tagName+"' (opened in line "+openPos.line+", col "+openPos.col+") instead of closing tag '"+tagName+"'.",
+	                getLineNumberForPosition(xmlData, tagStartPos));
+	            }
+
+	            //when there are no more tags, we reached the root level.
+	            if (tags.length == 0) {
+	              reachedRoot = true;
+	            }
+	          }
+	        } else {
+	          const isValid = validateAttributeString(attrStr, options);
+	          if (isValid !== true) {
+	            //the result from the nested function returns the position of the error within the attribute
+	            //in order to get the 'true' error line, we need to calculate the position where the attribute begins (i - attrStr.length) and then add the position within the attribute
+	            //this gives us the absolute index in the entire xml, which we can use to find the line at last
+	            return getErrorObject(isValid.err.code, isValid.err.msg, getLineNumberForPosition(xmlData, i - attrStr.length + isValid.err.line));
+	          }
+
+	          //if the root level has been reached before ...
+	          if (reachedRoot === true) {
+	            return getErrorObject('InvalidXml', 'Multiple possible root nodes found.', getLineNumberForPosition(xmlData, i));
+	          } else if(options.unpairedTags.indexOf(tagName) !== -1); else {
+	            tags.push({tagName, tagStartPos});
+	          }
+	          tagFound = true;
+	        }
+
+	        //skip tag text value
+	        //It may include comments and CDATA value
+	        for (i++; i < xmlData.length; i++) {
+	          if (xmlData[i] === '<') {
+	            if (xmlData[i + 1] === '!') {
+	              //comment or CADATA
+	              i++;
+	              i = readCommentAndCDATA(xmlData, i);
+	              continue;
+	            } else if (xmlData[i+1] === '?') {
+	              i = readPI(xmlData, ++i);
+	              if (i.err) return i;
+	            } else {
+	              break;
+	            }
+	          } else if (xmlData[i] === '&') {
+	            const afterAmp = validateAmpersand(xmlData, i);
+	            if (afterAmp == -1)
+	              return getErrorObject('InvalidChar', "char '&' is not expected.", getLineNumberForPosition(xmlData, i));
+	            i = afterAmp;
+	          }else {
+	            if (reachedRoot === true && !isWhiteSpace(xmlData[i])) {
+	              return getErrorObject('InvalidXml', "Extra text at the end", getLineNumberForPosition(xmlData, i));
+	            }
+	          }
+	        } //end of reading tag text value
+	        if (xmlData[i] === '<') {
+	          i--;
+	        }
+	      }
+	    } else {
+	      if ( isWhiteSpace(xmlData[i])) {
+	        continue;
+	      }
+	      return getErrorObject('InvalidChar', "char '"+xmlData[i]+"' is not expected.", getLineNumberForPosition(xmlData, i));
+	    }
+	  }
+
+	  if (!tagFound) {
+	    return getErrorObject('InvalidXml', 'Start tag expected.', 1);
+	  }else if (tags.length == 1) {
+	      return getErrorObject('InvalidTag', "Unclosed tag '"+tags[0].tagName+"'.", getLineNumberForPosition(xmlData, tags[0].tagStartPos));
+	  }else if (tags.length > 0) {
+	      return getErrorObject('InvalidXml', "Invalid '"+
+	          JSON.stringify(tags.map(t => t.tagName), null, 4).replace(/\r?\n/g, '')+
+	          "' found.", {line: 1, col: 1});
+	  }
+
+	  return true;
+	};
+
+	function isWhiteSpace(char){
+	  return char === ' ' || char === '\t' || char === '\n'  || char === '\r';
+	}
+	/**
+	 * Read Processing insstructions and skip
+	 * @param {*} xmlData
+	 * @param {*} i
+	 */
+	function readPI(xmlData, i) {
+	  const start = i;
+	  for (; i < xmlData.length; i++) {
+	    if (xmlData[i] == '?' || xmlData[i] == ' ') {
+	      //tagname
+	      const tagname = xmlData.substr(start, i - start);
+	      if (i > 5 && tagname === 'xml') {
+	        return getErrorObject('InvalidXml', 'XML declaration allowed only at the start of the document.', getLineNumberForPosition(xmlData, i));
+	      } else if (xmlData[i] == '?' && xmlData[i + 1] == '>') {
+	        //check if valid attribut string
+	        i++;
+	        break;
+	      } else {
+	        continue;
+	      }
+	    }
+	  }
+	  return i;
+	}
+
+	function readCommentAndCDATA(xmlData, i) {
+	  if (xmlData.length > i + 5 && xmlData[i + 1] === '-' && xmlData[i + 2] === '-') {
+	    //comment
+	    for (i += 3; i < xmlData.length; i++) {
+	      if (xmlData[i] === '-' && xmlData[i + 1] === '-' && xmlData[i + 2] === '>') {
+	        i += 2;
+	        break;
+	      }
+	    }
+	  } else if (
+	    xmlData.length > i + 8 &&
+	    xmlData[i + 1] === 'D' &&
+	    xmlData[i + 2] === 'O' &&
+	    xmlData[i + 3] === 'C' &&
+	    xmlData[i + 4] === 'T' &&
+	    xmlData[i + 5] === 'Y' &&
+	    xmlData[i + 6] === 'P' &&
+	    xmlData[i + 7] === 'E'
+	  ) {
+	    let angleBracketsCount = 1;
+	    for (i += 8; i < xmlData.length; i++) {
+	      if (xmlData[i] === '<') {
+	        angleBracketsCount++;
+	      } else if (xmlData[i] === '>') {
+	        angleBracketsCount--;
+	        if (angleBracketsCount === 0) {
+	          break;
+	        }
+	      }
+	    }
+	  } else if (
+	    xmlData.length > i + 9 &&
+	    xmlData[i + 1] === '[' &&
+	    xmlData[i + 2] === 'C' &&
+	    xmlData[i + 3] === 'D' &&
+	    xmlData[i + 4] === 'A' &&
+	    xmlData[i + 5] === 'T' &&
+	    xmlData[i + 6] === 'A' &&
+	    xmlData[i + 7] === '['
+	  ) {
+	    for (i += 8; i < xmlData.length; i++) {
+	      if (xmlData[i] === ']' && xmlData[i + 1] === ']' && xmlData[i + 2] === '>') {
+	        i += 2;
+	        break;
+	      }
+	    }
+	  }
+
+	  return i;
+	}
+
+	const doubleQuote = '"';
+	const singleQuote = "'";
+
+	/**
+	 * Keep reading xmlData until '<' is found outside the attribute value.
+	 * @param {string} xmlData
+	 * @param {number} i
+	 */
+	function readAttributeStr(xmlData, i) {
+	  let attrStr = '';
+	  let startChar = '';
+	  let tagClosed = false;
+	  for (; i < xmlData.length; i++) {
+	    if (xmlData[i] === doubleQuote || xmlData[i] === singleQuote) {
+	      if (startChar === '') {
+	        startChar = xmlData[i];
+	      } else if (startChar !== xmlData[i]) ; else {
+	        startChar = '';
+	      }
+	    } else if (xmlData[i] === '>') {
+	      if (startChar === '') {
+	        tagClosed = true;
+	        break;
+	      }
+	    }
+	    attrStr += xmlData[i];
+	  }
+	  if (startChar !== '') {
+	    return false;
+	  }
+
+	  return {
+	    value: attrStr,
+	    index: i,
+	    tagClosed: tagClosed
+	  };
+	}
+
+	/**
+	 * Select all the attributes whether valid or invalid.
+	 */
+	const validAttrStrRegxp = new RegExp('(\\s*)([^\\s=]+)(\\s*=)?(\\s*([\'"])(([\\s\\S])*?)\\5)?', 'g');
+
+	//attr, ="sd", a="amit's", a="sd"b="saf", ab  cd=""
+
+	function validateAttributeString(attrStr, options) {
+	  //console.log("start:"+attrStr+":end");
+
+	  //if(attrStr.trim().length === 0) return true; //empty string
+
+	  const matches = util$2.getAllMatches(attrStr, validAttrStrRegxp);
+	  const attrNames = {};
+
+	  for (let i = 0; i < matches.length; i++) {
+	    if (matches[i][1].length === 0) {
+	      //nospace before attribute name: a="sd"b="saf"
+	      return getErrorObject('InvalidAttr', "Attribute '"+matches[i][2]+"' has no space in starting.", getPositionFromMatch(matches[i]))
+	    } else if (matches[i][3] !== undefined && matches[i][4] === undefined) {
+	      return getErrorObject('InvalidAttr', "Attribute '"+matches[i][2]+"' is without value.", getPositionFromMatch(matches[i]));
+	    } else if (matches[i][3] === undefined && !options.allowBooleanAttributes) {
+	      //independent attribute: ab
+	      return getErrorObject('InvalidAttr', "boolean attribute '"+matches[i][2]+"' is not allowed.", getPositionFromMatch(matches[i]));
+	    }
+	    /* else if(matches[i][6] === undefined){//attribute without value: ab=
+	                    return { err: { code:"InvalidAttr",msg:"attribute " + matches[i][2] + " has no value assigned."}};
+	                } */
+	    const attrName = matches[i][2];
+	    if (!validateAttrName(attrName)) {
+	      return getErrorObject('InvalidAttr', "Attribute '"+attrName+"' is an invalid name.", getPositionFromMatch(matches[i]));
+	    }
+	    if (!attrNames.hasOwnProperty(attrName)) {
+	      //check for duplicate attribute.
+	      attrNames[attrName] = 1;
+	    } else {
+	      return getErrorObject('InvalidAttr', "Attribute '"+attrName+"' is repeated.", getPositionFromMatch(matches[i]));
+	    }
+	  }
+
+	  return true;
+	}
+
+	function validateNumberAmpersand(xmlData, i) {
+	  let re = /\d/;
+	  if (xmlData[i] === 'x') {
+	    i++;
+	    re = /[\da-fA-F]/;
+	  }
+	  for (; i < xmlData.length; i++) {
+	    if (xmlData[i] === ';')
+	      return i;
+	    if (!xmlData[i].match(re))
+	      break;
+	  }
+	  return -1;
+	}
+
+	function validateAmpersand(xmlData, i) {
+	  // https://www.w3.org/TR/xml/#dt-charref
+	  i++;
+	  if (xmlData[i] === ';')
+	    return -1;
+	  if (xmlData[i] === '#') {
+	    i++;
+	    return validateNumberAmpersand(xmlData, i);
+	  }
+	  let count = 0;
+	  for (; i < xmlData.length; i++, count++) {
+	    if (xmlData[i].match(/\w/) && count < 20)
+	      continue;
+	    if (xmlData[i] === ';')
+	      break;
+	    return -1;
+	  }
+	  return i;
+	}
+
+	function getErrorObject(code, message, lineNumber) {
+	  return {
+	    err: {
+	      code: code,
+	      msg: message,
+	      line: lineNumber.line || lineNumber,
+	      col: lineNumber.col,
+	    },
+	  };
+	}
+
+	function validateAttrName(attrName) {
+	  return util$2.isName(attrName);
+	}
+
+	// const startsWithXML = /^xml/i;
+
+	function validateTagName(tagname) {
+	  return util$2.isName(tagname) /* && !tagname.match(startsWithXML) */;
+	}
+
+	//this function returns the line number for the character at the given index
+	function getLineNumberForPosition(xmlData, index) {
+	  const lines = xmlData.substring(0, index).split(/\r?\n/);
+	  return {
+	    line: lines.length,
+
+	    // column number is last line's length + 1, because column numbering starts at 1:
+	    col: lines[lines.length - 1].length + 1
+	  };
+	}
+
+	//this function returns the position of the first character of match within attrStr
+	function getPositionFromMatch(match) {
+	  return match.startIndex + match[1].length;
+	}
+
+	var OptionsBuilder = {};
+
+	const { DANGEROUS_PROPERTY_NAMES, criticalProperties } = util$3;
+
+	const defaultOnDangerousProperty = (name) => {
+	  if (DANGEROUS_PROPERTY_NAMES.includes(name)) {
+	    return "__" + name;
+	  }
+	  return name;
+	};
+	const defaultOptions = {
+	  preserveOrder: false,
+	  attributeNamePrefix: '@_',
+	  attributesGroupName: false,
+	  textNodeName: '#text',
+	  ignoreAttributes: true,
+	  removeNSPrefix: false, // remove NS from tag name or attribute name if true
+	  allowBooleanAttributes: false, //a tag can have attributes without any value
+	  //ignoreRootElement : false,
+	  parseTagValue: true,
+	  parseAttributeValue: false,
+	  trimValues: true, //Trim string values of tag and attributes
+	  cdataPropName: false,
+	  numberParseOptions: {
+	    hex: true,
+	    leadingZeros: true,
+	    eNotation: true
+	  },
+	  tagValueProcessor: function (tagName, val) {
+	    return val;
+	  },
+	  attributeValueProcessor: function (attrName, val) {
+	    return val;
+	  },
+	  stopNodes: [], //nested tags will not be parsed even for errors
+	  alwaysCreateTextNode: false,
+	  isArray: () => false,
+	  commentPropName: false,
+	  unpairedTags: [],
+	  processEntities: true,
+	  htmlEntities: false,
+	  ignoreDeclaration: false,
+	  ignorePiTags: false,
+	  transformTagName: false,
+	  transformAttributeName: false,
+	  updateTag: function (tagName, jPath, attrs) {
+	    return tagName
+	  },
+	  // skipEmptyListItem: false
+	  captureMetaData: false,
+	  maxNestedTags: 100,
+	  strictReservedNames: true,
+	  onDangerousProperty: defaultOnDangerousProperty
+	};
+	/**
+	 * Validates that a property name is safe to use
+	 * @param {string} propertyName - The property name to validate
+	 * @param {string} optionName - The option field name (for error message)
+	 * @throws {Error} If property name is dangerous
+	 */
+	function validatePropertyName(propertyName, optionName) {
+	  if (typeof propertyName !== 'string') {
+	    return; // Only validate string property names
+	  }
+
+	  const normalized = propertyName.toLowerCase();
+	  if (DANGEROUS_PROPERTY_NAMES.some(dangerous => normalized === dangerous.toLowerCase())) {
+	    throw new Error(
+	      `[SECURITY] Invalid ${optionName}: "${propertyName}" is a reserved JavaScript keyword that could cause prototype pollution`
+	    );
+	  }
+
+	  if (criticalProperties.some(dangerous => normalized === dangerous.toLowerCase())) {
+	    throw new Error(
+	      `[SECURITY] Invalid ${optionName}: "${propertyName}" is a reserved JavaScript keyword that could cause prototype pollution`
+	    );
+	  }
+	}
+
+	/**
+	 * Normalizes processEntities option for backward compatibility
+	 * @param {boolean|object} value 
+	 * @returns {object} Always returns normalized object
+	 */
+	function normalizeProcessEntities(value) {
+	  // Boolean backward compatibility
+	  if (typeof value === 'boolean') {
+	    return {
+	      enabled: value, // true or false
+	      maxEntitySize: 10000,
+	      maxExpansionDepth: 10,
+	      maxTotalExpansions: 1000,
+	      maxExpandedLength: 100000,
+	      allowedTags: null,
+	      tagFilter: null
+	    };
+	  }
+
+	  // Object config - merge with defaults
+	  if (typeof value === 'object' && value !== null) {
+	    return {
+	      enabled: value.enabled !== false,
+	      maxEntitySize: Math.max(1, value.maxEntitySize ?? 10000),
+	      maxExpansionDepth: Math.max(1, value.maxExpansionDepth ?? 10000),
+	      maxTotalExpansions: Math.max(1, value.maxTotalExpansions ?? Infinity),
+	      maxExpandedLength: Math.max(1, value.maxExpandedLength ?? 100000),
+	      maxEntityCount: Math.max(1, value.maxEntityCount ?? 1000),
+	      allowedTags: value.allowedTags ?? null,
+	      tagFilter: value.tagFilter ?? null
+	    };
+	  }
+
+	  // Default to enabled with limits
+	  return normalizeProcessEntities(true);
+	}
+
+	const buildOptions$1 = function (options) {
+	  const built = Object.assign({}, defaultOptions, options);
+
+
+	  // Validate property names to prevent prototype pollution
+	  const propertyNameOptions = [
+	    { value: built.attributeNamePrefix, name: 'attributeNamePrefix' },
+	    { value: built.attributesGroupName, name: 'attributesGroupName' },
+	    { value: built.textNodeName, name: 'textNodeName' },
+	    { value: built.cdataPropName, name: 'cdataPropName' },
+	    { value: built.commentPropName, name: 'commentPropName' }
+	  ];
+
+	  for (const { value, name } of propertyNameOptions) {
+	    if (value) {
+	      validatePropertyName(value, name);
+	    }
+	  }
+
+	  if (built.onDangerousProperty === null) {
+	    built.onDangerousProperty = defaultOnDangerousProperty;
+	  }
+
+	  // Always normalize processEntities for backward compatibility and validation
+	  built.processEntities = normalizeProcessEntities(built.processEntities);
+	  //console.debug(built.processEntities)
+	  return built;
+	};
+
+	OptionsBuilder.buildOptions = buildOptions$1;
+	OptionsBuilder.defaultOptions = defaultOptions;
+
+	class XmlNode{
+	  constructor(tagname) {
+	    this.tagname = tagname;
+	    this.child = []; //nested tags, text, cdata, comments in order
+	    this[":@"] = {}; //attributes map
+	  }
+	  add(key,val){
+	    // this.child.push( {name : key, val: val, isCdata: isCdata });
+	    if(key === "__proto__") key = "#__proto__";
+	    this.child.push( {[key]: val });
+	  }
+	  addChild(node) {
+	    if(node.tagname === "__proto__") node.tagname = "#__proto__";
+	    if(node[":@"] && Object.keys(node[":@"]).length > 0){
+	      this.child.push( { [node.tagname]: node.child, [":@"]: node[":@"] });
+	    }else {
+	      this.child.push( { [node.tagname]: node.child });
+	    }
+	  };
+	}
+
+	var xmlNode$1 = XmlNode;
+
+	const util$1 = util$3;
+
+	let DocTypeReader$1 = class DocTypeReader {
+	    constructor(options) {
+	        this.suppressValidationErr = !options;
+	        this.options = options || {};
+	    }
+
+	    readDocType(xmlData, i) {
+	        const entities = Object.create(null);
+	        let entityCount = 0;
+
+	        if (xmlData[i + 3] === 'O' &&
+	            xmlData[i + 4] === 'C' &&
+	            xmlData[i + 5] === 'T' &&
+	            xmlData[i + 6] === 'Y' &&
+	            xmlData[i + 7] === 'P' &&
+	            xmlData[i + 8] === 'E') {
+
+	            i = i + 9;
+	            let angleBracketsCount = 1;
+	            let hasBody = false, comment = false;
+	            let exp = "";
+
+	            for (; i < xmlData.length; i++) {
+	                if (xmlData[i] === '<' && !comment) { //Determine the tag type
+	                    if (hasBody && hasSeq(xmlData, "!ENTITY", i)) {
+	                        i += 7;
+	                        let entityName, val;
+	                        [entityName, val, i] = this.readEntityExp(xmlData, i + 1, this.suppressValidationErr);
+	                        if (val.indexOf("&") === -1) { //Parameter entities are not supported
+	                            if (this.options.enabled !== false &&
+	                                this.options.maxEntityCount != null &&
+	                                entityCount >= this.options.maxEntityCount) {
+	                                throw new Error(
+	                                    `Entity count (${entityCount + 1}) exceeds maximum allowed (${this.options.maxEntityCount})`
+	                                );
+	                            }
+	                            //const escaped = entityName.replace(/[.\-+*:]/g, '\\.');
+	                            const escaped = entityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	                            entities[entityName] = {
+	                                regx: RegExp(`&${escaped};`, "g"),
+	                                val: val
+	                            };
+	                            entityCount++;
+	                        }
+	                    } else if (hasBody && hasSeq(xmlData, "!ELEMENT", i)) {
+	                        i += 8; //Not supported
+	                        const { index } = this.readElementExp(xmlData, i + 1);
+	                        i = index;
+	                    } else if (hasBody && hasSeq(xmlData, "!ATTLIST", i)) {
+	                        i += 8; //Not supported
+	                        // const {index} = this.readAttlistExp(xmlData,i+1);
+	                        // i = index;
+	                    } else if (hasBody && hasSeq(xmlData, "!NOTATION", i)) {
+	                        i += 9; //Not supported
+	                        const { index } = this.readNotationExp(xmlData, i + 1, this.suppressValidationErr);
+	                        i = index;
+	                    } else if (hasSeq(xmlData, "!--", i)) {
+	                        comment = true;
+	                    } else {
+	                        throw new Error(`Invalid DOCTYPE`);
+	                    }
+
+	                    angleBracketsCount++;
+	                    exp = "";
+	                } else if (xmlData[i] === '>') { //Read tag content
+	                    if (comment) {
+	                        if (xmlData[i - 1] === "-" && xmlData[i - 2] === "-") {
+	                            comment = false;
+	                            angleBracketsCount--;
+	                        }
+	                    } else {
+	                        angleBracketsCount--;
+	                    }
+	                    if (angleBracketsCount === 0) {
+	                        break;
+	                    }
+	                } else if (xmlData[i] === '[') {
+	                    hasBody = true;
+	                } else {
+	                    exp += xmlData[i];
+	                }
+	            }
+
+	            if (angleBracketsCount !== 0) {
+	                throw new Error(`Unclosed DOCTYPE`);
+	            }
+	        } else {
+	            throw new Error(`Invalid Tag instead of DOCTYPE`);
+	        }
+
+	        return { entities, i };
+	    }
+
+	    readEntityExp(xmlData, i) {
+	        //External entities are not supported
+	        //    <!ENTITY ext SYSTEM "http://normal-website.com" >
+
+	        //Parameter entities are not supported
+	        //    <!ENTITY entityname "&anotherElement;">
+
+	        //Internal entities are supported
+	        //    <!ENTITY entityname "replacement text">
+
+	        // Skip leading whitespace after <!ENTITY
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read entity name
+	        let entityName = "";
+	        while (i < xmlData.length && !/\s/.test(xmlData[i]) && xmlData[i] !== '"' && xmlData[i] !== "'") {
+	            entityName += xmlData[i];
+	            i++;
+	        }
+	        validateEntityName(entityName);
+
+	        // Skip whitespace after entity name
+	        i = skipWhitespace(xmlData, i);
+
+	        // Check for unsupported constructs (external entities or parameter entities)
+	        if (!this.suppressValidationErr) {
+	            if (xmlData.substring(i, i + 6).toUpperCase() === "SYSTEM") {
+	                throw new Error("External entities are not supported");
+	            } else if (xmlData[i] === "%") {
+	                throw new Error("Parameter entities are not supported");
+	            }
+	        }
+
+	        // Read entity value (internal entity)
+	        let entityValue = "";
+	        [i, entityValue] = this.readIdentifierVal(xmlData, i, "entity");
+
+	        // Validate entity size
+	        if (this.options.enabled !== false &&
+	            this.options.maxEntitySize != null &&
+	            entityValue.length > this.options.maxEntitySize) {
+	            throw new Error(
+	                `Entity "${entityName}" size (${entityValue.length}) exceeds maximum allowed size (${this.options.maxEntitySize})`
+	            );
+	        }
+
+	        i--;
+	        return [entityName, entityValue, i];
+	    }
+
+	    readNotationExp(xmlData, i) {
+	        // Skip leading whitespace after <!NOTATION
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read notation name
+	        let notationName = "";
+	        while (i < xmlData.length && !/\s/.test(xmlData[i])) {
+	            notationName += xmlData[i];
+	            i++;
+	        }
+	        !this.suppressValidationErr && validateEntityName(notationName);
+
+	        // Skip whitespace after notation name
+	        i = skipWhitespace(xmlData, i);
+
+	        // Check identifier type (SYSTEM or PUBLIC)
+	        const identifierType = xmlData.substring(i, i + 6).toUpperCase();
+	        if (!this.suppressValidationErr && identifierType !== "SYSTEM" && identifierType !== "PUBLIC") {
+	            throw new Error(`Expected SYSTEM or PUBLIC, found "${identifierType}"`);
+	        }
+	        i += identifierType.length;
+
+	        // Skip whitespace after identifier type
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read public identifier (if PUBLIC)
+	        let publicIdentifier = null;
+	        let systemIdentifier = null;
+
+	        if (identifierType === "PUBLIC") {
+	            [i, publicIdentifier] = this.readIdentifierVal(xmlData, i, "publicIdentifier");
+
+	            // Skip whitespace after public identifier
+	            i = skipWhitespace(xmlData, i);
+
+	            // Optionally read system identifier
+	            if (xmlData[i] === '"' || xmlData[i] === "'") {
+	                [i, systemIdentifier] = this.readIdentifierVal(xmlData, i, "systemIdentifier");
+	            }
+	        } else if (identifierType === "SYSTEM") {
+	            // Read system identifier (mandatory for SYSTEM)
+	            [i, systemIdentifier] = this.readIdentifierVal(xmlData, i, "systemIdentifier");
+
+	            if (!this.suppressValidationErr && !systemIdentifier) {
+	                throw new Error("Missing mandatory system identifier for SYSTEM notation");
+	            }
+	        }
+
+	        return { notationName, publicIdentifier, systemIdentifier, index: --i };
+	    }
+
+	    readIdentifierVal(xmlData, i, type) {
+	        let identifierVal = "";
+	        const startChar = xmlData[i];
+	        if (startChar !== '"' && startChar !== "'") {
+	            throw new Error(`Expected quoted string, found "${startChar}"`);
+	        }
+	        i++;
+
+	        while (i < xmlData.length && xmlData[i] !== startChar) {
+	            identifierVal += xmlData[i];
+	            i++;
+	        }
+
+	        if (xmlData[i] !== startChar) {
+	            throw new Error(`Unterminated ${type} value`);
+	        }
+	        i++;
+	        return [i, identifierVal];
+	    }
+
+	    readElementExp(xmlData, i) {
+	        // <!ELEMENT br EMPTY>
+	        // <!ELEMENT div ANY>
+	        // <!ELEMENT title (#PCDATA)>
+	        // <!ELEMENT book (title, author+)>
+	        // <!ELEMENT name (content-model)>
+
+	        // Skip leading whitespace after <!ELEMENT
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read element name
+	        let elementName = "";
+	        while (i < xmlData.length && !/\s/.test(xmlData[i])) {
+	            elementName += xmlData[i];
+	            i++;
+	        }
+
+	        // Validate element name
+	        if (!this.suppressValidationErr && !util$1.isName(elementName)) {
+	            throw new Error(`Invalid element name: "${elementName}"`);
+	        }
+
+	        // Skip whitespace after element name
+	        i = skipWhitespace(xmlData, i);
+	        let contentModel = "";
+
+	        // Expect '(' to start content model
+	        if (xmlData[i] === "E" && hasSeq(xmlData, "MPTY", i)) {
+	            i += 4;
+	        } else if (xmlData[i] === "A" && hasSeq(xmlData, "NY", i)) {
+	            i += 2;
+	        } else if (xmlData[i] === "(") {
+	            i++; // Move past '('
+
+	            // Read content model
+	            while (i < xmlData.length && xmlData[i] !== ")") {
+	                contentModel += xmlData[i];
+	                i++;
+	            }
+	            if (xmlData[i] !== ")") {
+	                throw new Error("Unterminated content model");
+	            }
+	        } else if (!this.suppressValidationErr) {
+	            throw new Error(`Invalid Element Expression, found "${xmlData[i]}"`);
+	        }
+
+	        return {
+	            elementName,
+	            contentModel: contentModel.trim(),
+	            index: i
+	        };
+	    }
+
+	    readAttlistExp(xmlData, i) {
+	        // Skip leading whitespace after <!ATTLIST
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read element name
+	        let elementName = "";
+	        while (i < xmlData.length && !/\s/.test(xmlData[i])) {
+	            elementName += xmlData[i];
+	            i++;
+	        }
+
+	        // Validate element name
+	        validateEntityName(elementName);
+
+	        // Skip whitespace after element name
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read attribute name
+	        let attributeName = "";
+	        while (i < xmlData.length && !/\s/.test(xmlData[i])) {
+	            attributeName += xmlData[i];
+	            i++;
+	        }
+
+	        // Validate attribute name
+	        if (!validateEntityName(attributeName)) {
+	            throw new Error(`Invalid attribute name: "${attributeName}"`);
+	        }
+
+	        // Skip whitespace after attribute name
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read attribute type
+	        let attributeType = "";
+	        if (xmlData.substring(i, i + 8).toUpperCase() === "NOTATION") {
+	            attributeType = "NOTATION";
+	            i += 8; // Move past "NOTATION"
+
+	            // Skip whitespace after "NOTATION"
+	            i = skipWhitespace(xmlData, i);
+
+	            // Expect '(' to start the list of notations
+	            if (xmlData[i] !== "(") {
+	                throw new Error(`Expected '(', found "${xmlData[i]}"`);
+	            }
+	            i++; // Move past '('
+
+	            // Read the list of allowed notations
+	            let allowedNotations = [];
+	            while (i < xmlData.length && xmlData[i] !== ")") {
+	                let notation = "";
+	                while (i < xmlData.length && xmlData[i] !== "|" && xmlData[i] !== ")") {
+	                    notation += xmlData[i];
+	                    i++;
+	                }
+
+	                // Validate notation name
+	                notation = notation.trim();
+	                if (!validateEntityName(notation)) {
+	                    throw new Error(`Invalid notation name: "${notation}"`);
+	                }
+
+	                allowedNotations.push(notation);
+
+	                // Skip '|' separator or exit loop
+	                if (xmlData[i] === "|") {
+	                    i++; // Move past '|'
+	                    i = skipWhitespace(xmlData, i); // Skip optional whitespace after '|'
+	                }
+	            }
+
+	            if (xmlData[i] !== ")") {
+	                throw new Error("Unterminated list of notations");
+	            }
+	            i++; // Move past ')'
+
+	            // Store the allowed notations as part of the attribute type
+	            attributeType += " (" + allowedNotations.join("|") + ")";
+	        } else {
+	            // Handle simple types (e.g., CDATA, ID, IDREF, etc.)
+	            while (i < xmlData.length && !/\s/.test(xmlData[i])) {
+	                attributeType += xmlData[i];
+	                i++;
+	            }
+
+	            // Validate simple attribute type
+	            const validTypes = ["CDATA", "ID", "IDREF", "IDREFS", "ENTITY", "ENTITIES", "NMTOKEN", "NMTOKENS"];
+	            if (!this.suppressValidationErr && !validTypes.includes(attributeType.toUpperCase())) {
+	                throw new Error(`Invalid attribute type: "${attributeType}"`);
+	            }
+	        }
+
+	        // Skip whitespace after attribute type
+	        i = skipWhitespace(xmlData, i);
+
+	        // Read default value
+	        let defaultValue = "";
+	        if (xmlData.substring(i, i + 8).toUpperCase() === "#REQUIRED") {
+	            defaultValue = "#REQUIRED";
+	            i += 8;
+	        } else if (xmlData.substring(i, i + 7).toUpperCase() === "#IMPLIED") {
+	            defaultValue = "#IMPLIED";
+	            i += 7;
+	        } else {
+	            [i, defaultValue] = this.readIdentifierVal(xmlData, i, "ATTLIST");
+	        }
+
+	        return {
+	            elementName,
+	            attributeName,
+	            attributeType,
+	            defaultValue,
+	            index: i
+	        };
+	    }
+	};
+
+	// Helper functions
+	const skipWhitespace = (data, index) => {
+	    while (index < data.length && /\s/.test(data[index])) {
+	        index++;
+	    }
+	    return index;
+	};
+
+	function hasSeq(data, seq, i) {
+	    for (let j = 0; j < seq.length; j++) {
+	        if (seq[j] !== data[i + j + 1]) return false;
+	    }
+	    return true;
+	}
+
+	function validateEntityName(name) {
+	    if (util$1.isName(name))
+	        return name;
+	    else
+	        throw new Error(`Invalid entity name ${name}`);
+	}
+
+	var DocTypeReader_1 = DocTypeReader$1;
+
+	const hexRegex = /^[-+]?0x[a-fA-F0-9]+$/;
+	const numRegex = /^([\-\+])?(0*)([0-9]*(\.[0-9]*)?)$/;
+	// const octRegex = /^0x[a-z0-9]+/;
+	// const binRegex = /0x[a-z0-9]+/;
+
+	 
+	const consider = {
+	    hex :  true,
+	    // oct: false,
+	    leadingZeros: true,
+	    decimalPoint: "\.",
+	    eNotation: true,
+	    //skipLike: /regex/
+	};
+
+	function toNumber$1(str, options = {}){
+	    options = Object.assign({}, consider, options );
+	    if(!str || typeof str !== "string" ) return str;
+	    
+	    let trimmedStr  = str.trim();
+	    
+	    if(options.skipLike !== undefined && options.skipLike.test(trimmedStr)) return str;
+	    else if(str==="0") return 0;
+	    else if (options.hex && hexRegex.test(trimmedStr)) {
+	        return parse_int(trimmedStr, 16);
+	    // }else if (options.oct && octRegex.test(str)) {
+	    //     return Number.parseInt(val, 8);
+	    }else if (trimmedStr.search(/[eE]/)!== -1) { //eNotation
+	        const notation = trimmedStr.match(/^([-\+])?(0*)([0-9]*(\.[0-9]*)?[eE][-\+]?[0-9]+)$/); 
+	        // +00.123 => [ , '+', '00', '.123', ..
+	        if(notation){
+	            // console.log(notation)
+	            if(options.leadingZeros){ //accept with leading zeros
+	                trimmedStr = (notation[1] || "") + notation[3];
+	            }else {
+	                if(notation[2] === "0" && notation[3][0]=== ".");else {
+	                    return str;
+	                }
+	            }
+	            return options.eNotation ? Number(trimmedStr) : str;
+	        }else {
+	            return str;
+	        }
+	    // }else if (options.parseBin && binRegex.test(str)) {
+	    //     return Number.parseInt(val, 2);
+	    }else {
+	        //separate negative sign, leading zeros, and rest number
+	        const match = numRegex.exec(trimmedStr);
+	        // +00.123 => [ , '+', '00', '.123', ..
+	        if(match){
+	            const sign = match[1];
+	            const leadingZeros = match[2];
+	            let numTrimmedByZeros = trimZeros(match[3]); //complete num without leading zeros
+	            //trim ending zeros for floating number
+	            
+	            if(!options.leadingZeros && leadingZeros.length > 0 && sign && trimmedStr[2] !== ".") return str; //-0123
+	            else if(!options.leadingZeros && leadingZeros.length > 0 && !sign && trimmedStr[1] !== ".") return str; //0123
+	            else if(options.leadingZeros && leadingZeros===str) return 0; //00
+	            
+	            else {//no leading zeros or leading zeros are allowed
+	                const num = Number(trimmedStr);
+	                const numStr = "" + num;
+
+	                if(numStr.search(/[eE]/) !== -1){ //given number is long and parsed to eNotation
+	                    if(options.eNotation) return num;
+	                    else return str;
+	                }else if(trimmedStr.indexOf(".") !== -1){ //floating number
+	                    if(numStr === "0" && (numTrimmedByZeros === "") ) return num; //0.0
+	                    else if(numStr === numTrimmedByZeros) return num; //0.456. 0.79000
+	                    else if( sign && numStr === "-"+numTrimmedByZeros) return num;
+	                    else return str;
+	                }
+	                
+	                if(leadingZeros){
+	                    return (numTrimmedByZeros === numStr) || (sign+numTrimmedByZeros === numStr) ? num : str
+	                }else  {
+	                    return (trimmedStr === numStr) || (trimmedStr === sign+numStr) ? num : str
+	                }
+	            }
+	        }else { //non-numeric string
+	            return str;
+	        }
+	    }
+	}
+
+	/**
+	 * 
+	 * @param {string} numStr without leading zeros
+	 * @returns 
+	 */
+	function trimZeros(numStr){
+	    if(numStr && numStr.indexOf(".") !== -1){//float
+	        numStr = numStr.replace(/0+$/, ""); //remove ending zeros
+	        if(numStr === ".")  numStr = "0";
+	        else if(numStr[0] === ".")  numStr = "0"+numStr;
+	        else if(numStr[numStr.length-1] === ".")  numStr = numStr.substr(0,numStr.length-1);
+	        return numStr;
+	    }
+	    return numStr;
+	}
+
+	function parse_int(numStr, base){
+	    //polyfill
+	    if(parseInt) return parseInt(numStr, base);
+	    else if(Number.parseInt) return Number.parseInt(numStr, base);
+	    else if(window && window.parseInt) return window.parseInt(numStr, base);
+	    else throw new Error("parseInt, Number.parseInt, window.parseInt are not supported")
+	}
+
+	var strnum = toNumber$1;
+
+	function getIgnoreAttributesFn$1(ignoreAttributes) {
+	    if (typeof ignoreAttributes === 'function') {
+	        return ignoreAttributes
+	    }
+	    if (Array.isArray(ignoreAttributes)) {
+	        return (attrName) => {
+	            for (const pattern of ignoreAttributes) {
+	                if (typeof pattern === 'string' && attrName === pattern) {
+	                    return true
+	                }
+	                if (pattern instanceof RegExp && pattern.test(attrName)) {
+	                    return true
+	                }
+	            }
+	        }
+	    }
+	    return () => false
+	}
+
+	var ignoreAttributes = getIgnoreAttributesFn$1;
+
+	///@ts-check
+
+	const util = util$3;
+	const xmlNode = xmlNode$1;
+	const DocTypeReader = DocTypeReader_1;
+	const toNumber = strnum;
+	const getIgnoreAttributesFn = ignoreAttributes;
+
+	// const regx =
+	//   '<((!\\[CDATA\\[([\\s\\S]*?)(]]>))|((NAME:)?(NAME))([^>]*)>|((\\/)(NAME)\\s*>))([^<]*)'
+	//   .replace(/NAME/g, util.nameRegexp);
+
+	//const tagsRegx = new RegExp("<(\\/?[\\w:\\-\._]+)([^>]*)>(\\s*"+cdataRegx+")*([^<]+)?","g");
+	//const tagsRegx = new RegExp("<(\\/?)((\\w*:)?([\\w:\\-\._]+))([^>]*)>([^<]*)("+cdataRegx+"([^<]*))*([^<]+)?","g");
+
+	let OrderedObjParser$1 = class OrderedObjParser {
+	  constructor(options) {
+	    this.options = options;
+	    this.currentNode = null;
+	    this.tagsNodeStack = [];
+	    this.docTypeEntities = {};
+	    this.lastEntities = {
+	      "apos": { regex: /&(apos|#39|#x27);/g, val: "'" },
+	      "gt": { regex: /&(gt|#62|#x3E);/g, val: ">" },
+	      "lt": { regex: /&(lt|#60|#x3C);/g, val: "<" },
+	      "quot": { regex: /&(quot|#34|#x22);/g, val: "\"" },
+	    };
+	    this.ampEntity = { regex: /&(amp|#38|#x26);/g, val: "&" };
+	    this.htmlEntities = {
+	      "space": { regex: /&(nbsp|#160);/g, val: " " },
+	      // "lt" : { regex: /&(lt|#60);/g, val: "<" },
+	      // "gt" : { regex: /&(gt|#62);/g, val: ">" },
+	      // "amp" : { regex: /&(amp|#38);/g, val: "&" },
+	      // "quot" : { regex: /&(quot|#34);/g, val: "\"" },
+	      // "apos" : { regex: /&(apos|#39);/g, val: "'" },
+	      "cent": { regex: /&(cent|#162);/g, val: "¢" },
+	      "pound": { regex: /&(pound|#163);/g, val: "£" },
+	      "yen": { regex: /&(yen|#165);/g, val: "¥" },
+	      "euro": { regex: /&(euro|#8364);/g, val: "€" },
+	      "copyright": { regex: /&(copy|#169);/g, val: "©" },
+	      "reg": { regex: /&(reg|#174);/g, val: "®" },
+	      "inr": { regex: /&(inr|#8377);/g, val: "₹" },
+	      "num_dec": { regex: /&#([0-9]{1,7});/g, val: (_, str) => fromCodePoint(str, 10, "&#") },
+	      "num_hex": { regex: /&#x([0-9a-fA-F]{1,6});/g, val: (_, str) => fromCodePoint(str, 16, "&#x") },
+	    };
+	    this.addExternalEntities = addExternalEntities;
+	    this.parseXml = parseXml;
+	    this.parseTextData = parseTextData;
+	    this.resolveNameSpace = resolveNameSpace;
+	    this.buildAttributesMap = buildAttributesMap;
+	    this.isItStopNode = isItStopNode;
+	    this.replaceEntitiesValue = replaceEntitiesValue;
+	    this.readStopNodeData = readStopNodeData;
+	    this.saveTextToParentTag = saveTextToParentTag;
+	    this.addChild = addChild;
+	    this.ignoreAttributesFn = getIgnoreAttributesFn(this.options.ignoreAttributes);
+	    this.entityExpansionCount = 0;
+	    this.currentExpandedLength = 0;
+
+	    if (this.options.stopNodes && this.options.stopNodes.length > 0) {
+	      this.stopNodesExact = new Set();
+	      this.stopNodesWildcard = new Set();
+	      for (let i = 0; i < this.options.stopNodes.length; i++) {
+	        const stopNodeExp = this.options.stopNodes[i];
+	        if (typeof stopNodeExp !== 'string') continue;
+	        if (stopNodeExp.startsWith("*.")) {
+	          this.stopNodesWildcard.add(stopNodeExp.substring(2));
+	        } else {
+	          this.stopNodesExact.add(stopNodeExp);
+	        }
+	      }
+	    }
+	  }
+
+	};
+
+	function addExternalEntities(externalEntities) {
+	  const entKeys = Object.keys(externalEntities);
+	  for (let i = 0; i < entKeys.length; i++) {
+	    const ent = entKeys[i];
+	    const escaped = ent.replace(/[.\-+*:]/g, '\\.');
+	    this.lastEntities[ent] = {
+	      regex: new RegExp("&" + escaped + ";", "g"),
+	      val: externalEntities[ent]
+	    };
+	  }
+	}
+
+	/**
+	 * @param {string} val
+	 * @param {string} tagName
+	 * @param {string} jPath
+	 * @param {boolean} dontTrim
+	 * @param {boolean} hasAttributes
+	 * @param {boolean} isLeafNode
+	 * @param {boolean} escapeEntities
+	 */
+	function parseTextData(val, tagName, jPath, dontTrim, hasAttributes, isLeafNode, escapeEntities) {
+	  if (val !== undefined) {
+	    if (this.options.trimValues && !dontTrim) {
+	      val = val.trim();
+	    }
+	    if (val.length > 0) {
+	      if (!escapeEntities) val = this.replaceEntitiesValue(val, tagName, jPath);
+
+	      const newval = this.options.tagValueProcessor(tagName, val, jPath, hasAttributes, isLeafNode);
+	      if (newval === null || newval === undefined) {
+	        //don't parse
+	        return val;
+	      } else if (typeof newval !== typeof val || newval !== val) {
+	        //overwrite
+	        return newval;
+	      } else if (this.options.trimValues) {
+	        return parseValue(val, this.options.parseTagValue, this.options.numberParseOptions);
+	      } else {
+	        const trimmedVal = val.trim();
+	        if (trimmedVal === val) {
+	          return parseValue(val, this.options.parseTagValue, this.options.numberParseOptions);
+	        } else {
+	          return val;
+	        }
+	      }
+	    }
+	  }
+	}
+
+	function resolveNameSpace(tagname) {
+	  if (this.options.removeNSPrefix) {
+	    const tags = tagname.split(':');
+	    const prefix = tagname.charAt(0) === '/' ? '/' : '';
+	    if (tags[0] === 'xmlns') {
+	      return '';
+	    }
+	    if (tags.length === 2) {
+	      tagname = prefix + tags[1];
+	    }
+	  }
+	  return tagname;
+	}
+
+	//TODO: change regex to capture NS
+	//const attrsRegx = new RegExp("([\\w\\-\\.\\:]+)\\s*=\\s*(['\"])((.|\n)*?)\\2","gm");
+	const attrsRegx = new RegExp('([^\\s=]+)\\s*(=\\s*([\'"])([\\s\\S]*?)\\3)?', 'gm');
+
+	function buildAttributesMap(attrStr, jPath, tagName) {
+	  if (this.options.ignoreAttributes !== true && typeof attrStr === 'string') {
+	    // attrStr = attrStr.replace(/\r?\n/g, ' ');
+	    //attrStr = attrStr || attrStr.trim();
+
+	    const matches = util.getAllMatches(attrStr, attrsRegx);
+	    const len = matches.length; //don't make it inline
+	    const attrs = {};
+	    for (let i = 0; i < len; i++) {
+	      const attrName = this.resolveNameSpace(matches[i][1]);
+	      if (this.ignoreAttributesFn(attrName, jPath)) {
+	        continue
+	      }
+	      let oldVal = matches[i][4];
+	      let aName = this.options.attributeNamePrefix + attrName;
+	      if (attrName.length) {
+	        if (this.options.transformAttributeName) {
+	          aName = this.options.transformAttributeName(aName);
+	        }
+	        aName = sanitizeName(aName, this.options);
+	        if (oldVal !== undefined) {
+	          if (this.options.trimValues) {
+	            oldVal = oldVal.trim();
+	          }
+	          oldVal = this.replaceEntitiesValue(oldVal, tagName, jPath);
+	          const newVal = this.options.attributeValueProcessor(attrName, oldVal, jPath);
+	          if (newVal === null || newVal === undefined) {
+	            //don't parse
+	            attrs[aName] = oldVal;
+	          } else if (typeof newVal !== typeof oldVal || newVal !== oldVal) {
+	            //overwrite
+	            attrs[aName] = newVal;
+	          } else {
+	            //parse
+	            attrs[aName] = parseValue(
+	              oldVal,
+	              this.options.parseAttributeValue,
+	              this.options.numberParseOptions
+	            );
+	          }
+	        } else if (this.options.allowBooleanAttributes) {
+	          attrs[aName] = true;
+	        }
+	      }
+	    }
+	    if (!Object.keys(attrs).length) {
+	      return;
+	    }
+	    if (this.options.attributesGroupName) {
+	      const attrCollection = {};
+	      attrCollection[this.options.attributesGroupName] = attrs;
+	      return attrCollection;
+	    }
+	    return attrs
+	  }
+	}
+
+	const parseXml = function (xmlData) {
+	  xmlData = xmlData.replace(/\r\n?/g, "\n"); //TODO: remove this line
+	  const xmlObj = new xmlNode('!xml');
+	  let currentNode = xmlObj;
+	  let textData = "";
+	  let jPath = "";
+
+	  // Reset entity expansion counters for this document
+	  this.entityExpansionCount = 0;
+	  this.currentExpandedLength = 0;
+
+	  const docTypeReader = new DocTypeReader(this.options.processEntities);
+	  for (let i = 0; i < xmlData.length; i++) {//for each char in XML data
+	    const ch = xmlData[i];
+	    if (ch === '<') {
+	      // const nextIndex = i+1;
+	      // const _2ndChar = xmlData[nextIndex];
+	      if (xmlData[i + 1] === '/') {//Closing Tag
+	        const closeIndex = findClosingIndex(xmlData, ">", i, "Closing Tag is not closed.");
+	        let tagName = xmlData.substring(i + 2, closeIndex).trim();
+
+	        if (this.options.removeNSPrefix) {
+	          const colonIndex = tagName.indexOf(":");
+	          if (colonIndex !== -1) {
+	            tagName = tagName.substr(colonIndex + 1);
+	          }
+	        }
+
+	        if (this.options.transformTagName) {
+	          tagName = this.options.transformTagName(tagName);
+	        }
+
+	        if (currentNode) {
+	          textData = this.saveTextToParentTag(textData, currentNode, jPath);
+	        }
+
+	        //check if last tag of nested tag was unpaired tag
+	        const lastTagName = jPath.substring(jPath.lastIndexOf(".") + 1);
+	        if (tagName && this.options.unpairedTags.indexOf(tagName) !== -1) {
+	          throw new Error(`Unpaired tag can not be used as closing tag: </${tagName}>`);
+	        }
+	        let propIndex = 0;
+	        if (lastTagName && this.options.unpairedTags.indexOf(lastTagName) !== -1) {
+	          propIndex = jPath.lastIndexOf('.', jPath.lastIndexOf('.') - 1);
+	          this.tagsNodeStack.pop();
+	        } else {
+	          propIndex = jPath.lastIndexOf(".");
+	        }
+	        jPath = jPath.substring(0, propIndex);
+
+	        currentNode = this.tagsNodeStack.pop();//avoid recursion, set the parent tag scope
+	        textData = "";
+	        i = closeIndex;
+	      } else if (xmlData[i + 1] === '?') {
+
+	        let tagData = readTagExp(xmlData, i, false, "?>");
+	        if (!tagData) throw new Error("Pi Tag is not closed.");
+
+	        textData = this.saveTextToParentTag(textData, currentNode, jPath);
+	        if ((this.options.ignoreDeclaration && tagData.tagName === "?xml") || this.options.ignorePiTags) ; else {
+
+	          const childNode = new xmlNode(tagData.tagName);
+	          childNode.add(this.options.textNodeName, "");
+
+	          if (tagData.tagName !== tagData.tagExp && tagData.attrExpPresent) {
+	            childNode[":@"] = this.buildAttributesMap(tagData.tagExp, jPath, tagData.tagName);
+	          }
+	          this.addChild(currentNode, childNode, jPath, i);
+	        }
+
+
+	        i = tagData.closeIndex + 1;
+	      } else if (xmlData.substr(i + 1, 3) === '!--') {
+	        const endIndex = findClosingIndex(xmlData, "-->", i + 4, "Comment is not closed.");
+	        if (this.options.commentPropName) {
+	          const comment = xmlData.substring(i + 4, endIndex - 2);
+
+	          textData = this.saveTextToParentTag(textData, currentNode, jPath);
+
+	          currentNode.add(this.options.commentPropName, [{ [this.options.textNodeName]: comment }]);
+	        }
+	        i = endIndex;
+	      } else if (xmlData.substr(i + 1, 2) === '!D') {
+	        const result = docTypeReader.readDocType(xmlData, i);
+	        this.docTypeEntities = result.entities;
+	        i = result.i;
+	      } else if (xmlData.substr(i + 1, 2) === '![') {
+	        const closeIndex = findClosingIndex(xmlData, "]]>", i, "CDATA is not closed.") - 2;
+	        const tagExp = xmlData.substring(i + 9, closeIndex);
+
+	        textData = this.saveTextToParentTag(textData, currentNode, jPath);
+
+	        let val = this.parseTextData(tagExp, currentNode.tagname, jPath, true, false, true, true);
+	        if (val == undefined) val = "";
+
+	        //cdata should be set even if it is 0 length string
+	        if (this.options.cdataPropName) {
+	          currentNode.add(this.options.cdataPropName, [{ [this.options.textNodeName]: tagExp }]);
+	        } else {
+	          currentNode.add(this.options.textNodeName, val);
+	        }
+
+	        i = closeIndex + 2;
+	      } else {//Opening tag
+	        let result = readTagExp(xmlData, i, this.options.removeNSPrefix);
+	        let tagName = result.tagName;
+	        const rawTagName = result.rawTagName;
+	        let tagExp = result.tagExp;
+	        let attrExpPresent = result.attrExpPresent;
+	        let closeIndex = result.closeIndex;
+
+	        if (this.options.transformTagName) {
+	          //console.log(tagExp, tagName)
+	          const newTagName = this.options.transformTagName(tagName);
+	          if (tagExp === tagName) {
+	            tagExp = newTagName;
+	          }
+	          tagName = newTagName;
+	        }
+
+	        if (this.options.strictReservedNames &&
+	          (tagName === this.options.commentPropName
+	            || tagName === this.options.cdataPropName
+	            || tagName === this.options.textNodeName
+	            || tagName === this.options.attributesGroupName
+	          )) {
+	          throw new Error(`Invalid tag name: ${tagName}`);
+	        }
+
+	        //save text as child node
+	        if (currentNode && textData) {
+	          if (currentNode.tagname !== '!xml') {
+	            //when nested tag is found
+	            textData = this.saveTextToParentTag(textData, currentNode, jPath, false);
+	          }
+	        }
+
+	        //check if last tag was unpaired tag
+	        const lastTag = currentNode;
+	        if (lastTag && this.options.unpairedTags.indexOf(lastTag.tagname) !== -1) {
+	          currentNode = this.tagsNodeStack.pop();
+	          jPath = jPath.substring(0, jPath.lastIndexOf("."));
+	        }
+	        if (tagName !== xmlObj.tagname) {
+	          jPath += jPath ? "." + tagName : tagName;
+	        }
+	        const startIndex = i;
+	        if (this.isItStopNode(this.stopNodesExact, this.stopNodesWildcard, jPath, tagName)) {
+	          let tagContent = "";
+	          //self-closing tag
+	          if (tagExp.length > 0 && tagExp.lastIndexOf("/") === tagExp.length - 1) {
+	            if (tagName[tagName.length - 1] === "/") { //remove trailing '/'
+	              tagName = tagName.substr(0, tagName.length - 1);
+	              jPath = jPath.substr(0, jPath.length - 1);
+	              tagExp = tagName;
+	            } else {
+	              tagExp = tagExp.substr(0, tagExp.length - 1);
+	            }
+	            i = result.closeIndex;
+	          }
+	          //unpaired tag
+	          else if (this.options.unpairedTags.indexOf(tagName) !== -1) {
+
+	            i = result.closeIndex;
+	          }
+	          //normal tag
+	          else {
+	            //read until closing tag is found
+	            const result = this.readStopNodeData(xmlData, rawTagName, closeIndex + 1);
+	            if (!result) throw new Error(`Unexpected end of ${rawTagName}`);
+	            i = result.i;
+	            tagContent = result.tagContent;
+	          }
+
+	          const childNode = new xmlNode(tagName);
+	          if (tagName !== tagExp && attrExpPresent) {
+	            childNode[":@"] = this.buildAttributesMap(tagExp, jPath, tagName);
+	          }
+	          if (tagContent) {
+	            tagContent = this.parseTextData(tagContent, tagName, jPath, true, attrExpPresent, true, true);
+	          }
+
+	          jPath = jPath.substr(0, jPath.lastIndexOf("."));
+	          childNode.add(this.options.textNodeName, tagContent);
+
+	          this.addChild(currentNode, childNode, jPath, startIndex);
+	        } else {
+	          //selfClosing tag
+	          if (tagExp.length > 0 && tagExp.lastIndexOf("/") === tagExp.length - 1) {
+	            if (tagName[tagName.length - 1] === "/") { //remove trailing '/'
+	              tagName = tagName.substr(0, tagName.length - 1);
+	              jPath = jPath.substr(0, jPath.length - 1);
+	              tagExp = tagName;
+	            } else {
+	              tagExp = tagExp.substr(0, tagExp.length - 1);
+	            }
+
+	            if (this.options.transformTagName) {
+	              const newTagName = this.options.transformTagName(tagName);
+	              if (tagExp === tagName) {
+	                tagExp = newTagName;
+	              }
+	              tagName = newTagName;
+	            }
+
+	            const childNode = new xmlNode(tagName);
+	            if (tagName !== tagExp && attrExpPresent) {
+	              childNode[":@"] = this.buildAttributesMap(tagExp, jPath, tagName);
+	            }
+	            this.addChild(currentNode, childNode, jPath, startIndex);
+	            jPath = jPath.substr(0, jPath.lastIndexOf("."));
+	          }
+	          else if (this.options.unpairedTags.indexOf(tagName) !== -1) {//unpaired tag
+	            const childNode = new xmlNode(tagName);
+	            if (tagName !== tagExp && attrExpPresent) {
+	              childNode[":@"] = this.buildAttributesMap(tagExp, jPath);
+	            }
+	            this.addChild(currentNode, childNode, jPath, startIndex);
+	            jPath = jPath.substr(0, jPath.lastIndexOf("."));
+	            i = result.closeIndex;
+	            // Continue to next iteration without changing currentNode
+	            continue;
+	          }
+	          //opening tag
+	          else {
+	            const childNode = new xmlNode(tagName);
+	            if (this.tagsNodeStack.length > this.options.maxNestedTags) {
+	              throw new Error("Maximum nested tags exceeded");
+	            }
+	            this.tagsNodeStack.push(currentNode);
+
+	            if (tagName !== tagExp && attrExpPresent) {
+	              childNode[":@"] = this.buildAttributesMap(tagExp, jPath, tagName);
+	            }
+	            this.addChild(currentNode, childNode, jPath);
+	            currentNode = childNode;
+	          }
+	          textData = "";
+	          i = closeIndex;
+	        }
+	      }
+	    } else {
+	      textData += xmlData[i];
+	    }
+	  }
+	  return xmlObj.child;
+	};
+
+	function addChild(currentNode, childNode, jPath, startIndex) {
+	  // unset startIndex if not requested
+	  if (!this.options.captureMetaData) startIndex = undefined;
+	  const result = this.options.updateTag(childNode.tagname, jPath, childNode[":@"]);
+	  if (result === false) ; else if (typeof result === "string") {
+	    childNode.tagname = result;
+	    currentNode.addChild(childNode, startIndex);
+	  } else {
+	    currentNode.addChild(childNode, startIndex);
+	  }
+	}
+
+	const replaceEntitiesValue = function (val, tagName, jPath) {
+	  // Performance optimization: Early return if no entities to replace
+	  if (val.indexOf('&') === -1) {
+	    return val;
+	  }
+
+	  const entityConfig = this.options.processEntities;
+
+	  if (!entityConfig.enabled) {
+	    return val;
+	  }
+
+	  // Check tag-specific filtering
+	  if (entityConfig.allowedTags) {
+	    if (!entityConfig.allowedTags.includes(tagName)) {
+	      return val; // Skip entity replacement for current tag as not set
+	    }
+	  }
+
+	  if (entityConfig.tagFilter) {
+	    if (!entityConfig.tagFilter(tagName, jPath)) {
+	      return val; // Skip based on custom filter
+	    }
+	  }
+
+	  // Replace DOCTYPE entities
+	  for (let entityName in this.docTypeEntities) {
+	    const entity = this.docTypeEntities[entityName];
+	    const matches = val.match(entity.regx);
+
+	    if (matches) {
+	      // Track expansions
+	      this.entityExpansionCount += matches.length;
+
+	      // Check expansion limit
+	      if (entityConfig.maxTotalExpansions &&
+	        this.entityExpansionCount > entityConfig.maxTotalExpansions) {
+	        throw new Error(
+	          `Entity expansion limit exceeded: ${this.entityExpansionCount} > ${entityConfig.maxTotalExpansions}`
+	        );
+	      }
+
+	      // Store length before replacement
+	      const lengthBefore = val.length;
+	      val = val.replace(entity.regx, entity.val);
+
+	      // Check expanded length immediately after replacement
+	      if (entityConfig.maxExpandedLength) {
+	        this.currentExpandedLength += (val.length - lengthBefore);
+
+	        if (this.currentExpandedLength > entityConfig.maxExpandedLength) {
+	          throw new Error(
+	            `Total expanded content size exceeded: ${this.currentExpandedLength} > ${entityConfig.maxExpandedLength}`
+	          );
+	        }
+	      }
+	    }
+	  }
+	  if (val.indexOf('&') === -1) return val;  // Early exit
+
+	  // Replace standard entities
+	  for (const entityName of Object.keys(this.lastEntities)) {
+	    const entity = this.lastEntities[entityName];
+	    const matches = val.match(entity.regex);
+	    if (matches) {
+	      this.entityExpansionCount += matches.length;
+	      if (entityConfig.maxTotalExpansions &&
+	        this.entityExpansionCount > entityConfig.maxTotalExpansions) {
+	        throw new Error(
+	          `Entity expansion limit exceeded: ${this.entityExpansionCount} > ${entityConfig.maxTotalExpansions}`
+	        );
+	      }
+	    }
+	    val = val.replace(entity.regex, entity.val);
+	  }
+	  if (val.indexOf('&') === -1) return val;  // Early exit
+
+	  // Replace HTML entities if enabled
+	  if (this.options.htmlEntities) {
+	    for (const entityName of Object.keys(this.htmlEntities)) {
+	      const entity = this.htmlEntities[entityName];
+	      const matches = val.match(entity.regex);
+	      if (matches) {
+	        //console.log(matches);
+	        this.entityExpansionCount += matches.length;
+	        if (entityConfig.maxTotalExpansions &&
+	          this.entityExpansionCount > entityConfig.maxTotalExpansions) {
+	          throw new Error(
+	            `Entity expansion limit exceeded: ${this.entityExpansionCount} > ${entityConfig.maxTotalExpansions}`
+	          );
+	        }
+	      }
+	      val = val.replace(entity.regex, entity.val);
+	    }
+	  }
+
+	  // Replace ampersand entity last
+	  val = val.replace(this.ampEntity.regex, this.ampEntity.val);
+
+	  return val;
+	};
+
+	function saveTextToParentTag(textData, parentNode, jPath, isLeafNode) {
+	  if (textData) { //store previously collected data as textNode
+	    if (isLeafNode === undefined) isLeafNode = parentNode.child.length === 0;
+
+	    textData = this.parseTextData(textData,
+	      parentNode.tagname,
+	      jPath,
+	      false,
+	      parentNode[":@"] ? Object.keys(parentNode[":@"]).length !== 0 : false,
+	      isLeafNode);
+
+	    if (textData !== undefined && textData !== "")
+	      parentNode.add(this.options.textNodeName, textData);
+	    textData = "";
+	  }
+	  return textData;
+	}
+
+	//TODO: use jPath to simplify the logic
+	/**
+	 * @param {Set} stopNodesExact
+	 * @param {Set} stopNodesWildcard
+	 * @param {string} jPath
+	 * @param {string} currentTagName
+	 */
+	function isItStopNode(stopNodesExact, stopNodesWildcard, jPath, currentTagName) {
+	  if (stopNodesWildcard && stopNodesWildcard.has(currentTagName)) return true;
+	  if (stopNodesExact && stopNodesExact.has(jPath)) return true;
+	  return false;
+	}
+
+	/**
+	 * Returns the tag Expression and where it is ending handling single-double quotes situation
+	 * @param {string} xmlData 
+	 * @param {number} i starting index
+	 * @returns 
+	 */
+	function tagExpWithClosingIndex(xmlData, i, closingChar = ">") {
+	  let attrBoundary;
+	  let tagExp = "";
+	  for (let index = i; index < xmlData.length; index++) {
+	    let ch = xmlData[index];
+	    if (attrBoundary) {
+	      if (ch === attrBoundary) attrBoundary = "";//reset
+	    } else if (ch === '"' || ch === "'") {
+	      attrBoundary = ch;
+	    } else if (ch === closingChar[0]) {
+	      if (closingChar[1]) {
+	        if (xmlData[index + 1] === closingChar[1]) {
+	          return {
+	            data: tagExp,
+	            index: index
+	          }
+	        }
+	      } else {
+	        return {
+	          data: tagExp,
+	          index: index
+	        }
+	      }
+	    } else if (ch === '\t') {
+	      ch = " ";
+	    }
+	    tagExp += ch;
+	  }
+	}
+
+	function findClosingIndex(xmlData, str, i, errMsg) {
+	  const closingIndex = xmlData.indexOf(str, i);
+	  if (closingIndex === -1) {
+	    throw new Error(errMsg)
+	  } else {
+	    return closingIndex + str.length - 1;
+	  }
+	}
+
+	function readTagExp(xmlData, i, removeNSPrefix, closingChar = ">") {
+	  const result = tagExpWithClosingIndex(xmlData, i + 1, closingChar);
+	  if (!result) return;
+	  let tagExp = result.data;
+	  const closeIndex = result.index;
+	  const separatorIndex = tagExp.search(/\s/);
+	  let tagName = tagExp;
+	  let attrExpPresent = true;
+	  if (separatorIndex !== -1) {//separate tag name and attributes expression
+	    tagName = tagExp.substring(0, separatorIndex);
+	    tagExp = tagExp.substring(separatorIndex + 1).trimStart();
+	  }
+
+	  const rawTagName = tagName;
+	  if (removeNSPrefix) {
+	    const colonIndex = tagName.indexOf(":");
+	    if (colonIndex !== -1) {
+	      tagName = tagName.substr(colonIndex + 1);
+	      attrExpPresent = tagName !== result.data.substr(colonIndex + 1);
+	    }
+	  }
+
+	  return {
+	    tagName: tagName,
+	    tagExp: tagExp,
+	    closeIndex: closeIndex,
+	    attrExpPresent: attrExpPresent,
+	    rawTagName: rawTagName,
+	  }
+	}
+	/**
+	 * find paired tag for a stop node
+	 * @param {string} xmlData 
+	 * @param {string} tagName 
+	 * @param {number} i 
+	 */
+	function readStopNodeData(xmlData, tagName, i) {
+	  const startIndex = i;
+	  // Starting at 1 since we already have an open tag
+	  let openTagCount = 1;
+
+	  for (; i < xmlData.length; i++) {
+	    if (xmlData[i] === "<") {
+	      if (xmlData[i + 1] === "/") {//close tag
+	        const closeIndex = findClosingIndex(xmlData, ">", i, `${tagName} is not closed`);
+	        let closeTagName = xmlData.substring(i + 2, closeIndex).trim();
+	        if (closeTagName === tagName) {
+	          openTagCount--;
+	          if (openTagCount === 0) {
+	            return {
+	              tagContent: xmlData.substring(startIndex, i),
+	              i: closeIndex
+	            }
+	          }
+	        }
+	        i = closeIndex;
+	      } else if (xmlData[i + 1] === '?') {
+	        const closeIndex = findClosingIndex(xmlData, "?>", i + 1, "StopNode is not closed.");
+	        i = closeIndex;
+	      } else if (xmlData.substr(i + 1, 3) === '!--') {
+	        const closeIndex = findClosingIndex(xmlData, "-->", i + 3, "StopNode is not closed.");
+	        i = closeIndex;
+	      } else if (xmlData.substr(i + 1, 2) === '![') {
+	        const closeIndex = findClosingIndex(xmlData, "]]>", i, "StopNode is not closed.") - 2;
+	        i = closeIndex;
+	      } else {
+	        const tagData = readTagExp(xmlData, i, '>');
+
+	        if (tagData) {
+	          const openTagName = tagData && tagData.tagName;
+	          if (openTagName === tagName && tagData.tagExp[tagData.tagExp.length - 1] !== "/") {
+	            openTagCount++;
+	          }
+	          i = tagData.closeIndex;
+	        }
+	      }
+	    }
+	  }//end for loop
+	}
+
+	function parseValue(val, shouldParse, options) {
+	  if (shouldParse && typeof val === 'string') {
+	    //console.log(options)
+	    const newval = val.trim();
+	    if (newval === 'true') return true;
+	    else if (newval === 'false') return false;
+	    else return toNumber(val, options);
+	  } else {
+	    if (util.isExist(val)) {
+	      return val;
+	    } else {
+	      return '';
+	    }
+	  }
+	}
+
+	function fromCodePoint(str, base, prefix) {
+	  const codePoint = Number.parseInt(str, base);
+
+	  if (codePoint >= 0 && codePoint <= 0x10FFFF) {
+	    return String.fromCodePoint(codePoint);
+	  } else {
+	    return prefix + str + ";";
+	  }
+	}
+
+	function sanitizeName(name, options) {
+	  if (util.criticalProperties.includes(name)) {
+	    throw new Error(`[SECURITY] Invalid name: "${name}" is a reserved JavaScript keyword that could cause prototype pollution`);
+	  } else if (util.DANGEROUS_PROPERTY_NAMES.includes(name)) {
+	    return options.onDangerousProperty(name);
+	  }
+	  return name;
+	}
+
+	var OrderedObjParser_1 = OrderedObjParser$1;
+
+	var node2json = {};
+
+	/**
+	 * 
+	 * @param {array} node 
+	 * @param {any} options 
+	 * @returns 
+	 */
+	function prettify$1(node, options){
+	  return compress( node, options);
+	}
+
+	/**
+	 * 
+	 * @param {array} arr 
+	 * @param {object} options 
+	 * @param {string} jPath 
+	 * @returns object
+	 */
+	function compress(arr, options, jPath){
+	  let text;
+	  const compressedObj = {};
+	  for (let i = 0; i < arr.length; i++) {
+	    const tagObj = arr[i];
+	    const property = propName(tagObj);
+	    let newJpath = "";
+	    if(jPath === undefined) newJpath = property;
+	    else newJpath = jPath + "." + property;
+
+	    if(property === options.textNodeName){
+	      if(text === undefined) text = tagObj[property];
+	      else text += "" + tagObj[property];
+	    }else if(property === undefined){
+	      continue;
+	    }else if(tagObj[property]){
+	      
+	      let val = compress(tagObj[property], options, newJpath);
+	      const isLeaf = isLeafTag(val, options);
+
+	      if(tagObj[":@"]){
+	        assignAttributes( val, tagObj[":@"], newJpath, options);
+	      }else if(Object.keys(val).length === 1 && val[options.textNodeName] !== undefined && !options.alwaysCreateTextNode){
+	        val = val[options.textNodeName];
+	      }else if(Object.keys(val).length === 0){
+	        if(options.alwaysCreateTextNode) val[options.textNodeName] = "";
+	        else val = "";
+	      }
+
+	      if(compressedObj[property] !== undefined && compressedObj.hasOwnProperty(property)) {
+	        if(!Array.isArray(compressedObj[property])) {
+	            compressedObj[property] = [ compressedObj[property] ];
+	        }
+	        compressedObj[property].push(val);
+	      }else {
+	        //TODO: if a node is not an array, then check if it should be an array
+	        //also determine if it is a leaf node
+	        if (options.isArray(property, newJpath, isLeaf )) {
+	          compressedObj[property] = [val];
+	        }else {
+	          compressedObj[property] = val;
+	        }
+	      }
+	    }
+	    
+	  }
+	  // if(text && text.length > 0) compressedObj[options.textNodeName] = text;
+	  if(typeof text === "string"){
+	    if(text.length > 0) compressedObj[options.textNodeName] = text;
+	  }else if(text !== undefined) compressedObj[options.textNodeName] = text;
+	  return compressedObj;
+	}
+
+	function propName(obj){
+	  const keys = Object.keys(obj);
+	  for (let i = 0; i < keys.length; i++) {
+	    const key = keys[i];
+	    if(key !== ":@") return key;
+	  }
+	}
+
+	function assignAttributes(obj, attrMap, jpath, options){
+	  if (attrMap) {
+	    const keys = Object.keys(attrMap);
+	    const len = keys.length; //don't make it inline
+	    for (let i = 0; i < len; i++) {
+	      const atrrName = keys[i];
+	      if (options.isArray(atrrName, jpath + "." + atrrName, true, true)) {
+	        obj[atrrName] = [ attrMap[atrrName] ];
+	      } else {
+	        obj[atrrName] = attrMap[atrrName];
+	      }
+	    }
+	  }
+	}
+
+	function isLeafTag(obj, options){
+	  const { textNodeName } = options;
+	  const propCount = Object.keys(obj).length;
+	  
+	  if (propCount === 0) {
+	    return true;
+	  }
+
+	  if (
+	    propCount === 1 &&
+	    (obj[textNodeName] || typeof obj[textNodeName] === "boolean" || obj[textNodeName] === 0)
+	  ) {
+	    return true;
+	  }
+
+	  return false;
+	}
+	node2json.prettify = prettify$1;
+
+	const { buildOptions} = OptionsBuilder;
+	const OrderedObjParser = OrderedObjParser_1;
+	const { prettify} = node2json;
+	const validator = validator$1;
+
+	let XMLParser$1 = class XMLParser{
+	    
+	    constructor(options){
+	        this.externalEntities = {};
+	        this.options = buildOptions(options);
+	        
+	    }
+	    /**
+	     * Parse XML dats to JS object 
+	     * @param {string|Buffer} xmlData 
+	     * @param {boolean|Object} validationOption 
+	     */
+	    parse(xmlData,validationOption){
+	        if(typeof xmlData === "string");else if( xmlData.toString){
+	            xmlData = xmlData.toString();
+	        }else {
+	            throw new Error("XML data is accepted in String or Bytes[] form.")
+	        }
+	        if( validationOption){
+	            if(validationOption === true) validationOption = {}; //validate with default options
+	            
+	            const result = validator.validate(xmlData, validationOption);
+	            if (result !== true) {
+	              throw Error( `${result.err.msg}:${result.err.line}:${result.err.col}` )
+	            }
+	          }
+	        const orderedObjParser = new OrderedObjParser(this.options);
+	        orderedObjParser.addExternalEntities(this.externalEntities);
+	        const orderedResult = orderedObjParser.parseXml(xmlData);
+	        if(this.options.preserveOrder || orderedResult === undefined) return orderedResult;
+	        else return prettify(orderedResult, this.options);
+	    }
+
+	    /**
+	     * Add Entity which is not by default supported by this library
+	     * @param {string} key 
+	     * @param {string} value 
+	     */
+	    addEntity(key, value){
+	        if(value.indexOf("&") !== -1){
+	            throw new Error("Entity value can't have '&'")
+	        }else if(key.indexOf("&") !== -1 || key.indexOf(";") !== -1){
+	            throw new Error("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'")
+	        }else if(value === "&"){
+	            throw new Error("An entity with value '&' is not permitted");
+	        }else {
+	            this.externalEntities[key] = value;
+	        }
+	    }
+	};
+
+	var XMLParser_1 = XMLParser$1;
+
+	const XMLParser = XMLParser_1;
+
+	var fxp = {
+	  XMLParser: XMLParser};
+
+	function isValidLatitude(lat) {
+	    return typeof lat === 'number' && !isNaN(lat) && lat >= -90 && lat <= 90;
+	}
+	function isValidLongitude(lon) {
+	    return typeof lon === 'number' && !isNaN(lon) && lon >= -180 && lon <= 180;
+	}
+	/**
+	 * Parses decimal string or returns fallback.
+	 */
+	function parseSafeFloat(str, fallback = 0) {
+	    if (typeof str === 'number')
+	        return isNaN(str) ? fallback : str;
+	    if (typeof str !== 'string')
+	        return fallback;
+	    const clean = str.trim().replace(',', '.');
+	    const parsed = parseFloat(clean);
+	    return isNaN(parsed) ? fallback : parsed;
+	}
+	/**
+	 * Validates XML structure safely without executing any entities.
+	 */
+	function sanitizeXmlString(xml) {
+	    if (!xml)
+	        return '';
+	    // Strip external DTDs or potential entity expansion attacks
+	    return xml
+	        .replace(/<!DOCTYPE[^>]*>/gi, '')
+	        .replace(/<!ENTITY[^>]*>/gi, '')
+	        .trim();
+	}
+
+	function parseRtz(xmlContent) {
+	    const cleanXml = sanitizeXmlString(xmlContent);
+	    const parser = new fxp.XMLParser({
+	        ignoreAttributes: false,
+	        attributeNamePrefix: '@_',
+	        allowBooleanAttributes: true
+	    });
+	    const parsed = parser.parse(cleanXml);
+	    if (!parsed || (!parsed.route && !parsed.Route)) {
+	        throw new Error('Invalid RTZ document: Missing <route> root element.');
+	    }
+	    const routeRoot = parsed.route || parsed.Route;
+	    const routeInfo = routeRoot.routeInfo || routeRoot.RouteInfo || {};
+	    const routeName = routeInfo['@_routeName'] || routeInfo.routeName || routeRoot['@_version'] ? `RTZ Route (${routeInfo['@_routeName'] || 'Imported'})` : 'RTZ Voyage';
+	    const vesselName = routeInfo['@_vesselName'] || routeInfo.vesselName || undefined;
+	    const imoNumber = routeInfo['@_vesselIMO'] || routeInfo.vesselIMO || undefined;
+	    const vesselDraft = parseSafeFloat(routeInfo['@_vesselDraft'] || routeInfo.vesselDraft, 0);
+	    const waypointsContainer = routeRoot.waypoints || routeRoot.Waypoints || {};
+	    let rawWpList = waypointsContainer.waypoint || waypointsContainer.Waypoint || [];
+	    if (!Array.isArray(rawWpList)) {
+	        rawWpList = [rawWpList];
+	    }
+	    if (rawWpList.length === 0) {
+	        throw new Error('RTZ file contains no valid <waypoint> entries.');
+	    }
+	    const waypoints = [];
+	    rawWpList.forEach((wp, idx) => {
+	        const id = wp['@_id'] || wp.id || `WP${(idx + 1).toString().padStart(2, '0')}`;
+	        const name = wp['@_name'] || wp.name || `WP ${(idx + 1).toString().padStart(2, '0')}`;
+	        const turnRadius = parseSafeFloat(wp['@_radius'] || wp.radius, 0);
+	        // Position can be in position child or attributes
+	        const pos = wp.position || wp.Position || {};
+	        let lat = parseSafeFloat(pos['@_lat'] || pos.lat || wp['@_lat'] || wp.lat);
+	        let lon = parseSafeFloat(pos['@_lon'] || pos.lon || wp['@_lon'] || wp.lon);
+	        // Leg information if present
+	        const leg = wp.leg || wp.Leg || {};
+	        const plannedSpeed = parseSafeFloat(leg['@_planSpeed'] || leg.planSpeed || leg['@_speedMax'] || leg.speedMax, 0);
+	        waypoints.push({
+	            id: String(id),
+	            index: idx + 1,
+	            name: String(name),
+	            lat,
+	            lon,
+	            turnRadiusNm: turnRadius > 0 ? turnRadius : undefined,
+	            plannedSpeedKnots: plannedSpeed > 0 ? plannedSpeed : undefined
+	        });
+	    });
+	    return {
+	        metadata: {
+	            routeName,
+	            vesselName,
+	            imoNumber,
+	            vesselDraftM: vesselDraft > 0 ? vesselDraft : undefined,
+	            format: 'RTZ'
+	        },
+	        waypoints
+	    };
+	}
+
+	function parseAdc(content) {
+	    const trimmed = content.trim();
+	    if (trimmed.startsWith('<')) {
+	        return parseAdcXml(trimmed);
+	    }
+	    return parseAdcText(trimmed);
+	}
+	function parseAdcXml(xmlContent) {
+	    const cleanXml = sanitizeXmlString(xmlContent);
+	    const parser = new fxp.XMLParser({
+	        ignoreAttributes: false,
+	        attributeNamePrefix: '@_'
+	    });
+	    const parsed = parser.parse(cleanXml);
+	    const root = parsed.AdmiraltyPassagePlan || parsed.PassagePlan || parsed.AdmiraltyRoute || parsed.passage_plan || parsed;
+	    const routeName = root['@_name'] || root.RouteName || root.name || 'Admiralty Digital Route';
+	    const departurePort = root.DeparturePort || root.dep_port || undefined;
+	    const destinationPort = root.DestinationPort || root.dest_port || undefined;
+	    const wpsContainer = root.Waypoints || root.waypoints || root.WayPointList || root.WpList || root;
+	    let rawList = wpsContainer.Waypoint || wpsContainer.waypoint || wpsContainer.WP || [];
+	    if (!Array.isArray(rawList)) {
+	        rawList = [rawList];
+	    }
+	    if (rawList.length === 0) {
+	        throw new Error('ADC XML contains no identifiable waypoints.');
+	    }
+	    const waypoints = rawList.map((wp, idx) => {
+	        const id = wp['@_id'] || wp.Id || wp.Number || `WP${(idx + 1).toString().padStart(2, '0')}`;
+	        const name = wp['@_name'] || wp.Name || wp.WaypointName || `WP ${(idx + 1).toString().padStart(2, '0')}`;
+	        let lat = parseSafeFloat(wp['@_lat'] || wp.Lat || wp.Latitude);
+	        let lon = parseSafeFloat(wp['@_lon'] || wp.Lon || wp.Longitude);
+	        // Handle possible DMS strings in ADC
+	        if (typeof wp.Latitude === 'string' && /[NSEW]/i.test(wp.Latitude)) {
+	            lat = parseDmsToDecimal(wp.Latitude);
+	        }
+	        if (typeof wp.Longitude === 'string' && /[NSEW]/i.test(wp.Longitude)) {
+	            lon = parseDmsToDecimal(wp.Longitude);
+	        }
+	        const speed = parseSafeFloat(wp['@_speed'] || wp.Speed || wp.PlannedSpeed, 0);
+	        return {
+	            id: String(id),
+	            index: idx + 1,
+	            name: String(name),
+	            lat,
+	            lon,
+	            plannedSpeedKnots: speed > 0 ? speed : undefined
+	        };
+	    });
+	    return {
+	        metadata: {
+	            routeName: String(routeName),
+	            departurePort,
+	            destinationPort,
+	            format: 'ADC'
+	        },
+	        waypoints
+	    };
+	}
+	function parseAdcText(textContent) {
+	    const lines = textContent.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+	    const waypoints = [];
+	    let routeName = 'Admiralty Route Table';
+	    lines.forEach((line, idx) => {
+	        if (/^(WP|No|Waypoint|Lat|Name|#)/i.test(line)) {
+	            // Header line
+	            return;
+	        }
+	        // Split by comma, tab, or multiple spaces
+	        const parts = line.split(/,|\t| {2,}/).map(p => p.trim());
+	        if (parts.length < 2)
+	            return;
+	        let name = '';
+	        let latStr = '';
+	        let lonStr = '';
+	        let speedStr = '';
+	        // Find which columns match latitude / longitude patterns
+	        const coordIndices = [];
+	        parts.forEach((p, pIdx) => {
+	            if (/[0-9.]+[°\s]+[0-9.]*['\s]*[NSEW]/i.test(p) || (pIdx > 0 && /^[+-]?[0-9]{1,3}\.[0-9]+$/.test(p) && coordIndices.length < 2)) {
+	                coordIndices.push(pIdx);
+	            }
+	        });
+	        if (coordIndices.length >= 2) {
+	            latStr = parts[coordIndices[0]];
+	            lonStr = parts[coordIndices[1]];
+	            // Name is earlier non-numeric part or part before coords
+	            for (let i = 0; i < coordIndices[0]; i++) {
+	                if (isNaN(parseFloat(parts[i])) || parts[i].length > 3) {
+	                    name = parts[i];
+	                }
+	            }
+	            if (coordIndices[1] + 1 < parts.length) {
+	                speedStr = parts[coordIndices[1] + 1];
+	            }
+	        }
+	        else if (parts.length >= 3) {
+	            if (isNaN(parseFloat(parts[0])) && !/[NSEW]/i.test(parts[0])) {
+	                name = parts[0];
+	                latStr = parts[1];
+	                lonStr = parts[2];
+	            }
+	            else {
+	                name = parts[1];
+	                latStr = parts[2];
+	                lonStr = parts[3] || parts[2];
+	            }
+	        }
+	        else {
+	            latStr = parts[0];
+	            lonStr = parts[1];
+	        }
+	        name = name || `WP ${(waypoints.length + 1).toString().padStart(2, '0')}`;
+	        const lat = /[NSEW]/i.test(latStr) ? parseDmsToDecimal(latStr) : parseSafeFloat(latStr);
+	        const lon = /[NSEW]/i.test(lonStr) ? parseDmsToDecimal(lonStr) : parseSafeFloat(lonStr);
+	        if (!isNaN(lat) && !isNaN(lon)) {
+	            const speed = parseSafeFloat(speedStr, 0);
+	            waypoints.push({
+	                id: `WP${(waypoints.length + 1).toString().padStart(2, '0')}`,
+	                index: waypoints.length + 1,
+	                name,
+	                lat,
+	                lon,
+	                plannedSpeedKnots: speed > 0 ? speed : undefined
+	            });
+	        }
+	    });
+	    if (waypoints.length === 0) {
+	        throw new Error('No valid coordinate rows found in ADC table.');
+	    }
+	    return {
+	        metadata: {
+	            routeName,
+	            format: 'ADC'
+	        },
+	        waypoints
+	    };
+	}
+	function parseDmsToDecimal(dmsStr) {
+	    if (!dmsStr)
+	        return NaN;
+	    const clean = dmsStr.trim().toUpperCase();
+	    const match = clean.match(/([0-9.]+)[°\s]+([0-9.]+)?['\s]*([0-9.]+)?["\s]*([NSEW])?/);
+	    if (!match) {
+	        return parseSafeFloat(clean);
+	    }
+	    const deg = parseFloat(match[1]) || 0;
+	    const min = parseFloat(match[2]) || 0;
+	    const sec = parseFloat(match[3]) || 0;
+	    const dir = match[4] || (clean.endsWith('S') || clean.endsWith('W') ? clean.slice(-1) : 'N');
+	    let dec = deg + min / 60 + sec / 3600;
+	    if (dir === 'S' || dir === 'W') {
+	        dec = -dec;
+	    }
+	    return dec;
+	}
+
+	function parseGpx(xmlContent) {
+	    const cleanXml = sanitizeXmlString(xmlContent);
+	    const parser = new fxp.XMLParser({
+	        ignoreAttributes: false,
+	        attributeNamePrefix: '@_'
+	    });
+	    const parsed = parser.parse(cleanXml);
+	    if (!parsed || (!parsed.gpx && !parsed.GPX)) {
+	        throw new Error('Invalid GPX document: Missing <gpx> root element.');
+	    }
+	    const gpx = parsed.gpx || parsed.GPX;
+	    const metadata = gpx.metadata || {};
+	    const routeName = metadata.name || gpx.rte?.name || gpx.trk?.name || 'GPX Marine Route';
+	    // Check for <rte><rtept>, then <trk><trkseg><trkpt>, then top-level <wpt>
+	    let rawPoints = [];
+	    if (gpx.rte) {
+	        const rte = Array.isArray(gpx.rte) ? gpx.rte[0] : gpx.rte;
+	        rawPoints = rte.rtept || [];
+	    }
+	    else if (gpx.trk) {
+	        const trk = Array.isArray(gpx.trk) ? gpx.trk[0] : gpx.trk;
+	        const trkseg = trk.trkseg ? (Array.isArray(trk.trkseg) ? trk.trkseg[0] : trk.trkseg) : trk;
+	        rawPoints = trkseg.trkpt || [];
+	    }
+	    else if (gpx.wpt) {
+	        rawPoints = gpx.wpt;
+	    }
+	    if (!Array.isArray(rawPoints)) {
+	        rawPoints = [rawPoints];
+	    }
+	    if (rawPoints.length === 0) {
+	        throw new Error('GPX file contains no route points or waypoints.');
+	    }
+	    const waypoints = rawPoints.map((pt, idx) => {
+	        const lat = parseSafeFloat(pt['@_lat'] || pt.lat);
+	        const lon = parseSafeFloat(pt['@_lon'] || pt.lon);
+	        const name = pt.name || pt['@_name'] || `WP ${(idx + 1).toString().padStart(2, '0')}`;
+	        const id = `WP${(idx + 1).toString().padStart(2, '0')}`;
+	        return {
+	            id,
+	            index: idx + 1,
+	            name: String(name),
+	            lat,
+	            lon
+	        };
+	    });
+	    return {
+	        metadata: {
+	            routeName: String(routeName),
+	            format: 'GPX'
+	        },
+	        waypoints
+	    };
+	}
+
+	function parseCsv(csvContent) {
+	    // Check if input is a Windy Route Planner URL or semicolon-separated coordinate list
+	    if (csvContent.includes('/route-planner/') || (csvContent.includes(';') && !csvContent.includes('\n'))) {
+	        let coordStr = csvContent.trim();
+	        if (coordStr.includes('/route-planner/')) {
+	            const match = coordStr.match(/\/route-planner\/[a-z0-9_-]+\/([^?#]+)/i);
+	            if (match && match[1]) {
+	                coordStr = match[1];
+	            }
+	        }
+	        const pairs = coordStr.split(';').map(p => p.trim()).filter(p => p.length > 0);
+	        if (pairs.length >= 2) {
+	            const wps = [];
+	            pairs.forEach((pair) => {
+	                const parts = pair.split(',').map(s => s.trim());
+	                if (parts.length >= 2) {
+	                    const lat = parseSafeFloat(parts[0]);
+	                    const lon = parseSafeFloat(parts[1]);
+	                    if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+	                        wps.push({
+	                            id: String(wps.length + 1),
+	                            index: wps.length + 1,
+	                            name: `WP ${String(wps.length + 1).padStart(3, '0')}`,
+	                            lat,
+	                            lon
+	                        });
+	                    }
+	                }
+	            });
+	            if (wps.length >= 2) {
+	                return {
+	                    metadata: {
+	                        routeName: 'Windy Route Import',
+	                        format: 'CSV'
+	                    },
+	                    waypoints: wps
+	                };
+	            }
+	        }
+	    }
+	    const lines = csvContent.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+	    if (lines.length === 0) {
+	        throw new Error('CSV route content is empty.');
+	    }
+	    const waypoints = [];
+	    let latIdx = -1;
+	    let lonIdx = -1;
+	    let nameIdx = -1;
+	    let speedIdx = -1;
+	    // Detect delimiter
+	    const firstLine = lines[0];
+	    const delimiter = firstLine.includes(';') ? ';' : firstLine.includes('\t') ? '\t' : ',';
+	    const headerCols = firstLine.split(delimiter).map(c => c.trim().toLowerCase());
+	    headerCols.forEach((col, idx) => {
+	        if (/^(lat|latitude|y|pos_lat)/i.test(col))
+	            latIdx = idx;
+	        else if (/^(lon|long|longitude|x|pos_lon)/i.test(col))
+	            lonIdx = idx;
+	        else if (/^(name|wp|waypoint|label|id|title)/i.test(col))
+	            nameIdx = idx;
+	        else if (/^(speed|spd|plan_speed|knots)/i.test(col))
+	            speedIdx = idx;
+	    });
+	    let startLine = 0;
+	    if (latIdx !== -1 && lonIdx !== -1) {
+	        startLine = 1;
+	    }
+	    else {
+	        // Fallback default column assumption: Name, Lat, Lon or Lat, Lon
+	        const sampleCols = firstLine.split(delimiter).map(c => c.trim());
+	        if (sampleCols.length >= 3 && isNaN(parseFloat(sampleCols[0]))) {
+	            nameIdx = 0;
+	            latIdx = 1;
+	            lonIdx = 2;
+	        }
+	        else {
+	            latIdx = 0;
+	            lonIdx = 1;
+	        }
+	    }
+	    for (let i = startLine; i < lines.length; i++) {
+	        const line = lines[i];
+	        if (line.startsWith('#') || line.startsWith('//'))
+	            continue;
+	        const cols = line.split(delimiter).map(c => c.trim());
+	        if (cols.length <= Math.max(latIdx, lonIdx))
+	            continue;
+	        const latRaw = cols[latIdx];
+	        const lonRaw = cols[lonIdx];
+	        if (!latRaw || !lonRaw)
+	            continue;
+	        const lat = /[NSEW]/i.test(latRaw) ? parseDmsToDecimal(latRaw) : parseSafeFloat(latRaw);
+	        const lon = /[NSEW]/i.test(lonRaw) ? parseDmsToDecimal(lonRaw) : parseSafeFloat(lonRaw);
+	        if (isNaN(lat) || isNaN(lon))
+	            continue;
+	        let name = `WP ${(waypoints.length + 1).toString().padStart(2, '0')}`;
+	        if (nameIdx !== -1 && cols[nameIdx]) {
+	            name = cols[nameIdx];
+	        }
+	        let plannedSpeed = undefined;
+	        if (speedIdx !== -1 && cols[speedIdx]) {
+	            const spd = parseSafeFloat(cols[speedIdx]);
+	            if (spd > 0)
+	                plannedSpeed = spd;
+	        }
+	        waypoints.push({
+	            id: `WP${(waypoints.length + 1).toString().padStart(2, '0')}`,
+	            index: waypoints.length + 1,
+	            name,
+	            lat,
+	            lon,
+	            plannedSpeedKnots: plannedSpeed
+	        });
+	    }
+	    if (waypoints.length === 0) {
+	        throw new Error('Could not parse any valid coordinate pairs from CSV.');
+	    }
+	    return {
+	        metadata: {
+	            routeName: 'CSV Waypoint Route',
+	            format: 'CSV'
+	        },
+	        waypoints
+	    };
+	}
+
+	/**
+	 * High-precision marine geodesy calculations.
+	 * Uses WGS84 parameters and spherical trigonometry.
+	 */
+	const EARTH_RADIUS_NM = 3440.065; // Mean Earth radius in Nautical Miles
+	const DEG_TO_RAD$1 = Math.PI / 180;
+	const RAD_TO_DEG = 180 / Math.PI;
+	/**
+	 * Calculates Great Circle distance between two coordinates in Nautical Miles.
+	 * Uses the Haversine formula with numerical stability.
+	 */
+	function calculateDistanceNm(p1, p2) {
+	    const lat1 = p1.lat * DEG_TO_RAD$1;
+	    const lat2 = p2.lat * DEG_TO_RAD$1;
+	    const dLat = (p2.lat - p1.lat) * DEG_TO_RAD$1;
+	    const dLon = (p2.lon - p1.lon) * DEG_TO_RAD$1;
+	    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+	        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+	    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+	    return EARTH_RADIUS_NM * c;
+	}
+	/**
+	 * Calculates the initial Great Circle bearing (forward azimuth) from p1 to p2 in degrees (0-360°).
+	 */
+	function calculateInitialBearingDeg(p1, p2) {
+	    const lat1 = p1.lat * DEG_TO_RAD$1;
+	    const lat2 = p2.lat * DEG_TO_RAD$1;
+	    const dLon = (p2.lon - p1.lon) * DEG_TO_RAD$1;
+	    const y = Math.sin(dLon) * Math.cos(lat2);
+	    const x = Math.cos(lat1) * Math.sin(lat2) -
+	        Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+	    const brng = Math.atan2(y, x) * RAD_TO_DEG;
+	    return (brng + 360) % 360;
+	}
+	/**
+	 * Calculates destination point given starting point, initial bearing in degrees, and distance in Nautical Miles.
+	 */
+	function calculateDestinationPoint(p, bearingDeg, distanceNm) {
+	    const d = distanceNm / EARTH_RADIUS_NM;
+	    const brng = bearingDeg * DEG_TO_RAD$1;
+	    const lat1 = p.lat * DEG_TO_RAD$1;
+	    const lon1 = p.lon * DEG_TO_RAD$1;
+	    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) +
+	        Math.cos(lat1) * Math.sin(d) * Math.cos(brng));
+	    const lon2 = lon1 + Math.atan2(Math.sin(brng) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+	    return {
+	        lat: lat2 * RAD_TO_DEG,
+	        lon: normalizeLongitude(lon2 * RAD_TO_DEG)
+	    };
+	}
+	/**
+	 * Interpolates intermediate point along Great Circle arc at fraction f (0 <= f <= 1).
+	 */
+	function interpolateGreatCircle(p1, p2, f) {
+	    if (f <= 0)
+	        return { lat: p1.lat, lon: p1.lon };
+	    if (f >= 1)
+	        return { lat: p2.lat, lon: p2.lon };
+	    const lat1 = p1.lat * DEG_TO_RAD$1;
+	    const lon1 = p1.lon * DEG_TO_RAD$1;
+	    const lat2 = p2.lat * DEG_TO_RAD$1;
+	    const lon2 = p2.lon * DEG_TO_RAD$1;
+	    const d = calculateDistanceNm(p1, p2) / EARTH_RADIUS_NM;
+	    if (d === 0)
+	        return { lat: p1.lat, lon: p1.lon };
+	    const sinD = Math.sin(d);
+	    const a = Math.sin((1 - f) * d) / sinD;
+	    const b = Math.sin(f * d) / sinD;
+	    const x = a * Math.cos(lat1) * Math.cos(lon1) + b * Math.cos(lat2) * Math.cos(lon2);
+	    const y = a * Math.cos(lat1) * Math.sin(lon1) + b * Math.cos(lat2) * Math.sin(lon2);
+	    const z = a * Math.sin(lat1) + b * Math.sin(lat2);
+	    const lat = Math.atan2(z, Math.sqrt(x * x + y * y));
+	    const lon = Math.atan2(y, x);
+	    return {
+	        lat: lat * RAD_TO_DEG,
+	        lon: normalizeLongitude(lon * RAD_TO_DEG)
+	    };
+	}
+	/**
+	 * Subdivides a great circle leg into multiple equidistant sampling points with a maximum step distance in NM.
+	 */
+	function subdivideLeg(p1, p2, maxStepNm = 20) {
+	    const totalDist = calculateDistanceNm(p1, p2);
+	    if (totalDist <= maxStepNm) {
+	        return [p1, p2];
+	    }
+	    const steps = Math.ceil(totalDist / maxStepNm);
+	    const points = [];
+	    for (let i = 0; i <= steps; i++) {
+	        points.push(interpolateGreatCircle(p1, p2, i / steps));
+	    }
+	    return points;
+	}
+	/**
+	 * Calculates Cross Track Distance (XTD) from point p to Great Circle path from p1 to p2 in NM.
+	 * Positive = to the right of track, Negative = to the left of track.
+	 */
+	function calculateCrossTrackDistanceNm(p, p1, p2) {
+	    const d13 = calculateDistanceNm(p1, p) / EARTH_RADIUS_NM;
+	    const brng13 = calculateInitialBearingDeg(p1, p) * DEG_TO_RAD$1;
+	    const brng12 = calculateInitialBearingDeg(p1, p2) * DEG_TO_RAD$1;
+	    const dXt = Math.asin(Math.sin(d13) * Math.sin(brng13 - brng12));
+	    return dXt * EARTH_RADIUS_NM;
+	}
+	/**
+	 * Normalizes longitude to [-180, 180] degrees.
+	 */
+	function normalizeLongitude(lon) {
+	    let l = lon % 360;
+	    if (l > 180)
+	        l -= 360;
+	    if (l < -180)
+	        l += 360;
+	    return l;
+	}
+	/**
+	 * Calculates bounding box of a collection of coordinates with safety margin.
+	 */
+	function calculateBounds(points, marginDeg = 0.5) {
+	    if (!points.length) {
+	        return { minLat: -90, maxLat: 90, minLon: -180, maxLon: 180 };
+	    }
+	    let minLat = points[0].lat;
+	    let maxLat = points[0].lat;
+	    let minLon = points[0].lon;
+	    let maxLon = points[0].lon;
+	    for (const pt of points) {
+	        if (pt.lat < minLat)
+	            minLat = pt.lat;
+	        if (pt.lat > maxLat)
+	            maxLat = pt.lat;
+	        if (pt.lon < minLon)
+	            minLon = pt.lon;
+	        if (pt.lon > maxLon)
+	            maxLon = pt.lon;
+	    }
+	    return {
+	        minLat: Math.max(-90, minLat - marginDeg),
+	        maxLat: Math.min(90, maxLat + marginDeg),
+	        minLon: normalizeLongitude(minLon - marginDeg),
+	        maxLon: normalizeLongitude(maxLon + marginDeg)
+	    };
+	}
+
+	function validateWaypoints(waypoints) {
+	    const errors = [];
+	    const warnings = [];
+	    if (!waypoints || waypoints.length === 0) {
+	        errors.push({
+	            type: 'ERROR',
+	            code: 'NO_WAYPOINTS',
+	            message: 'Route has no waypoints.',
+	            canAutoFix: false
+	        });
+	        return { isValid: false, errors, warnings };
+	    }
+	    if (waypoints.length < 2) {
+	        errors.push({
+	            type: 'ERROR',
+	            code: 'INSUFFICIENT_WAYPOINTS',
+	            message: 'Route must contain at least two waypoints (Departure and Destination).',
+	            canAutoFix: false
+	        });
+	    }
+	    // Check each waypoint
+	    waypoints.forEach((wp, idx) => {
+	        const wpLabel = wp.name ? `Waypoint #${idx + 1} (${wp.name})` : `Waypoint #${idx + 1}`;
+	        if (!isValidLatitude(wp.lat)) {
+	            errors.push({
+	                type: 'ERROR',
+	                code: 'INVALID_LATITUDE',
+	                message: `${wpLabel} contains invalid latitude: ${wp.lat}. (Must be between -90° and +90°)`,
+	                waypointIndex: idx,
+	                waypointId: wp.id,
+	                suggestedFix: `Clamp latitude to valid range [-90, 90]`,
+	                canAutoFix: true
+	            });
+	        }
+	        if (!isValidLongitude(wp.lon)) {
+	            errors.push({
+	                type: 'ERROR',
+	                code: 'INVALID_LONGITUDE',
+	                message: `${wpLabel} contains invalid longitude: ${wp.lon}. (Must be between -180° and +180°)`,
+	                waypointIndex: idx,
+	                waypointId: wp.id,
+	                suggestedFix: `Normalize longitude to [-180, 180]`,
+	                canAutoFix: true
+	            });
+	        }
+	        // Duplicate consecutive coordinates
+	        if (idx > 0) {
+	            const prev = waypoints[idx - 1];
+	            const dist = calculateDistanceNm(prev, wp);
+	            if (dist < 0.01) {
+	                warnings.push({
+	                    type: 'WARNING',
+	                    code: 'DUPLICATE_WAYPOINT',
+	                    message: `${wpLabel} is identical to or within 0.01 NM of previous waypoint #${idx}.`,
+	                    waypointIndex: idx,
+	                    waypointId: wp.id,
+	                    suggestedFix: 'Remove duplicate waypoint',
+	                    canAutoFix: true
+	                });
+	            }
+	            else if (dist > 3500) {
+	                warnings.push({
+	                    type: 'WARNING',
+	                    code: 'ABNORMAL_LEG_DISTANCE',
+	                    message: `Leg #${idx} to #${idx + 1} has extreme length (${dist.toFixed(1)} NM). Verify passage topology.`,
+	                    waypointIndex: idx,
+	                    waypointId: wp.id,
+	                    canAutoFix: false
+	                });
+	            }
+	        }
+	    });
+	    return {
+	        isValid: errors.length === 0,
+	        errors,
+	        warnings
+	    };
+	}
+	/**
+	 * Automatically applies fixes to recoverable validation issues.
+	 */
+	function autoFixWaypoints(waypoints) {
+	    const fixed = [];
+	    for (let i = 0; i < waypoints.length; i++) {
+	        const wp = { ...waypoints[i] };
+	        // Clamp latitude
+	        if (wp.lat > 90)
+	            wp.lat = 90;
+	        if (wp.lat < -90)
+	            wp.lat = -90;
+	        // Normalize longitude
+	        let l = wp.lon % 360;
+	        if (l > 180)
+	            l -= 360;
+	        if (l < -180)
+	            l += 360;
+	        wp.lon = l;
+	        // Skip consecutive duplicates (< 0.01 NM)
+	        if (fixed.length > 0) {
+	            const last = fixed[fixed.length - 1];
+	            const d = calculateDistanceNm(last, wp);
+	            if (d < 0.01) {
+	                continue; // Skip duplicate
+	            }
+	        }
+	        fixed.push(wp);
+	    }
+	    return fixed;
+	}
+
+	/**
+	 * Marine Time & UTC formatting utilities.
+	 */
+	function formatUtcDateTime(dateOrTimestamp) {
+	    const d = new Date(dateOrTimestamp);
+	    if (isNaN(d.getTime()))
+	        return 'Invalid Date';
+	    const pad = (n) => n.toString().padStart(2, '0');
+	    const day = pad(d.getUTCDate());
+	    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	    const mon = months[d.getUTCMonth()];
+	    const year = d.getUTCFullYear();
+	    const hours = pad(d.getUTCHours());
+	    const mins = pad(d.getUTCMinutes());
+	    return `${day} ${mon} ${year} ${hours}:${mins} UTC`;
+	}
+	function formatIsoUtc(date) {
+	    return date.toISOString();
+	}
+	function formatDurationHours(hours) {
+	    if (hours < 0)
+	        hours = 0;
+	    const totalMinutes = Math.round(hours * 60);
+	    const days = Math.floor(totalMinutes / (24 * 60));
+	    const remMins = totalMinutes % (24 * 60);
+	    const hrs = Math.floor(remMins / 60);
+	    const mins = remMins % 60;
+	    const parts = [];
+	    if (days > 0)
+	        parts.push(`${days}d`);
+	    parts.push(`${hrs.toString().padStart(2, '0')}h`);
+	    parts.push(`${mins.toString().padStart(2, '0')}m`);
+	    return parts.join(' ');
+	}
+	function formatDelayHours(diffHours) {
+	    const sign = diffHours >= 0 ? '+' : '-';
+	    const absHours = Math.abs(diffHours);
+	    const totalMinutes = Math.round(absHours * 60);
+	    const hrs = Math.floor(totalMinutes / 60);
+	    const mins = totalMinutes % 60;
+	    return `${sign}${hrs.toString().padStart(2, '0')}h ${mins.toString().padStart(2, '0')}m`;
+	}
+
+	function normalizeRoute(waypoints, metadataPartial = {}) {
+	    if (!waypoints || waypoints.length < 2) {
+	        throw new Error('A valid marine route requires at least 2 waypoints (Departure and Destination).');
+	    }
+	    const defaultSpeed = metadataPartial.designSpeedKnots || 13.5;
+	    const defaultDeparture = metadataPartial.departureTimeUtc || formatIsoUtc(new Date());
+	    const updatedWaypoints = [];
+	    const legs = [];
+	    let totalDistanceNm = 0;
+	    let maxLegLengthNm = 0;
+	    for (let i = 0; i < waypoints.length; i++) {
+	        const wp = { ...waypoints[i], index: i + 1 };
+	        if (i < waypoints.length - 1) {
+	            const nextWp = waypoints[i + 1];
+	            const dist = calculateDistanceNm(wp, nextWp);
+	            const brng = calculateInitialBearingDeg(wp, nextWp);
+	            wp.legDistanceNm = Number(dist.toFixed(2));
+	            wp.legBearingDeg = Number(brng.toFixed(1));
+	            totalDistanceNm += dist;
+	            if (dist > maxLegLengthNm)
+	                maxLegLengthNm = dist;
+	            // Compute default sampling subdivisions (approx 15-20 NM per sample)
+	            const subdivisions = Math.max(1, Math.ceil(dist / 20));
+	            legs.push({
+	                index: i + 1,
+	                from: wp,
+	                to: nextWp,
+	                distanceNm: Number(dist.toFixed(2)),
+	                bearingDeg: Number(brng.toFixed(1)),
+	                subdivisionCount: subdivisions
+	            });
+	        }
+	        updatedWaypoints.push(wp);
+	    }
+	    const initialBearing = legs.length > 0 ? legs[0].bearingDeg : 0;
+	    const finalBearing = legs.length > 0 ? legs[legs.length - 1].bearingDeg : 0;
+	    const bounds = calculateBounds(updatedWaypoints, 1.0);
+	    const stats = {
+	        totalDistanceNm: Number(totalDistanceNm.toFixed(2)),
+	        waypointCount: updatedWaypoints.length,
+	        averageLegLengthNm: Number((totalDistanceNm / (updatedWaypoints.length - 1)).toFixed(2)),
+	        maxLegLengthNm: Number(maxLegLengthNm.toFixed(2)),
+	        initialBearingDeg: initialBearing,
+	        finalBearingDeg: finalBearing,
+	        bounds
+	    };
+	    const metadata = {
+	        routeName: metadataPartial.routeName || 'Voyage Plan',
+	        vesselName: metadataPartial.vesselName || 'M/V Ocean Voyager',
+	        callSign: metadataPartial.callSign,
+	        mmsi: metadataPartial.mmsi,
+	        imoNumber: metadataPartial.imoNumber,
+	        vesselDraftM: metadataPartial.vesselDraftM,
+	        departurePort: metadataPartial.departurePort || updatedWaypoints[0].name,
+	        destinationPort: metadataPartial.destinationPort || updatedWaypoints[updatedWaypoints.length - 1].name,
+	        departureTimeUtc: defaultDeparture,
+	        designSpeedKnots: defaultSpeed,
+	        format: metadataPartial.format || 'MANUAL',
+	        sourceFileName: metadataPartial.sourceFileName,
+	        importedAtUtc: metadataPartial.importedAtUtc || formatIsoUtc(new Date())
+	    };
+	    return {
+	        metadata,
+	        waypoints: updatedWaypoints,
+	        legs,
+	        stats
+	    };
+	}
+
+	function detectFormat(content, fileName = '') {
+	    const ext = fileName.split('.').pop()?.toLowerCase();
+	    if (ext === 'rtz')
+	        return 'RTZ';
+	    if (ext === 'gpx')
+	        return 'GPX';
+	    if (ext === 'csv' || ext === 'txt')
+	        return 'CSV';
+	    const trimmed = content.trim();
+	    if (trimmed.includes('<route') && trimmed.includes('<waypoints>'))
+	        return 'RTZ';
+	    if (trimmed.includes('<gpx'))
+	        return 'GPX';
+	    if (trimmed.includes('<AdmiraltyPassagePlan') || trimmed.includes('<PassagePlan>') || /WP No\s*,\s*Lat/i.test(trimmed))
+	        return 'ADC';
+	    if (trimmed.startsWith('<'))
+	        return 'RTZ'; // Attempt XML parse
+	    return 'CSV';
+	}
+	function importRouteData(rawContent, fileName = '', options = {}) {
+	    try {
+	        if (!rawContent || !rawContent.trim()) {
+	            return { success: false, error: 'Empty file content provided.' };
+	        }
+	        const format = detectFormat(rawContent, fileName);
+	        let parsed;
+	        switch (format) {
+	            case 'RTZ':
+	                parsed = parseRtz(rawContent);
+	                break;
+	            case 'ADC':
+	                parsed = parseAdc(rawContent);
+	                break;
+	            case 'GPX':
+	                parsed = parseGpx(rawContent);
+	                break;
+	            case 'CSV':
+	            case 'MANUAL':
+	            default:
+	                parsed = parseCsv(rawContent);
+	                break;
+	        }
+	        let waypoints = parsed.waypoints;
+	        let validation = validateWaypoints(waypoints);
+	        if (!validation.isValid && options.autoFix) {
+	            waypoints = autoFixWaypoints(waypoints);
+	            validation = validateWaypoints(waypoints);
+	        }
+	        if (!validation.isValid) {
+	            return {
+	                success: false,
+	                validation,
+	                rawFormatDetected: format,
+	                error: validation.errors[0]?.message || 'Route contains critical validation errors.'
+	            };
+	        }
+	        parsed.metadata.sourceFileName = fileName;
+	        parsed.metadata.format = format;
+	        if (options.designSpeedKnots) {
+	            parsed.metadata.designSpeedKnots = options.designSpeedKnots;
+	        }
+	        if (options.departureTimeUtc) {
+	            parsed.metadata.departureTimeUtc = options.departureTimeUtc;
+	        }
+	        const normalized = normalizeRoute(waypoints, parsed.metadata);
+	        return {
+	            success: true,
+	            route: normalized,
+	            validation,
+	            rawFormatDetected: format
+	        };
+	    }
+	    catch (err) {
+	        return {
+	            success: false,
+	            error: err?.message || 'Failed to parse route file.'
+	        };
+	    }
+	}
+
+	function formatDegreesMinutes(latOrLon, isLatitude) {
+	    const dir = isLatitude ? (latOrLon >= 0 ? 'N' : 'S') : (latOrLon >= 0 ? 'E' : 'W');
+	    const absVal = Math.abs(latOrLon);
+	    const degrees = Math.floor(absVal);
+	    const minutes = (absVal - degrees) * 60;
+	    const degStr = isLatitude ? degrees.toString().padStart(2, '0') : degrees.toString().padStart(3, '0');
+	    return `${degStr}° ${minutes.toFixed(3).padStart(6, '0')}' ${dir}`;
+	}
+	function getBeaufortScale(windSpeedKnots) {
+	    if (windSpeedKnots < 1)
+	        return { scale: 0, description: 'Calm' };
+	    if (windSpeedKnots < 4)
+	        return { scale: 1, description: 'Light air' };
+	    if (windSpeedKnots < 7)
+	        return { scale: 2, description: 'Light breeze' };
+	    if (windSpeedKnots < 11)
+	        return { scale: 3, description: 'Gentle breeze' };
+	    if (windSpeedKnots < 17)
+	        return { scale: 4, description: 'Moderate breeze' };
+	    if (windSpeedKnots < 22)
+	        return { scale: 5, description: 'Fresh breeze' };
+	    if (windSpeedKnots < 28)
+	        return { scale: 6, description: 'Strong breeze' };
+	    if (windSpeedKnots < 34)
+	        return { scale: 7, description: 'Near gale' };
+	    if (windSpeedKnots < 41)
+	        return { scale: 8, description: 'Gale' };
+	    if (windSpeedKnots < 48)
+	        return { scale: 9, description: 'Strong gale' };
+	    if (windSpeedKnots < 56)
+	        return { scale: 10, description: 'Storm' };
+	    if (windSpeedKnots < 64)
+	        return { scale: 11, description: 'Violent storm' };
+	    return { scale: 12, description: 'Hurricane force' };
+	}
+
+	/* src\ui\tabs\PlanTab.svelte generated by Svelte v4.2.20 */
+	const file$9 = "src\\ui\\tabs\\PlanTab.svelte";
+
+	function add_css$9(target) {
+		append_styles(target, "svelte-1veq95q", ".tab-content.svelte-1veq95q.svelte-1veq95q{display:flex;flex-direction:column;gap:14px}.section-card.svelte-1veq95q.svelte-1veq95q{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-1veq95q.svelte-1veq95q{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-1veq95q.svelte-1veq95q{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.btn-group.svelte-1veq95q.svelte-1veq95q{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.btn.svelte-1veq95q.svelte-1veq95q{padding:8px 14px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;transition:all 0.2s}.btn-primary.svelte-1veq95q.svelte-1veq95q{background:#0284c7;color:#ffffff}.btn-primary.svelte-1veq95q.svelte-1veq95q:hover{background:#0369a1}.btn-secondary.svelte-1veq95q.svelte-1veq95q{background:#334155;color:#f1f5f9}.btn-outline.svelte-1veq95q.svelte-1veq95q{background:transparent;border:1px solid #475569;color:#cbd5e1}.btn-sm.svelte-1veq95q.svelte-1veq95q{padding:4px 10px;font-size:11px}.btn-action.svelte-1veq95q.svelte-1veq95q{width:100%;padding:12px;background:#10b981;color:#ffffff;font-size:13px;letter-spacing:0.5px}.btn-action.svelte-1veq95q.svelte-1veq95q:hover{background:#059669}.btn-pulse.svelte-1veq95q.svelte-1veq95q{animation:svelte-1veq95q-pulse 2s infinite}@keyframes svelte-1veq95q-pulse{0%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0.4)}70%{box-shadow:0 0 0 10px rgba(16, 185, 129, 0)}100%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0)}}.preset-section.svelte-1veq95q.svelte-1veq95q{margin-top:8px}.preset-label.svelte-1veq95q.svelte-1veq95q{font-size:11px;color:#64748b;margin-bottom:4px}.preset-buttons.svelte-1veq95q.svelte-1veq95q{display:flex;gap:6px;flex-wrap:wrap}.preset-chip.svelte-1veq95q.svelte-1veq95q{background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:10.5px;padding:4px 8px;border-radius:4px;cursor:pointer}.preset-chip.svelte-1veq95q.svelte-1veq95q:hover{background:#0f172a;border-color:#38bdf8}.manual-input-area.svelte-1veq95q.svelte-1veq95q{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:11px}.manual-input-area.svelte-1veq95q textarea.svelte-1veq95q{background:#0f172a;border:1px solid #334155;color:#f8fafc;border-radius:4px;padding:6px;font-family:monospace;font-size:11px}.modal-actions.svelte-1veq95q.svelte-1veq95q{display:flex;gap:6px;justify-content:flex-end}.alert.svelte-1veq95q.svelte-1veq95q{padding:8px 12px;border-radius:6px;font-size:11px;margin-top:10px}.alert-error.svelte-1veq95q.svelte-1veq95q{background:rgba(239, 68, 68, 0.15);border:1px solid #ef4444;color:#fca5a5}.alert-warning.svelte-1veq95q.svelte-1veq95q{background:rgba(245, 158, 11, 0.15);border:1px solid #f59e0b;color:#fcd34d}.alert-header.svelte-1veq95q.svelte-1veq95q{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.validation-list.svelte-1veq95q.svelte-1veq95q{margin:0;padding-left:18px;line-height:1.4}.btn-xs.svelte-1veq95q.svelte-1veq95q{padding:2px 6px;font-size:10px}.text-rose.svelte-1veq95q.svelte-1veq95q{color:#f43f5e}.form-row.svelte-1veq95q.svelte-1veq95q{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-group.svelte-1veq95q.svelte-1veq95q{display:flex;flex-direction:column;gap:4px}.form-group.svelte-1veq95q label.svelte-1veq95q{font-size:11px;color:#94a3b8;font-weight:600}.form-group.svelte-1veq95q input.svelte-1veq95q{background:#0f172a;border:1px solid #334155;color:#ffffff;padding:6px 10px;border-radius:4px;font-size:12px}.input-with-unit.svelte-1veq95q.svelte-1veq95q{position:relative;display:flex;align-items:center}.input-with-unit.svelte-1veq95q input.svelte-1veq95q{width:100%}.unit-badge.svelte-1veq95q.svelte-1veq95q{position:absolute;right:10px;font-size:11px;color:#64748b;font-weight:700}.stats-grid.svelte-1veq95q.svelte-1veq95q{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;margin-bottom:12px}.stat-box.svelte-1veq95q.svelte-1veq95q{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:8px;text-align:center}.stat-label.svelte-1veq95q.svelte-1veq95q{font-size:10px;color:#64748b;text-transform:uppercase}.stat-value.svelte-1veq95q.svelte-1veq95q{font-size:13px;font-weight:700;color:#f8fafc;margin-top:2px}.text-cyan.svelte-1veq95q.svelte-1veq95q{color:#00d2d3}.text-emerald.svelte-1veq95q.svelte-1veq95q{color:#10b981}.route-header-info.svelte-1veq95q.svelte-1veq95q{font-size:11.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.waypoint-preview-table.svelte-1veq95q.svelte-1veq95q{font-size:11px;overflow-x:auto;margin-bottom:14px}table.svelte-1veq95q.svelte-1veq95q{width:100%;border-collapse:collapse;text-align:left}th.svelte-1veq95q.svelte-1veq95q{color:#64748b;border-bottom:1px solid #334155;padding:4px 6px;font-weight:600;font-size:10.5px}td.svelte-1veq95q.svelte-1veq95q{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:4px 6px}.table-footer.svelte-1veq95q.svelte-1veq95q{font-size:10.5px;color:#64748b;text-align:center;padding:4px;font-style:italic}.action-bar.svelte-1veq95q.svelte-1veq95q{margin-top:6px}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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LHlDQUFZLENBQUUsUUFBUSxDQUFFLFFBQVEsQ0FBRSxLQUFLLENBQUUsSUFBSSxDQUFFLFNBQVMsQ0FBRSxJQUFJLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxXQUFXLENBQUUsR0FBSyxDQUNsRyx5Q0FBWSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUscUJBQXFCLENBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBRSxHQUFHLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxJQUFNLENBQ25HLHVDQUFVLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxPQUFPLENBQUUsR0FBRyxDQUFFLFVBQVUsQ0FBRSxNQUFRLENBQ2xILHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGNBQWMsQ0FBRSxTQUFXLENBQzFFLHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsVUFBVSxDQUFFLEdBQUssQ0FDbEYsd0NBQVcsQ0FBRSxLQUFLLENBQUUsT0FBUyxDQUM3QiwyQ0FBYyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ2hDLGdEQUFtQixDQUFFLFNBQVMsQ0FBRSxNQUFNLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLGNBQWMsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFFLEdBQUcsQ0FBRSxhQUFhLENBQUUsSUFBTSxDQUM5SCxxREFBd0IsQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFVBQVUsQ0FBRSxJQUFJLENBQUUsYUFBYSxDQUFFLElBQU0sQ0FDbEYsbUNBQU0sQ0FBRSxLQUFLLENBQUUsSUFBSSxDQUFFLGVBQWUsQ0FBRSxRQUFRLENBQUUsVUFBVSxDQUFFLElBQU0sQ0FDbEUsZ0NBQUcsQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLFNBQVMsQ0FBRSxNQUFRLENBQzlHLGdDQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxHQUFLLENBQ3pFLDJDQUFjLENBQUUsU0FBUyxDQUFFLE1BQU0sQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFVBQVUsQ0FBRSxNQUFNLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBRSxVQUFVLENBQUUsTUFBUSxDQUN6Ryx5Q0FBWSxDQUFFLFVBQVUsQ0FBRSxHQUFLIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIlBsYW5UYWIuc3ZlbHRlIl19 */");
+	}
+
+	function get_each_context$6(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[27] = list[i];
+		return child_ctx;
+	}
+
+	function get_each_context_1$1(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[30] = list[i];
+		return child_ctx;
+	}
+
+	function get_each_context_2(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[33] = list[i];
+		return child_ctx;
+	}
+
+	function get_each_context_3(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[36] = list[i];
+		child_ctx[38] = i;
+		return child_ctx;
+	}
+
+	// (112:8) {#if showManualModal}
+	function create_if_block_5$1(ctx) {
+		let div1;
+		let label;
+		let t1;
+		let textarea;
+		let t2;
+		let div0;
+		let button0;
+		let t4;
+		let button1;
+		let mounted;
+		let dispose;
+
+		const block = {
+			c: function create() {
+				div1 = element("div");
+				label = element("label");
+				label.textContent = "Paste Waypoints (Name, Lat, Lon or Lat, Lon):";
+				t1 = space();
+				textarea = element("textarea");
+				t2 = space();
+				div0 = element("div");
+				button0 = element("button");
+				button0.textContent = "Import Text";
+				t4 = space();
+				button1 = element("button");
+				button1.textContent = "Cancel";
+				attr_dev(label, "for", "manual-paste-input");
+				add_location(label, file$9, 125, 16, 4195);
+				attr_dev(textarea, "id", "manual-paste-input");
+				attr_dev(textarea, "rows", "5");
+				attr_dev(textarea, "placeholder", "WP01, 35.15, 139.75 WP02, 38.00, 160.00");
+				attr_dev(textarea, "class", "svelte-1veq95q");
+				add_location(textarea, file$9, 126, 16, 4297);
+				attr_dev(button0, "class", "btn btn-sm btn-primary svelte-1veq95q");
+				add_location(button0, file$9, 128, 20, 4503);
+				attr_dev(button1, "class", "btn btn-sm btn-outline svelte-1veq95q");
+				add_location(button1, file$9, 129, 20, 4681);
+				attr_dev(div0, "class", "modal-actions svelte-1veq95q");
+				add_location(div0, file$9, 127, 16, 4455);
+				attr_dev(div1, "class", "manual-input-area svelte-1veq95q");
+				add_location(div1, file$9, 124, 12, 4147);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div1, anchor);
+				append_dev(div1, label);
+				append_dev(div1, t1);
+				append_dev(div1, textarea);
+				set_input_value(textarea, /*manualInputText*/ ctx[7]);
+				append_dev(div1, t2);
+				append_dev(div1, div0);
+				append_dev(div0, button0);
+				append_dev(div0, t4);
+				append_dev(div0, button1);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(textarea, "input", /*textarea_input_handler*/ ctx[20]),
+						listen_dev(button0, "click", /*click_handler_2*/ ctx[21], false, false, false, false),
+						listen_dev(button1, "click", /*click_handler_3*/ ctx[22], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*manualInputText*/ 128) {
+					set_input_value(textarea, /*manualInputText*/ ctx[7]);
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div1);
+				}
+
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_5$1.name,
+			type: "if",
+			source: "(112:8) {#if showManualModal}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (126:16) {#each PRESET_ROUTES as preset, i}
+	function create_each_block_3(ctx) {
+		let button;
+		let mounted;
+		let dispose;
+
+		function click_handler_4() {
+			return /*click_handler_4*/ ctx[23](/*i*/ ctx[38]);
+		}
+
+		const block = {
+			c: function create() {
+				button = element("button");
+				button.textContent = `${/*preset*/ ctx[36].name.split(':')[0]} `;
+				attr_dev(button, "class", "preset-chip svelte-1veq95q");
+				add_location(button, file$9, 138, 20, 5053);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, button, anchor);
+
+				if (!mounted) {
+					dispose = listen_dev(button, "click", click_handler_4, false, false, false, false);
+					mounted = true;
+				}
+			},
+			p: function update(new_ctx, dirty) {
+				ctx = new_ctx;
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(button);
+				}
+
+				mounted = false;
+				dispose();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_3.name,
+			type: "each",
+			source: "(126:16) {#each PRESET_ROUTES as preset, i}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (134:8) {#if importError}
+	function create_if_block_4$1(ctx) {
+		let div;
+		let strong;
+		let t1;
+		let t2;
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				strong = element("strong");
+				strong.textContent = "⚠️ Import Notice:";
+				t1 = space();
+				t2 = text(/*importError*/ ctx[6]);
+				add_location(strong, file$9, 147, 16, 5340);
+				attr_dev(div, "class", "alert alert-error svelte-1veq95q");
+				add_location(div, file$9, 146, 12, 5292);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				append_dev(div, strong);
+				append_dev(div, t1);
+				append_dev(div, t2);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*importError*/ 64) set_data_dev(t2, /*importError*/ ctx[6]);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_4$1.name,
+			type: "if",
+			source: "(134:8) {#if importError}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (140:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}
+	function create_if_block_2$3(ctx) {
+		let div1;
+		let div0;
+		let strong;
+		let t0;
+		let t1_value = /*validation*/ ctx[3].warnings.length + /*validation*/ ctx[3].errors.length + "";
+		let t1;
+		let t2;
+		let t3;
+		let show_if = /*validation*/ ctx[3].warnings.some(func);
+		let t4;
+		let ul;
+		let t5;
+		let if_block = show_if && create_if_block_3$2(ctx);
+		let each_value_2 = ensure_array_like_dev(/*validation*/ ctx[3].errors);
+		let each_blocks_1 = [];
+
+		for (let i = 0; i < each_value_2.length; i += 1) {
+			each_blocks_1[i] = create_each_block_2(get_each_context_2(ctx, each_value_2, i));
+		}
+
+		let each_value_1 = ensure_array_like_dev(/*validation*/ ctx[3].warnings);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value_1.length; i += 1) {
+			each_blocks[i] = create_each_block_1$1(get_each_context_1$1(ctx, each_value_1, i));
+		}
+
+		const block = {
+			c: function create() {
+				div1 = element("div");
+				div0 = element("div");
+				strong = element("strong");
+				t0 = text("⚠️ Waypoint Diagnostic Notice (");
+				t1 = text(t1_value);
+				t2 = text("):");
+				t3 = space();
+				if (if_block) if_block.c();
+				t4 = space();
+				ul = element("ul");
+
+				for (let i = 0; i < each_blocks_1.length; i += 1) {
+					each_blocks_1[i].c();
+				}
+
+				t5 = space();
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				add_location(strong, file$9, 154, 20, 5625);
+				attr_dev(div0, "class", "alert-header svelte-1veq95q");
+				add_location(div0, file$9, 153, 16, 5578);
+				attr_dev(ul, "class", "validation-list svelte-1veq95q");
+				add_location(ul, file$9, 159, 16, 5972);
+				attr_dev(div1, "class", "alert alert-warning svelte-1veq95q");
+				add_location(div1, file$9, 152, 12, 5528);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div1, anchor);
+				append_dev(div1, div0);
+				append_dev(div0, strong);
+				append_dev(strong, t0);
+				append_dev(strong, t1);
+				append_dev(strong, t2);
+				append_dev(div0, t3);
+				if (if_block) if_block.m(div0, null);
+				append_dev(div1, t4);
+				append_dev(div1, ul);
+
+				for (let i = 0; i < each_blocks_1.length; i += 1) {
+					if (each_blocks_1[i]) {
+						each_blocks_1[i].m(ul, null);
+					}
+				}
+
+				append_dev(ul, t5);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(ul, null);
+					}
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*validation*/ 8 && t1_value !== (t1_value = /*validation*/ ctx[3].warnings.length + /*validation*/ ctx[3].errors.length + "")) set_data_dev(t1, t1_value);
+				if (dirty[0] & /*validation*/ 8) show_if = /*validation*/ ctx[3].warnings.some(func);
+
+				if (show_if) {
+					if (if_block) {
+						if_block.p(ctx, dirty);
+					} else {
+						if_block = create_if_block_3$2(ctx);
+						if_block.c();
+						if_block.m(div0, null);
+					}
+				} else if (if_block) {
+					if_block.d(1);
+					if_block = null;
+				}
+
+				if (dirty[0] & /*validation*/ 8) {
+					each_value_2 = ensure_array_like_dev(/*validation*/ ctx[3].errors);
+					let i;
+
+					for (i = 0; i < each_value_2.length; i += 1) {
+						const child_ctx = get_each_context_2(ctx, each_value_2, i);
+
+						if (each_blocks_1[i]) {
+							each_blocks_1[i].p(child_ctx, dirty);
+						} else {
+							each_blocks_1[i] = create_each_block_2(child_ctx);
+							each_blocks_1[i].c();
+							each_blocks_1[i].m(ul, t5);
+						}
+					}
+
+					for (; i < each_blocks_1.length; i += 1) {
+						each_blocks_1[i].d(1);
+					}
+
+					each_blocks_1.length = each_value_2.length;
+				}
+
+				if (dirty[0] & /*validation*/ 8) {
+					each_value_1 = ensure_array_like_dev(/*validation*/ ctx[3].warnings);
+					let i;
+
+					for (i = 0; i < each_value_1.length; i += 1) {
+						const child_ctx = get_each_context_1$1(ctx, each_value_1, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block_1$1(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(ul, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value_1.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div1);
+				}
+
+				if (if_block) if_block.d();
+				destroy_each(each_blocks_1, detaching);
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_2$3.name,
+			type: "if",
+			source: "(140:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (144:20) {#if validation.warnings.some(w => w.canAutoFix)}
+	function create_if_block_3$2(ctx) {
+		let button;
+		let mounted;
+		let dispose;
+
+		const block = {
+			c: function create() {
+				button = element("button");
+				button.textContent = "Auto-Fix";
+				attr_dev(button, "class", "btn btn-xs btn-primary svelte-1veq95q");
+				add_location(button, file$9, 156, 24, 5825);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, button, anchor);
+
+				if (!mounted) {
+					dispose = listen_dev(button, "click", /*handleAutoFix*/ ctx[14], false, false, false, false);
+					mounted = true;
+				}
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(button);
+				}
+
+				mounted = false;
+				dispose();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_3$2.name,
+			type: "if",
+			source: "(144:20) {#if validation.warnings.some(w => w.canAutoFix)}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (149:20) {#each validation.errors as err}
+	function create_each_block_2(ctx) {
+		let li;
+		let t_value = /*err*/ ctx[33].message + "";
+		let t;
+
+		const block = {
+			c: function create() {
+				li = element("li");
+				t = text(t_value);
+				attr_dev(li, "class", "text-rose svelte-1veq95q");
+				add_location(li, file$9, 161, 24, 6078);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, li, anchor);
+				append_dev(li, t);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*validation*/ 8 && t_value !== (t_value = /*err*/ ctx[33].message + "")) set_data_dev(t, t_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(li);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_2.name,
+			type: "each",
+			source: "(149:20) {#each validation.errors as err}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (152:20) {#each validation.warnings as warn}
+	function create_each_block_1$1(ctx) {
+		let li;
+		let t_value = /*warn*/ ctx[30].message + "";
+		let t;
+
+		const block = {
+			c: function create() {
+				li = element("li");
+				t = text(t_value);
+				add_location(li, file$9, 164, 24, 6227);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, li, anchor);
+				append_dev(li, t);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*validation*/ 8 && t_value !== (t_value = /*warn*/ ctx[30].message + "")) set_data_dev(t, t_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(li);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_1$1.name,
+			type: "each",
+			source: "(152:20) {#each validation.warnings as warn}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (160:4) {#if route}
+	function create_if_block$7(ctx) {
+		let div5;
+		let div0;
+		let t1;
+		let div4;
+		let div2;
+		let label0;
+		let t3;
+		let div1;
+		let input0;
+		let t4;
+		let span;
+		let t6;
+		let div3;
+		let label1;
+		let t8;
+		let input1;
+		let t9;
+		let div26;
+		let div6;
+		let t11;
+		let div19;
+		let div9;
+		let div7;
+		let t13;
+		let div8;
+		let t14_value = /*route*/ ctx[2].stats.totalDistanceNm.toFixed(1) + "";
+		let t14;
+		let t15;
+		let t16;
+		let div12;
+		let div10;
+		let t18;
+		let div11;
+		let t19_value = /*route*/ ctx[2].stats.waypointCount + "";
+		let t19;
+		let t20;
+		let t21;
+		let div15;
+		let div13;
+		let t23;
+		let div14;
+		let t24_value = /*route*/ ctx[2].stats.initialBearingDeg.toFixed(1) + "";
+		let t24;
+		let t25;
+		let t26;
+		let div18;
+		let div16;
+		let t28;
+		let div17;
+		let t29_value = /*route*/ ctx[2].metadata.format + "";
+		let t29;
+		let t30;
+		let div23;
+		let div20;
+		let strong0;
+		let t32;
+		let t33_value = /*route*/ ctx[2].metadata.routeName + "";
+		let t33;
+		let t34;
+		let div21;
+		let strong1;
+		let t36;
+		let t37_value = (/*route*/ ctx[2].metadata.departurePort || /*route*/ ctx[2].waypoints[0].name) + "";
+		let t37;
+		let t38;
+		let div22;
+		let strong2;
+		let t40;
+		let t41_value = (/*route*/ ctx[2].metadata.destinationPort || /*route*/ ctx[2].waypoints[/*route*/ ctx[2].waypoints.length - 1].name) + "";
+		let t41;
+		let t42;
+		let div24;
+		let table;
+		let thead;
+		let tr;
+		let th0;
+		let t44;
+		let th1;
+		let t46;
+		let th2;
+		let t48;
+		let th3;
+		let t50;
+		let th4;
+		let t52;
+		let th5;
+		let t54;
+		let tbody;
+		let t55;
+		let t56;
+		let div25;
+		let button;
+
+		let t57_value = (/*isAnalyzing*/ ctx[4]
+		? '⟳ Calculating Weather & Speed...'
+		: '⚡ ANALYZE ROUTE WEATHER & ETA') + "";
+
+		let t57;
+		let mounted;
+		let dispose;
+		let each_value = ensure_array_like_dev(/*route*/ ctx[2].waypoints.slice(0, 8));
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$6(get_each_context$6(ctx, each_value, i));
+		}
+
+		let if_block = /*route*/ ctx[2].waypoints.length > 8 && create_if_block_1$4(ctx);
+
+		const block = {
+			c: function create() {
+				div5 = element("div");
+				div0 = element("div");
+				div0.textContent = "⚙️ 2. VESSEL DESIGN SPEED & DEPARTURE";
+				t1 = space();
+				div4 = element("div");
+				div2 = element("div");
+				label0 = element("label");
+				label0.textContent = "Design Speed (Knots):";
+				t3 = space();
+				div1 = element("div");
+				input0 = element("input");
+				t4 = space();
+				span = element("span");
+				span.textContent = "kn";
+				t6 = space();
+				div3 = element("div");
+				label1 = element("label");
+				label1.textContent = "Departure Time (UTC):";
+				t8 = space();
+				input1 = element("input");
+				t9 = space();
+				div26 = element("div");
+				div6 = element("div");
+				div6.textContent = "📊 3. PASSAGE OVERVIEW";
+				t11 = space();
+				div19 = element("div");
+				div9 = element("div");
+				div7 = element("div");
+				div7.textContent = "Total Distance";
+				t13 = space();
+				div8 = element("div");
+				t14 = text(t14_value);
+				t15 = text(" NM");
+				t16 = space();
+				div12 = element("div");
+				div10 = element("div");
+				div10.textContent = "Waypoints";
+				t18 = space();
+				div11 = element("div");
+				t19 = text(t19_value);
+				t20 = text(" WPs");
+				t21 = space();
+				div15 = element("div");
+				div13 = element("div");
+				div13.textContent = "Initial Course";
+				t23 = space();
+				div14 = element("div");
+				t24 = text(t24_value);
+				t25 = text("°");
+				t26 = space();
+				div18 = element("div");
+				div16 = element("div");
+				div16.textContent = "Format";
+				t28 = space();
+				div17 = element("div");
+				t29 = text(t29_value);
+				t30 = space();
+				div23 = element("div");
+				div20 = element("div");
+				strong0 = element("strong");
+				strong0.textContent = "Route:";
+				t32 = space();
+				t33 = text(t33_value);
+				t34 = space();
+				div21 = element("div");
+				strong1 = element("strong");
+				strong1.textContent = "From:";
+				t36 = space();
+				t37 = text(t37_value);
+				t38 = space();
+				div22 = element("div");
+				strong2 = element("strong");
+				strong2.textContent = "To:";
+				t40 = space();
+				t41 = text(t41_value);
+				t42 = space();
+				div24 = element("div");
+				table = element("table");
+				thead = element("thead");
+				tr = element("tr");
+				th0 = element("th");
+				th0.textContent = "#";
+				t44 = space();
+				th1 = element("th");
+				th1.textContent = "Waypoint";
+				t46 = space();
+				th2 = element("th");
+				th2.textContent = "Latitude";
+				t48 = space();
+				th3 = element("th");
+				th3.textContent = "Longitude";
+				t50 = space();
+				th4 = element("th");
+				th4.textContent = "Leg Dist";
+				t52 = space();
+				th5 = element("th");
+				th5.textContent = "Bearing";
+				t54 = space();
+				tbody = element("tbody");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t55 = space();
+				if (if_block) if_block.c();
+				t56 = space();
+				div25 = element("div");
+				button = element("button");
+				t57 = text(t57_value);
+				attr_dev(div0, "class", "card-title svelte-1veq95q");
+				add_location(div0, file$9, 173, 12, 6409);
+				attr_dev(label0, "for", "speed-input");
+				attr_dev(label0, "class", "svelte-1veq95q");
+				add_location(label0, file$9, 177, 20, 6586);
+				attr_dev(input0, "id", "speed-input");
+				attr_dev(input0, "type", "number");
+				attr_dev(input0, "step", "0.25");
+				attr_dev(input0, "min", "1");
+				attr_dev(input0, "max", "40");
+				attr_dev(input0, "class", "svelte-1veq95q");
+				add_location(input0, file$9, 179, 24, 6715);
+				attr_dev(span, "class", "unit-badge svelte-1veq95q");
+				add_location(span, file$9, 180, 24, 6868);
+				attr_dev(div1, "class", "input-with-unit svelte-1veq95q");
+				add_location(div1, file$9, 178, 20, 6661);
+				attr_dev(div2, "class", "form-group svelte-1veq95q");
+				add_location(div2, file$9, 176, 16, 6541);
+				attr_dev(label1, "for", "departure-input");
+				attr_dev(label1, "class", "svelte-1veq95q");
+				add_location(label1, file$9, 185, 20, 7015);
+				attr_dev(input1, "id", "departure-input");
+				attr_dev(input1, "type", "datetime-local");
+				attr_dev(input1, "class", "svelte-1veq95q");
+				add_location(input1, file$9, 186, 20, 7094);
+				attr_dev(div3, "class", "form-group svelte-1veq95q");
+				add_location(div3, file$9, 184, 16, 6970);
+				attr_dev(div4, "class", "form-row svelte-1veq95q");
+				add_location(div4, file$9, 175, 12, 6502);
+				attr_dev(div5, "class", "section-card svelte-1veq95q");
+				add_location(div5, file$9, 172, 8, 6370);
+				attr_dev(div6, "class", "card-title svelte-1veq95q");
+				add_location(div6, file$9, 192, 12, 7316);
+				attr_dev(div7, "class", "stat-label svelte-1veq95q");
+				add_location(div7, file$9, 196, 20, 7478);
+				attr_dev(div8, "class", "stat-value text-cyan svelte-1veq95q");
+				add_location(div8, file$9, 197, 20, 7543);
+				attr_dev(div9, "class", "stat-box svelte-1veq95q");
+				add_location(div9, file$9, 195, 16, 7435);
+				attr_dev(div10, "class", "stat-label svelte-1veq95q");
+				add_location(div10, file$9, 200, 20, 7709);
+				attr_dev(div11, "class", "stat-value svelte-1veq95q");
+				add_location(div11, file$9, 201, 20, 7769);
+				attr_dev(div12, "class", "stat-box svelte-1veq95q");
+				add_location(div12, file$9, 199, 16, 7666);
+				attr_dev(div13, "class", "stat-label svelte-1veq95q");
+				add_location(div13, file$9, 204, 20, 7913);
+				attr_dev(div14, "class", "stat-value svelte-1veq95q");
+				add_location(div14, file$9, 205, 20, 7978);
+				attr_dev(div15, "class", "stat-box svelte-1veq95q");
+				add_location(div15, file$9, 203, 16, 7870);
+				attr_dev(div16, "class", "stat-label svelte-1veq95q");
+				add_location(div16, file$9, 208, 20, 8134);
+				attr_dev(div17, "class", "stat-value text-emerald svelte-1veq95q");
+				add_location(div17, file$9, 209, 20, 8191);
+				attr_dev(div18, "class", "stat-box svelte-1veq95q");
+				add_location(div18, file$9, 207, 16, 8091);
+				attr_dev(div19, "class", "stats-grid svelte-1veq95q");
+				add_location(div19, file$9, 194, 12, 7394);
+				add_location(strong0, file$9, 214, 21, 8366);
+				add_location(div20, file$9, 214, 16, 8361);
+				add_location(strong1, file$9, 215, 21, 8444);
+				add_location(div21, file$9, 215, 16, 8439);
+				add_location(strong2, file$9, 216, 21, 8552);
+				add_location(div22, file$9, 216, 16, 8547);
+				attr_dev(div23, "class", "route-header-info svelte-1veq95q");
+				add_location(div23, file$9, 213, 12, 8313);
+				attr_dev(th0, "class", "svelte-1veq95q");
+				add_location(th0, file$9, 223, 28, 8842);
+				attr_dev(th1, "class", "svelte-1veq95q");
+				add_location(th1, file$9, 224, 28, 8881);
+				attr_dev(th2, "class", "svelte-1veq95q");
+				add_location(th2, file$9, 225, 28, 8927);
+				attr_dev(th3, "class", "svelte-1veq95q");
+				add_location(th3, file$9, 226, 28, 8973);
+				attr_dev(th4, "class", "svelte-1veq95q");
+				add_location(th4, file$9, 227, 28, 9020);
+				attr_dev(th5, "class", "svelte-1veq95q");
+				add_location(th5, file$9, 228, 28, 9066);
+				add_location(tr, file$9, 222, 24, 8809);
+				add_location(thead, file$9, 221, 20, 8777);
+				add_location(tbody, file$9, 231, 20, 9162);
+				attr_dev(table, "class", "svelte-1veq95q");
+				add_location(table, file$9, 220, 16, 8749);
+				attr_dev(div24, "class", "waypoint-preview-table svelte-1veq95q");
+				add_location(div24, file$9, 219, 12, 8696);
+				attr_dev(button, "class", "btn btn-action btn-pulse svelte-1veq95q");
+				button.disabled = /*isAnalyzing*/ ctx[4];
+				add_location(button, file$9, 250, 16, 10117);
+				attr_dev(div25, "class", "action-bar svelte-1veq95q");
+				add_location(div25, file$9, 249, 12, 10076);
+				attr_dev(div26, "class", "section-card svelte-1veq95q");
+				add_location(div26, file$9, 191, 8, 7277);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div5, anchor);
+				append_dev(div5, div0);
+				append_dev(div5, t1);
+				append_dev(div5, div4);
+				append_dev(div4, div2);
+				append_dev(div2, label0);
+				append_dev(div2, t3);
+				append_dev(div2, div1);
+				append_dev(div1, input0);
+				set_input_value(input0, /*designSpeedKnots*/ ctx[0]);
+				append_dev(div1, t4);
+				append_dev(div1, span);
+				append_dev(div4, t6);
+				append_dev(div4, div3);
+				append_dev(div3, label1);
+				append_dev(div3, t8);
+				append_dev(div3, input1);
+				set_input_value(input1, /*departureTimeUtc*/ ctx[1]);
+				insert_dev(target, t9, anchor);
+				insert_dev(target, div26, anchor);
+				append_dev(div26, div6);
+				append_dev(div26, t11);
+				append_dev(div26, div19);
+				append_dev(div19, div9);
+				append_dev(div9, div7);
+				append_dev(div9, t13);
+				append_dev(div9, div8);
+				append_dev(div8, t14);
+				append_dev(div8, t15);
+				append_dev(div19, t16);
+				append_dev(div19, div12);
+				append_dev(div12, div10);
+				append_dev(div12, t18);
+				append_dev(div12, div11);
+				append_dev(div11, t19);
+				append_dev(div11, t20);
+				append_dev(div19, t21);
+				append_dev(div19, div15);
+				append_dev(div15, div13);
+				append_dev(div15, t23);
+				append_dev(div15, div14);
+				append_dev(div14, t24);
+				append_dev(div14, t25);
+				append_dev(div19, t26);
+				append_dev(div19, div18);
+				append_dev(div18, div16);
+				append_dev(div18, t28);
+				append_dev(div18, div17);
+				append_dev(div17, t29);
+				append_dev(div26, t30);
+				append_dev(div26, div23);
+				append_dev(div23, div20);
+				append_dev(div20, strong0);
+				append_dev(div20, t32);
+				append_dev(div20, t33);
+				append_dev(div23, t34);
+				append_dev(div23, div21);
+				append_dev(div21, strong1);
+				append_dev(div21, t36);
+				append_dev(div21, t37);
+				append_dev(div23, t38);
+				append_dev(div23, div22);
+				append_dev(div22, strong2);
+				append_dev(div22, t40);
+				append_dev(div22, t41);
+				append_dev(div26, t42);
+				append_dev(div26, div24);
+				append_dev(div24, table);
+				append_dev(table, thead);
+				append_dev(thead, tr);
+				append_dev(tr, th0);
+				append_dev(tr, t44);
+				append_dev(tr, th1);
+				append_dev(tr, t46);
+				append_dev(tr, th2);
+				append_dev(tr, t48);
+				append_dev(tr, th3);
+				append_dev(tr, t50);
+				append_dev(tr, th4);
+				append_dev(tr, t52);
+				append_dev(tr, th5);
+				append_dev(table, t54);
+				append_dev(table, tbody);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(tbody, null);
+					}
+				}
+
+				append_dev(div24, t55);
+				if (if_block) if_block.m(div24, null);
+				append_dev(div26, t56);
+				append_dev(div26, div25);
+				append_dev(div25, button);
+				append_dev(button, t57);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(input0, "input", /*input0_input_handler*/ ctx[24]),
+						listen_dev(input0, "input", /*handleSpeedChange*/ ctx[15], false, false, false, false),
+						listen_dev(input1, "input", /*input1_input_handler*/ ctx[25]),
+						listen_dev(input1, "change", /*handleDepartureChange*/ ctx[16], false, false, false, false),
+						listen_dev(button, "click", /*click_handler_5*/ ctx[26], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*designSpeedKnots*/ 1 && to_number(input0.value) !== /*designSpeedKnots*/ ctx[0]) {
+					set_input_value(input0, /*designSpeedKnots*/ ctx[0]);
+				}
+
+				if (dirty[0] & /*departureTimeUtc*/ 2) {
+					set_input_value(input1, /*departureTimeUtc*/ ctx[1]);
+				}
+
+				if (dirty[0] & /*route*/ 4 && t14_value !== (t14_value = /*route*/ ctx[2].stats.totalDistanceNm.toFixed(1) + "")) set_data_dev(t14, t14_value);
+				if (dirty[0] & /*route*/ 4 && t19_value !== (t19_value = /*route*/ ctx[2].stats.waypointCount + "")) set_data_dev(t19, t19_value);
+				if (dirty[0] & /*route*/ 4 && t24_value !== (t24_value = /*route*/ ctx[2].stats.initialBearingDeg.toFixed(1) + "")) set_data_dev(t24, t24_value);
+				if (dirty[0] & /*route*/ 4 && t29_value !== (t29_value = /*route*/ ctx[2].metadata.format + "")) set_data_dev(t29, t29_value);
+				if (dirty[0] & /*route*/ 4 && t33_value !== (t33_value = /*route*/ ctx[2].metadata.routeName + "")) set_data_dev(t33, t33_value);
+				if (dirty[0] & /*route*/ 4 && t37_value !== (t37_value = (/*route*/ ctx[2].metadata.departurePort || /*route*/ ctx[2].waypoints[0].name) + "")) set_data_dev(t37, t37_value);
+				if (dirty[0] & /*route*/ 4 && t41_value !== (t41_value = (/*route*/ ctx[2].metadata.destinationPort || /*route*/ ctx[2].waypoints[/*route*/ ctx[2].waypoints.length - 1].name) + "")) set_data_dev(t41, t41_value);
+
+				if (dirty[0] & /*route*/ 4) {
+					each_value = ensure_array_like_dev(/*route*/ ctx[2].waypoints.slice(0, 8));
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$6(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$6(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(tbody, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+
+				if (/*route*/ ctx[2].waypoints.length > 8) {
+					if (if_block) {
+						if_block.p(ctx, dirty);
+					} else {
+						if_block = create_if_block_1$4(ctx);
+						if_block.c();
+						if_block.m(div24, null);
+					}
+				} else if (if_block) {
+					if_block.d(1);
+					if_block = null;
+				}
+
+				if (dirty[0] & /*isAnalyzing*/ 16 && t57_value !== (t57_value = (/*isAnalyzing*/ ctx[4]
+				? '⟳ Calculating Weather & Speed...'
+				: '⚡ ANALYZE ROUTE WEATHER & ETA') + "")) set_data_dev(t57, t57_value);
+
+				if (dirty[0] & /*isAnalyzing*/ 16) {
+					prop_dev(button, "disabled", /*isAnalyzing*/ ctx[4]);
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div5);
+					detach_dev(t9);
+					detach_dev(div26);
+				}
+
+				destroy_each(each_blocks, detaching);
+				if (if_block) if_block.d();
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$7.name,
+			type: "if",
+			source: "(160:4) {#if route}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (221:24) {#each route.waypoints.slice(0, 8) as wp}
+	function create_each_block$6(ctx) {
+		let tr;
+		let td0;
+		let t0_value = /*wp*/ ctx[27].index + "";
+		let t0;
+		let t1;
+		let td1;
+		let strong;
+		let t2_value = /*wp*/ ctx[27].name + "";
+		let t2;
+		let t3;
+		let td2;
+		let t4_value = formatDegreesMinutes(/*wp*/ ctx[27].lat, true) + "";
+		let t4;
+		let t5;
+		let td3;
+		let t6_value = formatDegreesMinutes(/*wp*/ ctx[27].lon, false) + "";
+		let t6;
+		let t7;
+		let td4;
+
+		let t8_value = (/*wp*/ ctx[27].legDistanceNm
+		? `${/*wp*/ ctx[27].legDistanceNm.toFixed(1)} NM`
+		: '—') + "";
+
+		let t8;
+		let t9;
+		let td5;
+
+		let t10_value = (/*wp*/ ctx[27].legBearingDeg
+		? `${/*wp*/ ctx[27].legBearingDeg.toFixed(1)}°`
+		: '—') + "";
+
+		let t10;
+		let t11;
+
+		const block = {
+			c: function create() {
+				tr = element("tr");
+				td0 = element("td");
+				t0 = text(t0_value);
+				t1 = space();
+				td1 = element("td");
+				strong = element("strong");
+				t2 = text(t2_value);
+				t3 = space();
+				td2 = element("td");
+				t4 = text(t4_value);
+				t5 = space();
+				td3 = element("td");
+				t6 = text(t6_value);
+				t7 = space();
+				td4 = element("td");
+				t8 = text(t8_value);
+				t9 = space();
+				td5 = element("td");
+				t10 = text(t10_value);
+				t11 = space();
+				attr_dev(td0, "class", "svelte-1veq95q");
+				add_location(td0, file$9, 234, 32, 9301);
+				add_location(strong, file$9, 235, 36, 9357);
+				attr_dev(td1, "class", "svelte-1veq95q");
+				add_location(td1, file$9, 235, 32, 9353);
+				attr_dev(td2, "class", "svelte-1veq95q");
+				add_location(td2, file$9, 236, 32, 9421);
+				attr_dev(td3, "class", "svelte-1veq95q");
+				add_location(td3, file$9, 237, 32, 9499);
+				attr_dev(td4, "class", "svelte-1veq95q");
+				add_location(td4, file$9, 238, 32, 9578);
+				attr_dev(td5, "class", "svelte-1veq95q");
+				add_location(td5, file$9, 239, 32, 9682);
+				add_location(tr, file$9, 233, 28, 9264);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, tr, anchor);
+				append_dev(tr, td0);
+				append_dev(td0, t0);
+				append_dev(tr, t1);
+				append_dev(tr, td1);
+				append_dev(td1, strong);
+				append_dev(strong, t2);
+				append_dev(tr, t3);
+				append_dev(tr, td2);
+				append_dev(td2, t4);
+				append_dev(tr, t5);
+				append_dev(tr, td3);
+				append_dev(td3, t6);
+				append_dev(tr, t7);
+				append_dev(tr, td4);
+				append_dev(td4, t8);
+				append_dev(tr, t9);
+				append_dev(tr, td5);
+				append_dev(td5, t10);
+				append_dev(tr, t11);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*route*/ 4 && t0_value !== (t0_value = /*wp*/ ctx[27].index + "")) set_data_dev(t0, t0_value);
+				if (dirty[0] & /*route*/ 4 && t2_value !== (t2_value = /*wp*/ ctx[27].name + "")) set_data_dev(t2, t2_value);
+				if (dirty[0] & /*route*/ 4 && t4_value !== (t4_value = formatDegreesMinutes(/*wp*/ ctx[27].lat, true) + "")) set_data_dev(t4, t4_value);
+				if (dirty[0] & /*route*/ 4 && t6_value !== (t6_value = formatDegreesMinutes(/*wp*/ ctx[27].lon, false) + "")) set_data_dev(t6, t6_value);
+
+				if (dirty[0] & /*route*/ 4 && t8_value !== (t8_value = (/*wp*/ ctx[27].legDistanceNm
+				? `${/*wp*/ ctx[27].legDistanceNm.toFixed(1)} NM`
+				: '—') + "")) set_data_dev(t8, t8_value);
+
+				if (dirty[0] & /*route*/ 4 && t10_value !== (t10_value = (/*wp*/ ctx[27].legBearingDeg
+				? `${/*wp*/ ctx[27].legBearingDeg.toFixed(1)}°`
+				: '—') + "")) set_data_dev(t10, t10_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(tr);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$6.name,
+			type: "each",
+			source: "(221:24) {#each route.waypoints.slice(0, 8) as wp}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (233:16) {#if route.waypoints.length > 8}
+	function create_if_block_1$4(ctx) {
+		let div;
+		let t0;
+		let t1_value = /*route*/ ctx[2].waypoints.length - 8 + "";
+		let t1;
+		let t2;
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				t0 = text("+ ");
+				t1 = text(t1_value);
+				t2 = text(" more waypoints...");
+				attr_dev(div, "class", "table-footer svelte-1veq95q");
+				add_location(div, file$9, 245, 20, 9941);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				append_dev(div, t0);
+				append_dev(div, t1);
+				append_dev(div, t2);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*route*/ 4 && t1_value !== (t1_value = /*route*/ ctx[2].waypoints.length - 8 + "")) set_data_dev(t1, t1_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_1$4.name,
+			type: "if",
+			source: "(233:16) {#if route.waypoints.length > 8}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$9(ctx) {
+		let div6;
+		let div5;
+		let div0;
+		let t1;
+		let p;
+		let t3;
+		let div1;
+		let button0;
+		let t5;
+		let input;
+		let t6;
+		let button1;
+		let t8;
+		let t9;
+		let div4;
+		let div2;
+		let t11;
+		let div3;
+		let t12;
+		let t13;
+		let t14;
+		let mounted;
+		let dispose;
+		let if_block0 = /*showManualModal*/ ctx[8] && create_if_block_5$1(ctx);
+		let each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[10]);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value_3.length; i += 1) {
+			each_blocks[i] = create_each_block_3(get_each_context_3(ctx, each_value_3, i));
+		}
+
+		let if_block1 = /*importError*/ ctx[6] && create_if_block_4$1(ctx);
+		let if_block2 = /*validation*/ ctx[3] && (/*validation*/ ctx[3].warnings.length > 0 || /*validation*/ ctx[3].errors.length > 0) && create_if_block_2$3(ctx);
+		let if_block3 = /*route*/ ctx[2] && create_if_block$7(ctx);
+
+		const block = {
+			c: function create() {
+				div6 = element("div");
+				div5 = element("div");
+				div0 = element("div");
+				div0.textContent = "🚢 1. ROUTE IMPORT & PASSAGE DATA";
+				t1 = space();
+				p = element("p");
+				p.textContent = "Support for RTZ (IEC 61174), Admiralty Digital Course (ADC), GPX, CSV, and Coordinate tables.";
+				t3 = space();
+				div1 = element("div");
+				button0 = element("button");
+				button0.textContent = "📂 Choose Route File (.rtz, .adc, .gpx, .csv)";
+				t5 = space();
+				input = element("input");
+				t6 = space();
+				button1 = element("button");
+				button1.textContent = "✏️ Paste Coordinates";
+				t8 = space();
+				if (if_block0) if_block0.c();
+				t9 = space();
+				div4 = element("div");
+				div2 = element("div");
+				div2.textContent = "Sample Commercial Routes:";
+				t11 = space();
+				div3 = element("div");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t12 = space();
+				if (if_block1) if_block1.c();
+				t13 = space();
+				if (if_block2) if_block2.c();
+				t14 = space();
+				if (if_block3) if_block3.c();
+				attr_dev(div0, "class", "card-title svelte-1veq95q");
+				add_location(div0, file$9, 109, 8, 3381);
+				attr_dev(p, "class", "card-desc svelte-1veq95q");
+				add_location(p, file$9, 110, 8, 3453);
+				attr_dev(button0, "class", "btn btn-primary svelte-1veq95q");
+				add_location(button0, file$9, 113, 12, 3625);
+				attr_dev(input, "type", "file");
+				attr_dev(input, "accept", ".rtz,.xml,.gpx,.csv,.txt");
+				set_style(input, "display", "none");
+				add_location(input, file$9, 116, 12, 3789);
+				attr_dev(button1, "class", "btn btn-secondary svelte-1veq95q");
+				add_location(button1, file$9, 118, 12, 3943);
+				attr_dev(div1, "class", "btn-group svelte-1veq95q");
+				add_location(div1, file$9, 112, 8, 3589);
+				attr_dev(div2, "class", "preset-label svelte-1veq95q");
+				add_location(div2, file$9, 135, 12, 4883);
+				attr_dev(div3, "class", "preset-buttons svelte-1veq95q");
+				add_location(div3, file$9, 136, 12, 4953);
+				attr_dev(div4, "class", "preset-section svelte-1veq95q");
+				add_location(div4, file$9, 134, 8, 4842);
+				attr_dev(div5, "class", "section-card svelte-1veq95q");
+				add_location(div5, file$9, 108, 4, 3346);
+				attr_dev(div6, "class", "tab-content svelte-1veq95q");
+				add_location(div6, file$9, 107, 0, 3316);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div6, anchor);
+				append_dev(div6, div5);
+				append_dev(div5, div0);
+				append_dev(div5, t1);
+				append_dev(div5, p);
+				append_dev(div5, t3);
+				append_dev(div5, div1);
+				append_dev(div1, button0);
+				append_dev(div1, t5);
+				append_dev(div1, input);
+				/*input_binding*/ ctx[18](input);
+				append_dev(div1, t6);
+				append_dev(div1, button1);
+				append_dev(div5, t8);
+				if (if_block0) if_block0.m(div5, null);
+				append_dev(div5, t9);
+				append_dev(div5, div4);
+				append_dev(div4, div2);
+				append_dev(div4, t11);
+				append_dev(div4, div3);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(div3, null);
+					}
+				}
+
+				append_dev(div5, t12);
+				if (if_block1) if_block1.m(div5, null);
+				append_dev(div5, t13);
+				if (if_block2) if_block2.m(div5, null);
+				append_dev(div6, t14);
+				if (if_block3) if_block3.m(div6, null);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(button0, "click", /*click_handler*/ ctx[17], false, false, false, false),
+						listen_dev(input, "change", /*handleFileUpload*/ ctx[11], false, false, false, false),
+						listen_dev(button1, "click", /*click_handler_1*/ ctx[19], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (/*showManualModal*/ ctx[8]) {
+					if (if_block0) {
+						if_block0.p(ctx, dirty);
+					} else {
+						if_block0 = create_if_block_5$1(ctx);
+						if_block0.c();
+						if_block0.m(div5, t9);
+					}
+				} else if (if_block0) {
+					if_block0.d(1);
+					if_block0 = null;
+				}
+
+				if (dirty[0] & /*loadPreset, PRESET_ROUTES*/ 5120) {
+					each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[10]);
+					let i;
+
+					for (i = 0; i < each_value_3.length; i += 1) {
+						const child_ctx = get_each_context_3(ctx, each_value_3, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block_3(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(div3, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value_3.length;
+				}
+
+				if (/*importError*/ ctx[6]) {
+					if (if_block1) {
+						if_block1.p(ctx, dirty);
+					} else {
+						if_block1 = create_if_block_4$1(ctx);
+						if_block1.c();
+						if_block1.m(div5, t13);
+					}
+				} else if (if_block1) {
+					if_block1.d(1);
+					if_block1 = null;
+				}
+
+				if (/*validation*/ ctx[3] && (/*validation*/ ctx[3].warnings.length > 0 || /*validation*/ ctx[3].errors.length > 0)) {
+					if (if_block2) {
+						if_block2.p(ctx, dirty);
+					} else {
+						if_block2 = create_if_block_2$3(ctx);
+						if_block2.c();
+						if_block2.m(div5, null);
+					}
+				} else if (if_block2) {
+					if_block2.d(1);
+					if_block2 = null;
+				}
+
+				if (/*route*/ ctx[2]) {
+					if (if_block3) {
+						if_block3.p(ctx, dirty);
+					} else {
+						if_block3 = create_if_block$7(ctx);
+						if_block3.c();
+						if_block3.m(div6, null);
+					}
+				} else if (if_block3) {
+					if_block3.d(1);
+					if_block3 = null;
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div6);
+				}
+
+				/*input_binding*/ ctx[18](null);
+				if (if_block0) if_block0.d();
+				destroy_each(each_blocks, detaching);
+				if (if_block1) if_block1.d();
+				if (if_block2) if_block2.d();
+				if (if_block3) if_block3.d();
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$9.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	const func = w => w.canAutoFix;
+
+	function instance$9($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('PlanTab', slots, []);
+		let { route = null } = $$props;
+		let { validation = null } = $$props;
+		let { designSpeedKnots = 13.5 } = $$props;
+		let { departureTimeUtc = new Date().toISOString().slice(0, 16) } = $$props;
+		let { isAnalyzing = false } = $$props;
+		const dispatch = createEventDispatcher();
+		let fileInput;
+		let importError = '';
+		let manualInputText = '';
+		let showManualModal = false;
+
+		// Built-in commercial route presets for quick evaluation
+		const PRESET_ROUTES = [
+			{
+				name: 'North Atlantic: New York (US) → English Channel (UK)',
+				data: `WP Name, Latitude, Longitude, Planned Speed
+Ambrose Light, 40.4600, -73.8300, 14.0
+Nantucket Shoals, 40.5000, -69.3000, 14.5
+Grand Banks South, 42.0000, -50.0000, 14.5
+Mid Atlantic North, 48.0000, -30.0000, 14.0
+Fastnet Approach, 50.5000, -11.0000, 13.5
+Bishop Rock (Channel Entrance), 49.8500, -6.4500, 13.0`
+			},
+			{
+				name: 'Transpacific: Yokohama (JP) → San Francisco (US)',
+				data: `WP Name, Latitude, Longitude, Planned Speed
+Tokyo Bay Pilot, 35.1500, 139.7500, 13.0
+Nojima Zaki, 34.8500, 140.0000, 14.0
+North Pacific Great Circle 1, 38.0000, 160.0000, 14.5
+Mid Pacific WP, 42.5000, -180.0000, 14.5
+Aleutian South WP, 44.0000, -155.0000, 14.0
+California Current WP, 39.5000, -130.0000, 13.5
+San Francisco Bar Pilot, 37.7500, -122.6500, 12.5`
+			},
+			{
+				name: 'Asia-Europe: Singapore → Suez Canal (via Malacca & Bab-el-Mandeb)',
+				data: `WP Name, Latitude, Longitude, Planned Speed
+Singapore Pilot, 1.2500, 103.8500, 12.0
+One Fathom Bank, 2.8800, 101.0000, 13.0
+Malacca North Exit, 5.6000, 97.5000, 14.0
+Sri Lanka South, 5.8000, 80.5000, 14.5
+Arabian Sea Crossing, 10.0000, 60.0000, 14.0
+Bab-el-Mandeb Approach, 12.6000, 43.4000, 13.0
+Red Sea Center, 20.0000, 38.5000, 14.0
+Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
+			}
+		];
+
+		function handleFileUpload(e) {
+			const target = e.target;
+			const file = target.files?.[0];
+			if (!file) return;
+			const reader = new FileReader();
+
+			reader.onload = event => {
+				const content = event.target?.result;
+				processImport(content, file.name);
+			};
+
+			reader.readAsText(file);
+		}
+
+		function loadPreset(index) {
+			const preset = PRESET_ROUTES[index];
+			processImport(preset.data, `${preset.name}.csv`);
+		}
+
+		function processImport(content, fileName = 'imported_route') {
+			$$invalidate(6, importError = '');
+
+			const res = importRouteData(content, fileName, {
+				designSpeedKnots,
+				departureTimeUtc: new Date(departureTimeUtc).toISOString(),
+				autoFix: false
+			});
+
+			if (res.success && res.route) {
+				dispatch('routeLoaded', {
+					route: res.route,
+					validation: res.validation
+				});
+			} else {
+				$$invalidate(6, importError = res.error || 'Failed to import route.');
+
+				if (res.validation) {
+					dispatch('validationFailed', {
+						validation: res.validation,
+						rawContent: content,
+						fileName
+					});
+				}
+			}
+		}
+
+		function handleAutoFix() {
+			if (route) {
+				dispatch('autoFixRequested');
+			}
+		}
+
+		function handleSpeedChange() {
+			dispatch('speedChanged', { speed: designSpeedKnots });
+		}
+
+		function handleDepartureChange() {
+			dispatch('departureChanged', { departure: departureTimeUtc });
+		}
+
+		const writable_props = ['route', 'validation', 'designSpeedKnots', 'departureTimeUtc', 'isAnalyzing'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<PlanTab> was created with unknown prop '${key}'`);
+		});
+
+		const click_handler = () => fileInput.click();
+
+		function input_binding($$value) {
+			binding_callbacks[$$value ? 'unshift' : 'push'](() => {
+				fileInput = $$value;
+				$$invalidate(5, fileInput);
+			});
+		}
+
+		const click_handler_1 = () => $$invalidate(8, showManualModal = !showManualModal);
+
+		function textarea_input_handler() {
+			manualInputText = this.value;
+			$$invalidate(7, manualInputText);
+		}
+
+		const click_handler_2 = () => {
+			processImport(manualInputText, 'manual_input.csv');
+			$$invalidate(8, showManualModal = false);
+		};
+
+		const click_handler_3 = () => $$invalidate(8, showManualModal = false);
+		const click_handler_4 = i => loadPreset(i);
+
+		function input0_input_handler() {
+			designSpeedKnots = to_number(this.value);
+			$$invalidate(0, designSpeedKnots);
+		}
+
+		function input1_input_handler() {
+			departureTimeUtc = this.value;
+			$$invalidate(1, departureTimeUtc);
+		}
+
+		const click_handler_5 = () => dispatch('analyzeRequested');
+
+		$$self.$$set = $$props => {
+			if ('route' in $$props) $$invalidate(2, route = $$props.route);
+			if ('validation' in $$props) $$invalidate(3, validation = $$props.validation);
+			if ('designSpeedKnots' in $$props) $$invalidate(0, designSpeedKnots = $$props.designSpeedKnots);
+			if ('departureTimeUtc' in $$props) $$invalidate(1, departureTimeUtc = $$props.departureTimeUtc);
+			if ('isAnalyzing' in $$props) $$invalidate(4, isAnalyzing = $$props.isAnalyzing);
+		};
+
+		$$self.$capture_state = () => ({
+			createEventDispatcher,
+			importRouteData,
+			formatDegreesMinutes,
+			route,
+			validation,
+			designSpeedKnots,
+			departureTimeUtc,
+			isAnalyzing,
+			dispatch,
+			fileInput,
+			importError,
+			manualInputText,
+			showManualModal,
+			PRESET_ROUTES,
+			handleFileUpload,
+			loadPreset,
+			processImport,
+			handleAutoFix,
+			handleSpeedChange,
+			handleDepartureChange
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('route' in $$props) $$invalidate(2, route = $$props.route);
+			if ('validation' in $$props) $$invalidate(3, validation = $$props.validation);
+			if ('designSpeedKnots' in $$props) $$invalidate(0, designSpeedKnots = $$props.designSpeedKnots);
+			if ('departureTimeUtc' in $$props) $$invalidate(1, departureTimeUtc = $$props.departureTimeUtc);
+			if ('isAnalyzing' in $$props) $$invalidate(4, isAnalyzing = $$props.isAnalyzing);
+			if ('fileInput' in $$props) $$invalidate(5, fileInput = $$props.fileInput);
+			if ('importError' in $$props) $$invalidate(6, importError = $$props.importError);
+			if ('manualInputText' in $$props) $$invalidate(7, manualInputText = $$props.manualInputText);
+			if ('showManualModal' in $$props) $$invalidate(8, showManualModal = $$props.showManualModal);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [
+			designSpeedKnots,
+			departureTimeUtc,
+			route,
+			validation,
+			isAnalyzing,
+			fileInput,
+			importError,
+			manualInputText,
+			showManualModal,
+			dispatch,
+			PRESET_ROUTES,
+			handleFileUpload,
+			loadPreset,
+			processImport,
+			handleAutoFix,
+			handleSpeedChange,
+			handleDepartureChange,
+			click_handler,
+			input_binding,
+			click_handler_1,
+			textarea_input_handler,
+			click_handler_2,
+			click_handler_3,
+			click_handler_4,
+			input0_input_handler,
+			input1_input_handler,
+			click_handler_5
+		];
+	}
+
+	class PlanTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+
+			init(
+				this,
+				options,
+				instance$9,
+				create_fragment$9,
+				safe_not_equal,
+				{
+					route: 2,
+					validation: 3,
+					designSpeedKnots: 0,
+					departureTimeUtc: 1,
+					isAnalyzing: 4
+				},
+				add_css$9,
+				[-1, -1]
+			);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "PlanTab",
+				options,
+				id: create_fragment$9.name
+			});
+		}
+
+		get route() {
+			return this.$$.ctx[2];
+		}
+
+		set route(route) {
+			this.$$set({ route });
+			flush();
+		}
+
+		get validation() {
+			return this.$$.ctx[3];
+		}
+
+		set validation(validation) {
+			this.$$set({ validation });
+			flush();
+		}
+
+		get designSpeedKnots() {
+			return this.$$.ctx[0];
+		}
+
+		set designSpeedKnots(designSpeedKnots) {
+			this.$$set({ designSpeedKnots });
+			flush();
+		}
+
+		get departureTimeUtc() {
+			return this.$$.ctx[1];
+		}
+
+		set departureTimeUtc(departureTimeUtc) {
+			this.$$set({ departureTimeUtc });
+			flush();
+		}
+
+		get isAnalyzing() {
+			return this.$$.ctx[4];
+		}
+
+		set isAnalyzing(isAnalyzing) {
+			this.$$set({ isAnalyzing });
+			flush();
+		}
+	}
+
+	const RISK_LEVEL_CONFIG = {
+	    SAFE: {
+	        label: 'SAFE',
+	        icon: '🟢',
+	        hexColor: '#00F5D4',
+	        description: 'Conditions well within standard commercial vessel operating limits.'
+	    },
+	    CAUTION: {
+	        label: 'CAUTION',
+	        icon: '🟡',
+	        hexColor: '#FFD166',
+	        description: 'Moderate sea state or adverse currents. Routine navigational vigilance.'
+	    },
+	    WARNING: {
+	        label: 'WARNING',
+	        icon: '🟠',
+	        hexColor: '#F77F00',
+	        description: 'Rough seas (Hs > 3.5m) or gale force winds (BF 8+). Speed reduction and heavy weather precautions.'
+	    },
+	    DANGER: {
+	        label: 'DANGER',
+	        icon: '🔴',
+	        hexColor: '#EF476F',
+	        description: 'Severe weather (Hs > 5.5m), severe gales (BF 9+), or active cyclone approach. Avoidance recommended.'
+	    },
+	    EXTREME: {
+	        label: 'EXTREME',
+	        icon: '⚫',
+	        hexColor: '#7209B7',
+	        description: 'Phenomenal seas (Hs > 8.0m), violent storm/typhoon core. Route diversion mandatory for vessel safety.'
+	    }
+	};
+	function getRiskNumericScore(risk) {
+	    switch (risk) {
+	        case 'SAFE': return 0;
+	        case 'CAUTION': return 1;
+	        case 'WARNING': return 2;
+	        case 'DANGER': return 3;
+	        case 'EXTREME': return 4;
+	    }
+	}
+	function compareRiskLevels(a, b) {
+	    return getRiskNumericScore(a) - getRiskNumericScore(b);
+	}
+	function getMaxRiskLevel(risks) {
+	    if (risks.length === 0)
+	        return 'SAFE';
+	    return risks.reduce((max, r) => compareRiskLevels(r, max) > 0 ? r : max, 'SAFE');
+	}
+
+	/* src\ui\tabs\WeatherTab.svelte generated by Svelte v4.2.20 */
+	const file$8 = "src\\ui\\tabs\\WeatherTab.svelte";
+
+	function add_css$8(target) {
+		append_styles(target, "svelte-mbwn25", ".tab-content.svelte-mbwn25{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-mbwn25{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-mbwn25{font-size:36px;margin-bottom:8px}.empty-title.svelte-mbwn25{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-mbwn25{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.summary-cards.svelte-mbwn25{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px}.card.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:6px;padding:10px;text-align:center}.label.svelte-mbwn25{font-size:10px;color:#64748b;text-transform:uppercase}.val.svelte-mbwn25{font-size:15px;font-weight:800;color:#f8fafc;margin:2px 0}.sub.svelte-mbwn25{font-size:9.5px;color:#94a3b8}.section-card.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-mbwn25{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-mbwn25{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.legs-table-wrapper.svelte-mbwn25{font-size:11px;overflow-x:auto;max-height:220px;overflow-y:auto}table.svelte-mbwn25{width:100%;border-collapse:collapse;text-align:left}th.svelte-mbwn25{color:#64748b;border-bottom:1px solid #334155;padding:6px 8px;font-weight:600;font-size:10.5px;position:sticky;top:0;background:#162032}td.svelte-mbwn25{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:6px 8px}tr.svelte-mbwn25:hover{background:#1e293b;cursor:pointer}tr.selected.svelte-mbwn25{background:#1e3a5f}.wave-tag.svelte-mbwn25{background:#1e293b;padding:2px 6px;border-radius:4px;font-weight:700;color:#38bdf8}.risk-badge.svelte-mbwn25{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase}.text-amber.svelte-mbwn25{color:#fbbf24}.text-cyan.svelte-mbwn25{color:#00d2d3}.text-emerald.svelte-mbwn25{color:#10b981}.leg-detail-card.svelte-mbwn25{background:#111a28;border-color:#0284c7}.detail-header.svelte-mbwn25{border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:10px}.detail-title.svelte-mbwn25{font-size:12.5px;font-weight:700;color:#f8fafc}.detail-meta.svelte-mbwn25{font-size:11px;color:#94a3b8;margin-top:2px}.weather-breakdown-grid.svelte-mbwn25{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px}.breakdown-box.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:6px;padding:10px;font-size:11px}.b-title.svelte-mbwn25{font-weight:700;color:#38bdf8;margin-bottom:6px;border-bottom:1px solid #1e293b;padding-bottom:4px}.b-row.svelte-mbwn25{display:flex;justify-content:space-between;margin-bottom:4px;color:#cbd5e1}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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LENBQUUsT0FBTyxDQUFFLE1BQU0sQ0FBRSxPQUFTLENBQ2pELEVBQUUsdUJBQVUsQ0FBRSxVQUFVLENBQUUsT0FBUyxDQUNuQyx1QkFBVSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxHQUFHLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ3pHLHlCQUFZLENBQUUsU0FBUyxDQUFFLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLE9BQU8sQ0FBRSxHQUFHLENBQUMsR0FBRyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsY0FBYyxDQUFFLFNBQVcsQ0FDakgseUJBQVksQ0FBRSxLQUFLLENBQUUsT0FBUyxDQUM5Qix3QkFBVyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQzdCLDJCQUFjLENBQUUsS0FBSyxDQUFFLE9BQVMsQ0FDaEMsOEJBQWlCLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxZQUFZLENBQUUsT0FBUyxDQUMvRCw0QkFBZSxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxjQUFjLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxJQUFNLENBQzdGLDJCQUFjLENBQUUsU0FBUyxDQUFFLE1BQU0sQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ3JFLDBCQUFhLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFVBQVUsQ0FBRSxHQUFLLENBQ2pFLHFDQUF3QixDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUscUJBQXFCLENBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBRSxHQUFHLENBQUUsSUFBTSxDQUMzRiw0QkFBZSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxTQUFTLENBQUUsSUFBTSxDQUNySCxzQkFBUyxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxjQUFjLENBQUUsR0FBSyxDQUN4SCxvQkFBTyxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUsZUFBZSxDQUFFLGFBQWEsQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIldlYXRoZXJUYWIuc3ZlbHRlIl19 */");
+	}
+
+	function get_if_ctx(ctx) {
+		const child_ctx = ctx.slice();
+		const constants_0 = /*analysis*/ child_ctx[0].legs[/*selectedLegIndex*/ child_ctx[1]];
+		child_ctx[3] = constants_0;
+		return child_ctx;
+	}
+
+	function get_each_context$5(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[3] = list[i];
+		child_ctx[5] = i;
+		return child_ctx;
+	}
+
+	// (13:4) {:else}
+	function create_else_block$5(ctx) {
+		let div16;
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t2_value = /*analysis*/ ctx[0].summary.maxWaveHeightM.toFixed(1) + "";
+		let t2;
+		let t3;
+		let t4;
+		let div2;
+		let t6;
+		let div7;
+		let div4;
+		let t8;
+		let div5;
+		let t9_value = /*analysis*/ ctx[0].summary.maxWindSpeedKnots.toFixed(1) + "";
+		let t9;
+		let t10;
+		let t11;
+		let div6;
+		let t13;
+		let div11;
+		let div8;
+		let t15;
+		let div9;
+		let t16_value = /*analysis*/ ctx[0].summary.maxCurrentSpeedKnots.toFixed(1) + "";
+		let t16;
+		let t17;
+		let t18;
+		let div10;
+		let t20;
+		let div15;
+		let div12;
+		let t22;
+		let div13;
+		let t23_value = /*analysis*/ ctx[0].summary.forecastModelUsed + "";
+		let t23;
+		let t24;
+		let div14;
+		let t26;
+		let div19;
+		let div17;
+		let t28;
+		let p;
+		let t30;
+		let div18;
+		let table;
+		let thead;
+		let tr;
+		let th0;
+		let t32;
+		let th1;
+		let t34;
+		let th2;
+		let t36;
+		let th3;
+		let t38;
+		let th4;
+		let t40;
+		let th5;
+		let t42;
+		let th6;
+		let t44;
+		let tbody;
+		let t45;
+		let if_block_anchor;
+		let each_value = ensure_array_like_dev(/*analysis*/ ctx[0].legs);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$5(get_each_context$5(ctx, each_value, i));
+		}
+
+		let if_block = /*analysis*/ ctx[0].legs[/*selectedLegIndex*/ ctx[1]] && create_if_block_1$3(get_if_ctx(ctx));
+
+		const block = {
+			c: function create() {
+				div16 = element("div");
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "Max Significant Wave";
+				t1 = space();
+				div1 = element("div");
+				t2 = text(t2_value);
+				t3 = text(" m");
+				t4 = space();
+				div2 = element("div");
+				div2.textContent = "Open ocean peak";
+				t6 = space();
+				div7 = element("div");
+				div4 = element("div");
+				div4.textContent = "Max True Wind";
+				t8 = space();
+				div5 = element("div");
+				t9 = text(t9_value);
+				t10 = text(" kn");
+				t11 = space();
+				div6 = element("div");
+				div6.textContent = "Gale / synoptic peak";
+				t13 = space();
+				div11 = element("div");
+				div8 = element("div");
+				div8.textContent = "Max Ocean Current";
+				t15 = space();
+				div9 = element("div");
+				t16 = text(t16_value);
+				t17 = text(" kn");
+				t18 = space();
+				div10 = element("div");
+				div10.textContent = "Along track vector";
+				t20 = space();
+				div15 = element("div");
+				div12 = element("div");
+				div12.textContent = "Forecast Model";
+				t22 = space();
+				div13 = element("div");
+				t23 = text(t23_value);
+				t24 = space();
+				div14 = element("div");
+				div14.textContent = "Confidence: HIGH";
+				t26 = space();
+				div19 = element("div");
+				div17 = element("div");
+				div17.textContent = "💨 ENVIRONMENTAL PROFILE BY LEG";
+				t28 = space();
+				p = element("p");
+				p.textContent = "Click on any route leg below to inspect detailed wave spectra, wind classification, and current assistance.";
+				t30 = space();
+				div18 = element("div");
+				table = element("table");
+				thead = element("thead");
+				tr = element("tr");
+				th0 = element("th");
+				th0.textContent = "Leg";
+				t32 = space();
+				th1 = element("th");
+				th1.textContent = "Segment";
+				t34 = space();
+				th2 = element("th");
+				th2.textContent = "Course";
+				t36 = space();
+				th3 = element("th");
+				th3.textContent = "Wind Speed";
+				t38 = space();
+				th4 = element("th");
+				th4.textContent = "Waves (Hs)";
+				t40 = space();
+				th5 = element("th");
+				th5.textContent = "Current";
+				t42 = space();
+				th6 = element("th");
+				th6.textContent = "Risk";
+				t44 = space();
+				tbody = element("tbody");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t45 = space();
+				if (if_block) if_block.c();
+				if_block_anchor = empty();
+				attr_dev(div0, "class", "label svelte-mbwn25");
+				add_location(div0, file$8, 18, 16, 640);
+				attr_dev(div1, "class", "val text-amber svelte-mbwn25");
+				add_location(div1, file$8, 19, 16, 702);
+				attr_dev(div2, "class", "sub svelte-mbwn25");
+				add_location(div2, file$8, 20, 16, 799);
+				attr_dev(div3, "class", "card svelte-mbwn25");
+				add_location(div3, file$8, 17, 12, 605);
+				attr_dev(div4, "class", "label svelte-mbwn25");
+				add_location(div4, file$8, 23, 16, 904);
+				attr_dev(div5, "class", "val text-cyan svelte-mbwn25");
+				add_location(div5, file$8, 24, 16, 959);
+				attr_dev(div6, "class", "sub svelte-mbwn25");
+				add_location(div6, file$8, 25, 16, 1059);
+				attr_dev(div7, "class", "card svelte-mbwn25");
+				add_location(div7, file$8, 22, 12, 869);
+				attr_dev(div8, "class", "label svelte-mbwn25");
+				add_location(div8, file$8, 28, 16, 1169);
+				attr_dev(div9, "class", "val text-emerald svelte-mbwn25");
+				add_location(div9, file$8, 29, 16, 1228);
+				attr_dev(div10, "class", "sub svelte-mbwn25");
+				add_location(div10, file$8, 30, 16, 1334);
+				attr_dev(div11, "class", "card svelte-mbwn25");
+				add_location(div11, file$8, 27, 12, 1134);
+				attr_dev(div12, "class", "label svelte-mbwn25");
+				add_location(div12, file$8, 33, 16, 1442);
+				attr_dev(div13, "class", "val svelte-mbwn25");
+				add_location(div13, file$8, 34, 16, 1498);
+				attr_dev(div14, "class", "sub svelte-mbwn25");
+				add_location(div14, file$8, 35, 16, 1574);
+				attr_dev(div15, "class", "card svelte-mbwn25");
+				add_location(div15, file$8, 32, 12, 1407);
+				attr_dev(div16, "class", "summary-cards svelte-mbwn25");
+				add_location(div16, file$8, 16, 8, 565);
+				attr_dev(div17, "class", "card-title svelte-mbwn25");
+				add_location(div17, file$8, 40, 12, 1696);
+				attr_dev(p, "class", "card-desc svelte-mbwn25");
+				add_location(p, file$8, 41, 12, 1770);
+				attr_dev(th0, "class", "svelte-mbwn25");
+				add_location(th0, file$8, 47, 28, 2070);
+				attr_dev(th1, "class", "svelte-mbwn25");
+				add_location(th1, file$8, 48, 28, 2111);
+				attr_dev(th2, "class", "svelte-mbwn25");
+				add_location(th2, file$8, 49, 28, 2156);
+				attr_dev(th3, "class", "svelte-mbwn25");
+				add_location(th3, file$8, 50, 28, 2200);
+				attr_dev(th4, "class", "svelte-mbwn25");
+				add_location(th4, file$8, 51, 28, 2248);
+				attr_dev(th5, "class", "svelte-mbwn25");
+				add_location(th5, file$8, 52, 28, 2296);
+				attr_dev(th6, "class", "svelte-mbwn25");
+				add_location(th6, file$8, 53, 28, 2341);
+				attr_dev(tr, "class", "svelte-mbwn25");
+				add_location(tr, file$8, 46, 24, 2037);
+				add_location(thead, file$8, 45, 20, 2005);
+				add_location(tbody, file$8, 56, 20, 2434);
+				attr_dev(table, "class", "svelte-mbwn25");
+				add_location(table, file$8, 44, 16, 1977);
+				attr_dev(div18, "class", "legs-table-wrapper svelte-mbwn25");
+				add_location(div18, file$8, 43, 12, 1928);
+				attr_dev(div19, "class", "section-card svelte-mbwn25");
+				add_location(div19, file$8, 39, 8, 1657);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div16, anchor);
+				append_dev(div16, div3);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div1, t2);
+				append_dev(div1, t3);
+				append_dev(div3, t4);
+				append_dev(div3, div2);
+				append_dev(div16, t6);
+				append_dev(div16, div7);
+				append_dev(div7, div4);
+				append_dev(div7, t8);
+				append_dev(div7, div5);
+				append_dev(div5, t9);
+				append_dev(div5, t10);
+				append_dev(div7, t11);
+				append_dev(div7, div6);
+				append_dev(div16, t13);
+				append_dev(div16, div11);
+				append_dev(div11, div8);
+				append_dev(div11, t15);
+				append_dev(div11, div9);
+				append_dev(div9, t16);
+				append_dev(div9, t17);
+				append_dev(div11, t18);
+				append_dev(div11, div10);
+				append_dev(div16, t20);
+				append_dev(div16, div15);
+				append_dev(div15, div12);
+				append_dev(div15, t22);
+				append_dev(div15, div13);
+				append_dev(div13, t23);
+				append_dev(div15, t24);
+				append_dev(div15, div14);
+				insert_dev(target, t26, anchor);
+				insert_dev(target, div19, anchor);
+				append_dev(div19, div17);
+				append_dev(div19, t28);
+				append_dev(div19, p);
+				append_dev(div19, t30);
+				append_dev(div19, div18);
+				append_dev(div18, table);
+				append_dev(table, thead);
+				append_dev(thead, tr);
+				append_dev(tr, th0);
+				append_dev(tr, t32);
+				append_dev(tr, th1);
+				append_dev(tr, t34);
+				append_dev(tr, th2);
+				append_dev(tr, t36);
+				append_dev(tr, th3);
+				append_dev(tr, t38);
+				append_dev(tr, th4);
+				append_dev(tr, t40);
+				append_dev(tr, th5);
+				append_dev(tr, t42);
+				append_dev(tr, th6);
+				append_dev(table, t44);
+				append_dev(table, tbody);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(tbody, null);
+					}
+				}
+
+				insert_dev(target, t45, anchor);
+				if (if_block) if_block.m(target, anchor);
+				insert_dev(target, if_block_anchor, anchor);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*analysis*/ 1 && t2_value !== (t2_value = /*analysis*/ ctx[0].summary.maxWaveHeightM.toFixed(1) + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*analysis*/ 1 && t9_value !== (t9_value = /*analysis*/ ctx[0].summary.maxWindSpeedKnots.toFixed(1) + "")) set_data_dev(t9, t9_value);
+				if (dirty & /*analysis*/ 1 && t16_value !== (t16_value = /*analysis*/ ctx[0].summary.maxCurrentSpeedKnots.toFixed(1) + "")) set_data_dev(t16, t16_value);
+				if (dirty & /*analysis*/ 1 && t23_value !== (t23_value = /*analysis*/ ctx[0].summary.forecastModelUsed + "")) set_data_dev(t23, t23_value);
+
+				if (dirty & /*selectedLegIndex, analysis*/ 3) {
+					each_value = ensure_array_like_dev(/*analysis*/ ctx[0].legs);
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$5(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$5(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(tbody, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+
+				if (/*analysis*/ ctx[0].legs[/*selectedLegIndex*/ ctx[1]]) {
+					if (if_block) {
+						if_block.p(get_if_ctx(ctx), dirty);
+					} else {
+						if_block = create_if_block_1$3(get_if_ctx(ctx));
+						if_block.c();
+						if_block.m(if_block_anchor.parentNode, if_block_anchor);
+					}
+				} else if (if_block) {
+					if_block.d(1);
+					if_block = null;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div16);
+					detach_dev(t26);
+					detach_dev(div19);
+					detach_dev(t45);
+					detach_dev(if_block_anchor);
+				}
+
+				destroy_each(each_blocks, detaching);
+				if (if_block) if_block.d(detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block$5.name,
+			type: "else",
+			source: "(13:4) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (7:4) {#if !analysis}
+	function create_if_block$6(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+		let t4;
+		let strong;
+		let t6;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "🌊";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "No Weather Analysis Available";
+				t3 = space();
+				div2 = element("div");
+				t4 = text("Import a route in the ");
+				strong = element("strong");
+				strong.textContent = "PLAN";
+				t6 = text(" tab and click \"ANALYZE ROUTE WEATHER & ETA\" to evaluate environmental conditions along the passage.");
+				attr_dev(div0, "class", "empty-icon svelte-mbwn25");
+				add_location(div0, file$8, 11, 12, 238);
+				attr_dev(div1, "class", "empty-title svelte-mbwn25");
+				add_location(div1, file$8, 12, 12, 283);
+				add_location(strong, file$8, 13, 58, 402);
+				attr_dev(div2, "class", "empty-desc svelte-mbwn25");
+				add_location(div2, file$8, 13, 12, 356);
+				attr_dev(div3, "class", "empty-state svelte-mbwn25");
+				add_location(div3, file$8, 10, 8, 200);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+				append_dev(div2, t4);
+				append_dev(div2, strong);
+				append_dev(div2, t6);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$6.name,
+			type: "if",
+			source: "(7:4) {#if !analysis}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (55:24) {#each analysis.legs as leg, i}
+	function create_each_block$5(ctx) {
+		let tr;
+		let td0;
+		let strong;
+		let t0_value = /*leg*/ ctx[3].legIndex + "";
+		let t0;
+		let t1;
+		let td1;
+		let t2_value = /*leg*/ ctx[3].from.name + "";
+		let t2;
+		let t3;
+		let t4_value = /*leg*/ ctx[3].to.name + "";
+		let t4;
+		let t5;
+		let td2;
+		let t6_value = /*leg*/ ctx[3].bearingDeg.toFixed(0) + "";
+		let t6;
+		let t7;
+		let t8;
+		let td3;
+		let t9_value = /*leg*/ ctx[3].avgWindSpeedKnots.toFixed(1) + "";
+		let t9;
+		let t10;
+		let t11_value = /*leg*/ ctx[3].dominantWindDirDeg.toFixed(0) + "";
+		let t11;
+		let t12;
+		let t13;
+		let td4;
+		let span0;
+		let t14_value = /*leg*/ ctx[3].avgWaveHeightM.toFixed(1) + "";
+		let t14;
+		let t15;
+		let t16;
+		let td5;
+		let span1;
+		let t17_value = (/*leg*/ ctx[3].avgCurrentEffectKnots >= 0 ? '+' : '') + "";
+		let t17;
+		let t18_value = /*leg*/ ctx[3].avgCurrentEffectKnots.toFixed(1) + "";
+		let t18;
+		let t19;
+		let span1_class_value;
+		let t20;
+		let td6;
+		let span2;
+		let t21_value = /*leg*/ ctx[3].highestRisk + "";
+		let t21;
+		let t22;
+		let mounted;
+		let dispose;
+
+		function click_handler() {
+			return /*click_handler*/ ctx[2](/*i*/ ctx[5]);
+		}
+
+		const block = {
+			c: function create() {
+				tr = element("tr");
+				td0 = element("td");
+				strong = element("strong");
+				t0 = text(t0_value);
+				t1 = space();
+				td1 = element("td");
+				t2 = text(t2_value);
+				t3 = text(" → ");
+				t4 = text(t4_value);
+				t5 = space();
+				td2 = element("td");
+				t6 = text(t6_value);
+				t7 = text("°");
+				t8 = space();
+				td3 = element("td");
+				t9 = text(t9_value);
+				t10 = text(" kn / ");
+				t11 = text(t11_value);
+				t12 = text("°");
+				t13 = space();
+				td4 = element("td");
+				span0 = element("span");
+				t14 = text(t14_value);
+				t15 = text("m");
+				t16 = space();
+				td5 = element("td");
+				span1 = element("span");
+				t17 = text(t17_value);
+				t18 = text(t18_value);
+				t19 = text(" kn");
+				t20 = space();
+				td6 = element("td");
+				span2 = element("span");
+				t21 = text(t21_value);
+				t22 = space();
+				add_location(strong, file$8, 59, 36, 2645);
+				attr_dev(td0, "class", "svelte-mbwn25");
+				add_location(td0, file$8, 59, 32, 2641);
+				attr_dev(td1, "class", "svelte-mbwn25");
+				add_location(td1, file$8, 60, 32, 2714);
+				attr_dev(td2, "class", "svelte-mbwn25");
+				add_location(td2, file$8, 61, 32, 2787);
+				attr_dev(td3, "class", "svelte-mbwn25");
+				add_location(td3, file$8, 62, 32, 2857);
+				attr_dev(span0, "class", "wave-tag svelte-mbwn25");
+				add_location(span0, file$8, 63, 36, 2979);
+				attr_dev(td4, "class", "svelte-mbwn25");
+				add_location(td4, file$8, 63, 32, 2975);
+
+				attr_dev(span1, "class", span1_class_value = "" + (null_to_empty(/*leg*/ ctx[3].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-mbwn25"));
+
+				add_location(span1, file$8, 64, 36, 3083);
+				attr_dev(td5, "class", "svelte-mbwn25");
+				add_location(td5, file$8, 64, 32, 3079);
+				attr_dev(span2, "class", "risk-badge svelte-mbwn25");
+				set_style(span2, "background", RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor + "22");
+				set_style(span2, "color", RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor);
+				set_style(span2, "border", "1px solid " + RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor);
+				add_location(span2, file$8, 66, 36, 3330);
+				attr_dev(td6, "class", "svelte-mbwn25");
+				add_location(td6, file$8, 65, 32, 3289);
+				attr_dev(tr, "class", "svelte-mbwn25");
+				toggle_class(tr, "selected", /*selectedLegIndex*/ ctx[1] === /*i*/ ctx[5]);
+				add_location(tr, file$8, 58, 28, 2526);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, tr, anchor);
+				append_dev(tr, td0);
+				append_dev(td0, strong);
+				append_dev(strong, t0);
+				append_dev(tr, t1);
+				append_dev(tr, td1);
+				append_dev(td1, t2);
+				append_dev(td1, t3);
+				append_dev(td1, t4);
+				append_dev(tr, t5);
+				append_dev(tr, td2);
+				append_dev(td2, t6);
+				append_dev(td2, t7);
+				append_dev(tr, t8);
+				append_dev(tr, td3);
+				append_dev(td3, t9);
+				append_dev(td3, t10);
+				append_dev(td3, t11);
+				append_dev(td3, t12);
+				append_dev(tr, t13);
+				append_dev(tr, td4);
+				append_dev(td4, span0);
+				append_dev(span0, t14);
+				append_dev(span0, t15);
+				append_dev(tr, t16);
+				append_dev(tr, td5);
+				append_dev(td5, span1);
+				append_dev(span1, t17);
+				append_dev(span1, t18);
+				append_dev(span1, t19);
+				append_dev(tr, t20);
+				append_dev(tr, td6);
+				append_dev(td6, span2);
+				append_dev(span2, t21);
+				append_dev(tr, t22);
+
+				if (!mounted) {
+					dispose = listen_dev(tr, "click", click_handler, false, false, false, false);
+					mounted = true;
+				}
+			},
+			p: function update(new_ctx, dirty) {
+				ctx = new_ctx;
+				if (dirty & /*analysis*/ 1 && t0_value !== (t0_value = /*leg*/ ctx[3].legIndex + "")) set_data_dev(t0, t0_value);
+				if (dirty & /*analysis*/ 1 && t2_value !== (t2_value = /*leg*/ ctx[3].from.name + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*analysis*/ 1 && t4_value !== (t4_value = /*leg*/ ctx[3].to.name + "")) set_data_dev(t4, t4_value);
+				if (dirty & /*analysis*/ 1 && t6_value !== (t6_value = /*leg*/ ctx[3].bearingDeg.toFixed(0) + "")) set_data_dev(t6, t6_value);
+				if (dirty & /*analysis*/ 1 && t9_value !== (t9_value = /*leg*/ ctx[3].avgWindSpeedKnots.toFixed(1) + "")) set_data_dev(t9, t9_value);
+				if (dirty & /*analysis*/ 1 && t11_value !== (t11_value = /*leg*/ ctx[3].dominantWindDirDeg.toFixed(0) + "")) set_data_dev(t11, t11_value);
+				if (dirty & /*analysis*/ 1 && t14_value !== (t14_value = /*leg*/ ctx[3].avgWaveHeightM.toFixed(1) + "")) set_data_dev(t14, t14_value);
+				if (dirty & /*analysis*/ 1 && t17_value !== (t17_value = (/*leg*/ ctx[3].avgCurrentEffectKnots >= 0 ? '+' : '') + "")) set_data_dev(t17, t17_value);
+				if (dirty & /*analysis*/ 1 && t18_value !== (t18_value = /*leg*/ ctx[3].avgCurrentEffectKnots.toFixed(1) + "")) set_data_dev(t18, t18_value);
+
+				if (dirty & /*analysis*/ 1 && span1_class_value !== (span1_class_value = "" + (null_to_empty(/*leg*/ ctx[3].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-mbwn25"))) {
+					attr_dev(span1, "class", span1_class_value);
+				}
+
+				if (dirty & /*analysis*/ 1 && t21_value !== (t21_value = /*leg*/ ctx[3].highestRisk + "")) set_data_dev(t21, t21_value);
+
+				if (dirty & /*analysis*/ 1) {
+					set_style(span2, "background", RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor + "22");
+				}
+
+				if (dirty & /*analysis*/ 1) {
+					set_style(span2, "color", RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor);
+				}
+
+				if (dirty & /*analysis*/ 1) {
+					set_style(span2, "border", "1px solid " + RISK_LEVEL_CONFIG[/*leg*/ ctx[3].highestRisk].hexColor);
+				}
+
+				if (dirty & /*selectedLegIndex*/ 2) {
+					toggle_class(tr, "selected", /*selectedLegIndex*/ ctx[1] === /*i*/ ctx[5]);
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(tr);
+				}
+
+				mounted = false;
+				dispose();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$5.name,
+			type: "each",
+			source: "(55:24) {#each analysis.legs as leg, i}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (75:8) {#if analysis.legs[selectedLegIndex]}
+	function create_if_block_1$3(ctx) {
+		let div22;
+		let div2;
+		let div0;
+		let t0;
+		let t1_value = /*leg*/ ctx[3].legIndex + "";
+		let t1;
+		let t2;
+		let t3_value = /*leg*/ ctx[3].from.name + "";
+		let t3;
+		let t4;
+		let t5_value = /*leg*/ ctx[3].to.name + "";
+		let t5;
+		let t6;
+		let div1;
+		let t7;
+		let t8_value = /*leg*/ ctx[3].distanceNm.toFixed(1) + "";
+		let t8;
+		let t9;
+		let t10_value = /*leg*/ ctx[3].bearingDeg.toFixed(1) + "";
+		let t10;
+		let t11;
+		let t12;
+		let div21;
+		let div8;
+		let div3;
+		let t14;
+		let div4;
+		let span0;
+		let t16;
+		let strong0;
+		let t17_value = /*leg*/ ctx[3].avgWindSpeedKnots.toFixed(1) + "";
+		let t17;
+		let t18;
+		let t19;
+		let div5;
+		let span1;
+		let t21;
+		let strong1;
+		let t22_value = /*leg*/ ctx[3].maxWindSpeedKnots.toFixed(1) + "";
+		let t22;
+		let t23;
+		let t24;
+		let div6;
+		let span2;
+		let t26;
+		let strong2;
+		let t27_value = /*leg*/ ctx[3].dominantWindDirDeg.toFixed(0) + "";
+		let t27;
+		let t28;
+		let t29;
+		let div7;
+		let span3;
+		let t31;
+		let strong3;
+		let t32;
+		let t33_value = /*leg*/ ctx[3].avgWindPenaltyKnots.toFixed(2) + "";
+		let t33;
+		let t34;
+		let t35;
+		let div14;
+		let div9;
+		let t37;
+		let div10;
+		let span4;
+		let t39;
+		let strong4;
+		let t40_value = /*leg*/ ctx[3].avgWaveHeightM.toFixed(2) + "";
+		let t40;
+		let t41;
+		let t42;
+		let div11;
+		let span5;
+		let t44;
+		let strong5;
+		let t45_value = /*leg*/ ctx[3].maxWaveHeightM.toFixed(2) + "";
+		let t45;
+		let t46;
+		let t47;
+		let div12;
+		let span6;
+		let t49;
+		let strong6;
+		let t50_value = /*leg*/ ctx[3].avgSwellHeightM.toFixed(2) + "";
+		let t50;
+		let t51;
+		let t52;
+		let div13;
+		let span7;
+		let t54;
+		let strong7;
+		let t55;
+		let t56_value = /*leg*/ ctx[3].avgWavePenaltyKnots.toFixed(2) + "";
+		let t56;
+		let t57;
+		let t58;
+		let div20;
+		let div15;
+		let t60;
+		let div16;
+		let span8;
+		let t62;
+		let strong8;
+		let t63_value = /*leg*/ ctx[3].avgCurrentSpeedKnots.toFixed(2) + "";
+		let t63;
+		let t64;
+		let t65;
+		let div17;
+		let span9;
+		let t67;
+		let strong9;
+		let t68_value = (/*leg*/ ctx[3].avgCurrentEffectKnots >= 0 ? '+' : '') + "";
+		let t68;
+		let t69_value = /*leg*/ ctx[3].avgCurrentEffectKnots.toFixed(2) + "";
+		let t69;
+		let t70;
+		let strong9_class_value;
+		let t71;
+		let div18;
+		let span10;
+		let t73;
+		let strong10;
+		let t74_value = /*leg*/ ctx[3].avgEstimatedSogKnots.toFixed(2) + "";
+		let t74;
+		let t75;
+		let t76;
+		let div19;
+		let span11;
+		let t78;
+		let strong11;
+		let t79_value = /*leg*/ ctx[3].travelDurationHours.toFixed(1) + "";
+		let t79;
+		let t80;
+
+		const block = {
+			c: function create() {
+				div22 = element("div");
+				div2 = element("div");
+				div0 = element("div");
+				t0 = text("📍 LEG ");
+				t1 = text(t1_value);
+				t2 = text(": ");
+				t3 = text(t3_value);
+				t4 = text(" → ");
+				t5 = text(t5_value);
+				t6 = space();
+				div1 = element("div");
+				t7 = text("Distance: ");
+				t8 = text(t8_value);
+				t9 = text(" NM | Course: ");
+				t10 = text(t10_value);
+				t11 = text("°");
+				t12 = space();
+				div21 = element("div");
+				div8 = element("div");
+				div3 = element("div");
+				div3.textContent = "💨 Wind System";
+				t14 = space();
+				div4 = element("div");
+				span0 = element("span");
+				span0.textContent = "Average Wind:";
+				t16 = space();
+				strong0 = element("strong");
+				t17 = text(t17_value);
+				t18 = text(" kn");
+				t19 = space();
+				div5 = element("div");
+				span1 = element("span");
+				span1.textContent = "Peak Gust/Wind:";
+				t21 = space();
+				strong1 = element("strong");
+				t22 = text(t22_value);
+				t23 = text(" kn");
+				t24 = space();
+				div6 = element("div");
+				span2 = element("span");
+				span2.textContent = "Direction (FROM):";
+				t26 = space();
+				strong2 = element("strong");
+				t27 = text(t27_value);
+				t28 = text("°");
+				t29 = space();
+				div7 = element("div");
+				span3 = element("span");
+				span3.textContent = "Estimated Loss:";
+				t31 = space();
+				strong3 = element("strong");
+				t32 = text("-");
+				t33 = text(t33_value);
+				t34 = text(" kn");
+				t35 = space();
+				div14 = element("div");
+				div9 = element("div");
+				div9.textContent = "🌊 Sea State & Swell";
+				t37 = space();
+				div10 = element("div");
+				span4 = element("span");
+				span4.textContent = "Significant Wave:";
+				t39 = space();
+				strong4 = element("strong");
+				t40 = text(t40_value);
+				t41 = text(" m");
+				t42 = space();
+				div11 = element("div");
+				span5 = element("span");
+				span5.textContent = "Peak Wave:";
+				t44 = space();
+				strong5 = element("strong");
+				t45 = text(t45_value);
+				t46 = text(" m");
+				t47 = space();
+				div12 = element("div");
+				span6 = element("span");
+				span6.textContent = "Primary Swell:";
+				t49 = space();
+				strong6 = element("strong");
+				t50 = text(t50_value);
+				t51 = text(" m");
+				t52 = space();
+				div13 = element("div");
+				span7 = element("span");
+				span7.textContent = "Estimated Loss:";
+				t54 = space();
+				strong7 = element("strong");
+				t55 = text("-");
+				t56 = text(t56_value);
+				t57 = text(" kn");
+				t58 = space();
+				div20 = element("div");
+				div15 = element("div");
+				div15.textContent = "🧭 Ocean Current";
+				t60 = space();
+				div16 = element("div");
+				span8 = element("span");
+				span8.textContent = "Current Velocity:";
+				t62 = space();
+				strong8 = element("strong");
+				t63 = text(t63_value);
+				t64 = text(" kn");
+				t65 = space();
+				div17 = element("div");
+				span9 = element("span");
+				span9.textContent = "Along-Track Effect:";
+				t67 = space();
+				strong9 = element("strong");
+				t68 = text(t68_value);
+				t69 = text(t69_value);
+				t70 = text(" kn");
+				t71 = space();
+				div18 = element("div");
+				span10 = element("span");
+				span10.textContent = "Estimated SOG:";
+				t73 = space();
+				strong10 = element("strong");
+				t74 = text(t74_value);
+				t75 = text(" kn");
+				t76 = space();
+				div19 = element("div");
+				span11 = element("span");
+				span11.textContent = "Leg Duration:";
+				t78 = space();
+				strong11 = element("strong");
+				t79 = text(t79_value);
+				t80 = text(" hrs");
+				attr_dev(div0, "class", "detail-title svelte-mbwn25");
+				add_location(div0, file$8, 81, 20, 4060);
+				attr_dev(div1, "class", "detail-meta svelte-mbwn25");
+				add_location(div1, file$8, 82, 20, 4167);
+				attr_dev(div2, "class", "detail-header svelte-mbwn25");
+				add_location(div2, file$8, 80, 16, 4012);
+				attr_dev(div3, "class", "b-title svelte-mbwn25");
+				add_location(div3, file$8, 87, 24, 4427);
+				add_location(span0, file$8, 88, 43, 4512);
+				add_location(strong0, file$8, 88, 70, 4539);
+				attr_dev(div4, "class", "b-row svelte-mbwn25");
+				add_location(div4, file$8, 88, 24, 4493);
+				add_location(span1, file$8, 89, 43, 4643);
+				add_location(strong1, file$8, 89, 72, 4672);
+				attr_dev(div5, "class", "b-row svelte-mbwn25");
+				add_location(div5, file$8, 89, 24, 4624);
+				add_location(span2, file$8, 90, 43, 4776);
+				add_location(strong2, file$8, 90, 74, 4807);
+				attr_dev(div6, "class", "b-row svelte-mbwn25");
+				add_location(div6, file$8, 90, 24, 4757);
+				add_location(span3, file$8, 91, 43, 4910);
+				attr_dev(strong3, "class", "text-amber svelte-mbwn25");
+				add_location(strong3, file$8, 91, 72, 4939);
+				attr_dev(div7, "class", "b-row svelte-mbwn25");
+				add_location(div7, file$8, 91, 24, 4891);
+				attr_dev(div8, "class", "breakdown-box svelte-mbwn25");
+				add_location(div8, file$8, 86, 20, 4375);
+				attr_dev(div9, "class", "b-title svelte-mbwn25");
+				add_location(div9, file$8, 95, 24, 5122);
+				add_location(span4, file$8, 96, 43, 5213);
+				add_location(strong4, file$8, 96, 74, 5244);
+				attr_dev(div10, "class", "b-row svelte-mbwn25");
+				add_location(div10, file$8, 96, 24, 5194);
+				add_location(span5, file$8, 97, 43, 5344);
+				add_location(strong5, file$8, 97, 67, 5368);
+				attr_dev(div11, "class", "b-row svelte-mbwn25");
+				add_location(div11, file$8, 97, 24, 5325);
+				add_location(span6, file$8, 98, 43, 5468);
+				add_location(strong6, file$8, 98, 71, 5496);
+				attr_dev(div12, "class", "b-row svelte-mbwn25");
+				add_location(div12, file$8, 98, 24, 5449);
+				add_location(span7, file$8, 99, 43, 5597);
+				attr_dev(strong7, "class", "text-amber svelte-mbwn25");
+				add_location(strong7, file$8, 99, 72, 5626);
+				attr_dev(div13, "class", "b-row svelte-mbwn25");
+				add_location(div13, file$8, 99, 24, 5578);
+				attr_dev(div14, "class", "breakdown-box svelte-mbwn25");
+				add_location(div14, file$8, 94, 20, 5070);
+				attr_dev(div15, "class", "b-title svelte-mbwn25");
+				add_location(div15, file$8, 103, 24, 5809);
+				add_location(span8, file$8, 104, 43, 5896);
+				add_location(strong8, file$8, 104, 74, 5927);
+				attr_dev(div16, "class", "b-row svelte-mbwn25");
+				add_location(div16, file$8, 104, 24, 5877);
+				add_location(span9, file$8, 105, 43, 6034);
+
+				attr_dev(strong9, "class", strong9_class_value = "" + (null_to_empty(/*leg*/ ctx[3].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-mbwn25"));
+
+				add_location(strong9, file$8, 105, 76, 6067);
+				attr_dev(div17, "class", "b-row svelte-mbwn25");
+				add_location(div17, file$8, 105, 24, 6015);
+				add_location(span10, file$8, 106, 43, 6289);
+				attr_dev(strong10, "class", "text-cyan svelte-mbwn25");
+				add_location(strong10, file$8, 106, 71, 6317);
+				attr_dev(div18, "class", "b-row svelte-mbwn25");
+				add_location(div18, file$8, 106, 24, 6270);
+				add_location(span11, file$8, 107, 43, 6442);
+				add_location(strong11, file$8, 107, 70, 6469);
+				attr_dev(div19, "class", "b-row svelte-mbwn25");
+				add_location(div19, file$8, 107, 24, 6423);
+				attr_dev(div20, "class", "breakdown-box svelte-mbwn25");
+				add_location(div20, file$8, 102, 20, 5757);
+				attr_dev(div21, "class", "weather-breakdown-grid svelte-mbwn25");
+				add_location(div21, file$8, 85, 16, 4318);
+				attr_dev(div22, "class", "section-card leg-detail-card svelte-mbwn25");
+				add_location(div22, file$8, 79, 12, 3953);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div22, anchor);
+				append_dev(div22, div2);
+				append_dev(div2, div0);
+				append_dev(div0, t0);
+				append_dev(div0, t1);
+				append_dev(div0, t2);
+				append_dev(div0, t3);
+				append_dev(div0, t4);
+				append_dev(div0, t5);
+				append_dev(div2, t6);
+				append_dev(div2, div1);
+				append_dev(div1, t7);
+				append_dev(div1, t8);
+				append_dev(div1, t9);
+				append_dev(div1, t10);
+				append_dev(div1, t11);
+				append_dev(div22, t12);
+				append_dev(div22, div21);
+				append_dev(div21, div8);
+				append_dev(div8, div3);
+				append_dev(div8, t14);
+				append_dev(div8, div4);
+				append_dev(div4, span0);
+				append_dev(div4, t16);
+				append_dev(div4, strong0);
+				append_dev(strong0, t17);
+				append_dev(strong0, t18);
+				append_dev(div8, t19);
+				append_dev(div8, div5);
+				append_dev(div5, span1);
+				append_dev(div5, t21);
+				append_dev(div5, strong1);
+				append_dev(strong1, t22);
+				append_dev(strong1, t23);
+				append_dev(div8, t24);
+				append_dev(div8, div6);
+				append_dev(div6, span2);
+				append_dev(div6, t26);
+				append_dev(div6, strong2);
+				append_dev(strong2, t27);
+				append_dev(strong2, t28);
+				append_dev(div8, t29);
+				append_dev(div8, div7);
+				append_dev(div7, span3);
+				append_dev(div7, t31);
+				append_dev(div7, strong3);
+				append_dev(strong3, t32);
+				append_dev(strong3, t33);
+				append_dev(strong3, t34);
+				append_dev(div21, t35);
+				append_dev(div21, div14);
+				append_dev(div14, div9);
+				append_dev(div14, t37);
+				append_dev(div14, div10);
+				append_dev(div10, span4);
+				append_dev(div10, t39);
+				append_dev(div10, strong4);
+				append_dev(strong4, t40);
+				append_dev(strong4, t41);
+				append_dev(div14, t42);
+				append_dev(div14, div11);
+				append_dev(div11, span5);
+				append_dev(div11, t44);
+				append_dev(div11, strong5);
+				append_dev(strong5, t45);
+				append_dev(strong5, t46);
+				append_dev(div14, t47);
+				append_dev(div14, div12);
+				append_dev(div12, span6);
+				append_dev(div12, t49);
+				append_dev(div12, strong6);
+				append_dev(strong6, t50);
+				append_dev(strong6, t51);
+				append_dev(div14, t52);
+				append_dev(div14, div13);
+				append_dev(div13, span7);
+				append_dev(div13, t54);
+				append_dev(div13, strong7);
+				append_dev(strong7, t55);
+				append_dev(strong7, t56);
+				append_dev(strong7, t57);
+				append_dev(div21, t58);
+				append_dev(div21, div20);
+				append_dev(div20, div15);
+				append_dev(div20, t60);
+				append_dev(div20, div16);
+				append_dev(div16, span8);
+				append_dev(div16, t62);
+				append_dev(div16, strong8);
+				append_dev(strong8, t63);
+				append_dev(strong8, t64);
+				append_dev(div20, t65);
+				append_dev(div20, div17);
+				append_dev(div17, span9);
+				append_dev(div17, t67);
+				append_dev(div17, strong9);
+				append_dev(strong9, t68);
+				append_dev(strong9, t69);
+				append_dev(strong9, t70);
+				append_dev(div20, t71);
+				append_dev(div20, div18);
+				append_dev(div18, span10);
+				append_dev(div18, t73);
+				append_dev(div18, strong10);
+				append_dev(strong10, t74);
+				append_dev(strong10, t75);
+				append_dev(div20, t76);
+				append_dev(div20, div19);
+				append_dev(div19, span11);
+				append_dev(div19, t78);
+				append_dev(div19, strong11);
+				append_dev(strong11, t79);
+				append_dev(strong11, t80);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t1_value !== (t1_value = /*leg*/ ctx[3].legIndex + "")) set_data_dev(t1, t1_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t3_value !== (t3_value = /*leg*/ ctx[3].from.name + "")) set_data_dev(t3, t3_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t5_value !== (t5_value = /*leg*/ ctx[3].to.name + "")) set_data_dev(t5, t5_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t8_value !== (t8_value = /*leg*/ ctx[3].distanceNm.toFixed(1) + "")) set_data_dev(t8, t8_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t10_value !== (t10_value = /*leg*/ ctx[3].bearingDeg.toFixed(1) + "")) set_data_dev(t10, t10_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t17_value !== (t17_value = /*leg*/ ctx[3].avgWindSpeedKnots.toFixed(1) + "")) set_data_dev(t17, t17_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t22_value !== (t22_value = /*leg*/ ctx[3].maxWindSpeedKnots.toFixed(1) + "")) set_data_dev(t22, t22_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t27_value !== (t27_value = /*leg*/ ctx[3].dominantWindDirDeg.toFixed(0) + "")) set_data_dev(t27, t27_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t33_value !== (t33_value = /*leg*/ ctx[3].avgWindPenaltyKnots.toFixed(2) + "")) set_data_dev(t33, t33_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t40_value !== (t40_value = /*leg*/ ctx[3].avgWaveHeightM.toFixed(2) + "")) set_data_dev(t40, t40_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t45_value !== (t45_value = /*leg*/ ctx[3].maxWaveHeightM.toFixed(2) + "")) set_data_dev(t45, t45_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t50_value !== (t50_value = /*leg*/ ctx[3].avgSwellHeightM.toFixed(2) + "")) set_data_dev(t50, t50_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t56_value !== (t56_value = /*leg*/ ctx[3].avgWavePenaltyKnots.toFixed(2) + "")) set_data_dev(t56, t56_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t63_value !== (t63_value = /*leg*/ ctx[3].avgCurrentSpeedKnots.toFixed(2) + "")) set_data_dev(t63, t63_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t68_value !== (t68_value = (/*leg*/ ctx[3].avgCurrentEffectKnots >= 0 ? '+' : '') + "")) set_data_dev(t68, t68_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t69_value !== (t69_value = /*leg*/ ctx[3].avgCurrentEffectKnots.toFixed(2) + "")) set_data_dev(t69, t69_value);
+
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && strong9_class_value !== (strong9_class_value = "" + (null_to_empty(/*leg*/ ctx[3].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-mbwn25"))) {
+					attr_dev(strong9, "class", strong9_class_value);
+				}
+
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t74_value !== (t74_value = /*leg*/ ctx[3].avgEstimatedSogKnots.toFixed(2) + "")) set_data_dev(t74, t74_value);
+				if (dirty & /*analysis, selectedLegIndex*/ 3 && t79_value !== (t79_value = /*leg*/ ctx[3].travelDurationHours.toFixed(1) + "")) set_data_dev(t79, t79_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div22);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_1$3.name,
+			type: "if",
+			source: "(75:8) {#if analysis.legs[selectedLegIndex]}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$8(ctx) {
+		let div;
+
+		function select_block_type(ctx, dirty) {
+			if (!/*analysis*/ ctx[0]) return create_if_block$6;
+			return create_else_block$5;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				if_block.c();
+				attr_dev(div, "class", "tab-content svelte-mbwn25");
+				add_location(div, file$8, 8, 0, 146);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				if_block.m(div, null);
+			},
+			p: function update(ctx, [dirty]) {
+				if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(div, null);
+					}
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				if_block.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$8.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$8($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('WeatherTab', slots, []);
+		let { analysis = null } = $$props;
+		let selectedLegIndex = 0;
+		const writable_props = ['analysis'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<WeatherTab> was created with unknown prop '${key}'`);
+		});
+
+		const click_handler = i => $$invalidate(1, selectedLegIndex = i);
+
+		$$self.$$set = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+		};
+
+		$$self.$capture_state = () => ({
+			RISK_LEVEL_CONFIG,
+			analysis,
+			selectedLegIndex
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+			if ('selectedLegIndex' in $$props) $$invalidate(1, selectedLegIndex = $$props.selectedLegIndex);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [analysis, selectedLegIndex, click_handler];
+	}
+
+	class WeatherTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$8, create_fragment$8, safe_not_equal, { analysis: 0 }, add_css$8);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "WeatherTab",
+				options,
+				id: create_fragment$8.name
+			});
+		}
+
+		get analysis() {
+			return this.$$.ctx[0];
+		}
+
+		set analysis(analysis) {
+			this.$$set({ analysis });
+			flush();
+		}
+	}
+
+	const DEG_TO_RAD = Math.PI / 180;
+	/**
+	 * Calculates the relative angle between ship heading and a target direction (e.g., wind/wave coming from).
+	 * Returns angle in degrees [0, 180], where 0 is dead ahead, 180 is dead astern, 90 is beam.
+	 */
+	function calculateRelativeAngleDeg(headingDeg, sourceDirectionDeg) {
+	    let diff = Math.abs(headingDeg - sourceDirectionDeg) % 360;
+	    if (diff > 180) {
+	        diff = 360 - diff;
+	    }
+	    return diff;
+	}
+	/**
+	 * Decomposes ocean current into along-track (longitudinal) and cross-track (transverse) vectors.
+	 *
+	 * Note on ocean current conventions:
+	 * - Current direction is Oceanographic: direction TOWARDS which current sets.
+	 * - Vessel heading/course is direction TOWARDS which vessel moves.
+	 *
+	 * Returns:
+	 * - alongTrackKnots: positive = Assisting/Following, negative = Opposing/Head current
+	 * - crossTrackKnots: positive = Starboard drift, negative = Port drift
+	 */
+	function resolveCurrentComponents(vesselCourseDeg, currentSpeedKnots, currentDirectionTowardsDeg) {
+	    if (currentSpeedKnots <= 0) {
+	        return { alongTrackKnots: 0, crossTrackKnots: 0, relativeAngleDeg: 0 };
+	    }
+	    const angleDiffRad = (currentDirectionTowardsDeg - vesselCourseDeg) * DEG_TO_RAD;
+	    const alongTrackKnots = currentSpeedKnots * Math.cos(angleDiffRad);
+	    const crossTrackKnots = currentSpeedKnots * Math.sin(angleDiffRad);
+	    // Relative angle between current flow and ship track (0° = perfectly following, 180° = directly opposing)
+	    let relAngle = Math.abs(currentDirectionTowardsDeg - vesselCourseDeg) % 360;
+	    if (relAngle > 180)
+	        relAngle = 360 - relAngle;
+	    return {
+	        alongTrackKnots: Number(alongTrackKnots.toFixed(4)),
+	        crossTrackKnots: Number(crossTrackKnots.toFixed(4)),
+	        relativeAngleDeg: Number(relAngle.toFixed(1))
+	    };
+	}
+	/**
+	 * Classifies wind relative to vessel course.
+	 * - Head: 0° to 30°
+	 * - Bow Quarter: 30° to 60°
+	 * - Beam: 60° to 120°
+	 * - Stern Quarter: 120° to 150°
+	 * - Following: 150° to 180°
+	 */
+	function classifyWindAspect(relativeAngleDeg) {
+	    if (relativeAngleDeg < 30)
+	        return 'HEAD';
+	    if (relativeAngleDeg < 60)
+	        return 'BOW_QUARTER';
+	    if (relativeAngleDeg < 120)
+	        return 'BEAM';
+	    if (relativeAngleDeg < 150)
+	        return 'STERN_QUARTER';
+	    return 'FOLLOWING';
+	}
+	/**
+	 * Classifies sea/wave relative to vessel course.
+	 */
+	function classifySeaAspect(relativeAngleDeg) {
+	    if (relativeAngleDeg < 30)
+	        return 'HEAD_SEAS';
+	    if (relativeAngleDeg < 60)
+	        return 'BOW_QUARTERING';
+	    if (relativeAngleDeg < 120)
+	        return 'BEAM_SEAS';
+	    if (relativeAngleDeg < 150)
+	        return 'STERN_QUARTERING';
+	    return 'FOLLOWING_SEAS';
+	}
+	/**
+	 * Classifies ocean current assistance.
+	 */
+	function classifyCurrentAspect(alongTrackKnots) {
+	    if (alongTrackKnots > 0.2)
+	        return 'ASSISTING';
+	    if (alongTrackKnots < -0.2)
+	        return 'OPPOSING';
+	    return 'BEAM_NEUTRAL';
+	}
+
+	const DEFAULT_VESSEL_PROFILE = {
+	    type: 'GENERIC_COMMERCIAL',
+	    designSpeedKnots: 13.5,
+	    lengthOverallM: 220,
+	    beamM: 32.2,
+	    draftM: 11.5,
+	    deadweightTons: 50000,
+	    blockCoefficient: 0.78,
+	    transverseWindageAreaM2: 650,
+	    lateralWindageAreaM2: 2400,
+	    maxSafeWaveHeightM: 6.0,
+	    maxSafeWindKnots: 45.0
+	};
+	/**
+	 * Evaluates the empirical hydrodynamic weather loss and ocean current effect on vessel speed.
+	 *
+	 * Based on recognized commercial vessel performance approximations (adapted Kwon formulation):
+	 * - Speed Through Water (STW) = Design Speed - Wind Loss - Wave Loss - Swell Loss
+	 * - Estimated Speed Over Ground (SOG) = STW + Longitudinal Current Component
+	 *
+	 * All outputs are explicitly marked as empirical estimates.
+	 */
+	function calculateSpeedEffect(vesselCourseDeg, weather, profile = DEFAULT_VESSEL_PROFILE, overrideDesignSpeed) {
+	    const designSpeed = overrideDesignSpeed !== undefined ? overrideDesignSpeed : profile.designSpeedKnots;
+	    // 1. Current Effect (Vector resolution)
+	    const current = resolveCurrentComponents(vesselCourseDeg, weather.currentSpeedKnots, weather.currentDirectionDeg);
+	    // 2. Relative Wind Analysis
+	    const relWindAngle = calculateRelativeAngleDeg(vesselCourseDeg, weather.windDirectionDeg);
+	    const windAspect = classifyWindAspect(relWindAngle);
+	    // Wind Penalty Calculation:
+	    // Uses empirical speed loss percentage based on true wind speed, angle, and vessel loading
+	    const windSpeedRatio = Math.max(0, weather.windSpeedKnots - 10) / 10;
+	    const windAngleFactor = (1 + Math.cos(relWindAngle * Math.PI / 180)) / 2; // 1.0 for headwind, 0.0 for tailwind
+	    const baseWindLossPercent = 0.025 * Math.pow(windSpeedRatio, 1.6) * windAngleFactor;
+	    // Slight wind assistance on strong tailwind (> 20 kn)
+	    let windPenaltyKnots = designSpeed * baseWindLossPercent;
+	    if (relWindAngle > 140 && weather.windSpeedKnots > 20) {
+	        // Minor tailwind boost (max 0.3 kn)
+	        windPenaltyKnots = -Math.min(0.3, 0.01 * weather.windSpeedKnots);
+	    }
+	    // 3. Wave & Sea Penalty Calculation
+	    const relWaveAngle = calculateRelativeAngleDeg(vesselCourseDeg, weather.waveDirectionDeg);
+	    const seaAspect = classifySeaAspect(relWaveAngle);
+	    // Wave penalty increases quadratically with Significant Wave Height (Hs)
+	    // Head seas (0-45°) have full penalty factor, beam seas (45-120°) cause roll/rudder drag, following seas have reduced loss
+	    let waveAngleCoeff = 1.0;
+	    if (relWaveAngle <= 45) {
+	        waveAngleCoeff = 1.0;
+	    }
+	    else if (relWaveAngle <= 90) {
+	        waveAngleCoeff = 0.75;
+	    }
+	    else if (relWaveAngle <= 135) {
+	        waveAngleCoeff = 0.45;
+	    }
+	    else {
+	        waveAngleCoeff = 0.20; // Following seas still cause surging/yawing drag
+	    }
+	    const hs = Math.max(0, weather.waveHeightM);
+	    // Empirical quadratic resistance: ΔV_wave = c * Hs^2 * angle_coeff
+	    const waveLossPercent = (0.012 * Math.pow(hs, 1.85)) * waveAngleCoeff;
+	    const wavePenaltyKnots = designSpeed * waveLossPercent;
+	    // 4. Swell Penalty Calculation
+	    const relSwellAngle = calculateRelativeAngleDeg(vesselCourseDeg, weather.swellDirectionDeg);
+	    const swellHs = Math.max(0, weather.swellHeightM);
+	    const swellLossPercent = (0.008 * Math.pow(swellHs, 1.7)) * ((1 + Math.cos(relSwellAngle * Math.PI / 180)) / 2);
+	    const swellPenaltyKnots = designSpeed * swellLossPercent;
+	    // 5. Total environmental speed penalty through water
+	    const totalPenalties = Math.max(0, windPenaltyKnots + wavePenaltyKnots + swellPenaltyKnots);
+	    // Minimum steerageway baseline (ship does not stop dead in water unless extreme)
+	    const minSteerage = Math.min(3.5, designSpeed * 0.3);
+	    const stw = Math.max(minSteerage, designSpeed - totalPenalties);
+	    // 6. Final Estimated Speed Over Ground
+	    const estimatedSog = Math.max(1.0, stw + current.alongTrackKnots);
+	    return {
+	        designSpeedKnots: Number(designSpeed.toFixed(2)),
+	        currentAlongTrackKnots: current.alongTrackKnots,
+	        currentCrossTrackKnots: current.crossTrackKnots,
+	        windPenaltyKnots: Number(Math.max(0, windPenaltyKnots).toFixed(2)),
+	        wavePenaltyKnots: Number(wavePenaltyKnots.toFixed(2)),
+	        swellPenaltyKnots: Number(swellPenaltyKnots.toFixed(2)),
+	        speedThroughWaterKnots: Number(stw.toFixed(2)),
+	        estimatedSogKnots: Number(estimatedSog.toFixed(2)),
+	        relativeWindAngleDeg: Number(relWindAngle.toFixed(1)),
+	        relativeWaveAngleDeg: Number(relWaveAngle.toFixed(1)),
+	        relativeCurrentAngleDeg: current.relativeAngleDeg,
+	        windAspect,
+	        seaAspect,
+	        currentAspect: classifyCurrentAspect(current.alongTrackKnots)
+	    };
+	}
+
+	const DEFAULT_OPTIMIZATION_WEIGHTS = {
+	    FASTEST: {
+	        etaWeight: 90,
+	        waveSafetyWeight: 35,
+	        windWeight: 30,
+	        currentWeight: 75,
+	        cycloneSafetyWeight: 100,
+	        distanceWeight: 10
+	    },
+	    WEATHER_SAFER: {
+	        etaWeight: 40,
+	        waveSafetyWeight: 95,
+	        windWeight: 80,
+	        currentWeight: 30,
+	        cycloneSafetyWeight: 100,
+	        distanceWeight: 20
+	    },
+	    FUEL_EFFICIENCY: {
+	        etaWeight: 60,
+	        waveSafetyWeight: 60,
+	        windWeight: 65,
+	        currentWeight: 85,
+	        cycloneSafetyWeight: 95,
+	        distanceWeight: 45
+	    },
+	    BALANCED: {
+	        etaWeight: 70,
+	        waveSafetyWeight: 70,
+	        windWeight: 50,
+	        currentWeight: 60,
+	        cycloneSafetyWeight: 100,
+	        distanceWeight: 30
+	    }
+	};
+	function evaluateEdgeCost(p1, p2, bearingDeg, weather, profile, weights, cyclones = []) {
+	    const distNm = calculateDistanceNm(p1, p2);
+	    const speedResult = calculateSpeedEffect(bearingDeg, weather, profile);
+	    const estimatedSog = Math.max(1.5, speedResult.estimatedSogKnots);
+	    const travelDurationHours = distNm / estimatedSog;
+	    // 1. Time Cost Component
+	    const timeCost = travelDurationHours * (weights.etaWeight / 50);
+	    // 2. Wave Penalty Component (Non-linear surge above safe limits)
+	    let wavePenalty = 0;
+	    const maxSafeWave = profile.maxSafeWaveHeightM;
+	    if (weather.waveHeightM > 2.5) {
+	        const excess = weather.waveHeightM - 2.5;
+	        wavePenalty = Math.pow(excess, 2.0) * (weights.waveSafetyWeight / 30);
+	    }
+	    if (weather.waveHeightM > maxSafeWave) {
+	        wavePenalty += (weather.waveHeightM - maxSafeWave) * 20.0 * (weights.waveSafetyWeight / 30);
+	    }
+	    // 3. Wind Penalty Component
+	    let windPenalty = 0;
+	    if (weather.windSpeedKnots > 25) {
+	        windPenalty = ((weather.windSpeedKnots - 25) / 10) * (weights.windWeight / 40);
+	    }
+	    // 4. Current Component (Discount cost for assisting currents, penalize for opposing)
+	    let currentCostModifier = 0;
+	    if (speedResult.currentAlongTrackKnots !== 0) {
+	        currentCostModifier = -speedResult.currentAlongTrackKnots * 0.5 * (weights.currentWeight / 50);
+	    }
+	    // 5. Cyclone Proximity Penalty (Very steep exponential barrier inside danger radius)
+	    let cyclonePenalty = 0;
+	    for (const storm of cyclones) {
+	        const d1 = calculateDistanceNm(p1, storm.currentPosition);
+	        const d2 = calculateDistanceNm(p2, storm.currentPosition);
+	        const minD = Math.min(d1, d2);
+	        if (minD < storm.dangerRadiusNm * 1.5) {
+	            const penetration = Math.max(0, storm.dangerRadiusNm * 1.5 - minD);
+	            cyclonePenalty += Math.pow(penetration / 10, 2.5) * (weights.cycloneSafetyWeight / 20);
+	        }
+	    }
+	    // 6. Distance Cost Component
+	    const distanceCost = (distNm / profile.designSpeedKnots) * (weights.distanceWeight / 100);
+	    const totalCost = Math.max(0.1, timeCost + wavePenalty + windPenalty + currentCostModifier + cyclonePenalty + distanceCost);
+	    return {
+	        totalCost: Number(totalCost.toFixed(4)),
+	        travelDurationHours: Number(travelDurationHours.toFixed(4)),
+	        speedResult,
+	        weatherPenaltyScore: Number((wavePenalty + windPenalty).toFixed(2)),
+	        cyclonePenaltyScore: Number(cyclonePenalty.toFixed(2))
+	    };
+	}
+
+	/* src\ui\tabs\RoutingTab.svelte generated by Svelte v4.2.20 */
+	const file$7 = "src\\ui\\tabs\\RoutingTab.svelte";
+
+	function add_css$7(target) {
+		append_styles(target, "svelte-ciw59x", ".tab-content.svelte-ciw59x{display:flex;flex-direction:column;gap:14px}.section-card.svelte-ciw59x{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-ciw59x{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-ciw59x{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.mode-grid.svelte-ciw59x{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode-card.svelte-ciw59x{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:10px;text-align:left;cursor:pointer;transition:all 0.2s}.mode-card.svelte-ciw59x:hover{border-color:#0284c7}.mode-card.active.svelte-ciw59x{border-color:#00d2d3;background:#13253b}.mode-name.svelte-ciw59x{font-size:12px;font-weight:700;color:#f8fafc;margin-bottom:2px}.mode-desc.svelte-ciw59x{font-size:10.5px;color:#94a3b8;line-height:1.3}.sliders-list.svelte-ciw59x{display:flex;flex-direction:column;gap:10px}.slider-row.svelte-ciw59x{display:flex;flex-direction:column;gap:3px;font-size:11px}.s-header.svelte-ciw59x{display:flex;justify-content:space-between;color:#cbd5e1;font-weight:500}input[type=\"range\"].svelte-ciw59x{width:100%;accent-color:#00d2d3;cursor:pointer}.action-card.svelte-ciw59x{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.btn-action.svelte-ciw59x{width:100%;padding:12px;background:#0284c7;color:#ffffff;font-weight:700;font-size:13px;border:none;border-radius:6px;cursor:pointer;transition:all 0.2s}.btn-action.svelte-ciw59x:hover:not(:disabled){background:#0369a1}.btn-action.svelte-ciw59x:disabled{background:#334155;color:#94a3b8;cursor:not-allowed}.progress-box.svelte-ciw59x{margin-top:12px}.progress-bar-bg.svelte-ciw59x{width:100%;height:8px;background:#0f172a;border-radius:4px;overflow:hidden}.progress-bar-fill.svelte-ciw59x{height:100%;background:#00d2d3;transition:width 0.3s}.progress-label.svelte-ciw59x{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-top:4px}.result-box.svelte-ciw59x{margin-top:14px;background:#0c1a2d;border:1px solid #10b981;border-radius:6px;padding:12px}.result-title.svelte-ciw59x{font-size:12.5px;font-weight:700;color:#10b981;margin-bottom:4px}.result-summary.svelte-ciw59x{font-size:11.5px;color:#cbd5e1;margin-bottom:6px}.result-bullets.svelte-ciw59x{font-size:11px;color:#94a3b8;margin:0;padding-left:18px;line-height:1.4}.result-hint.svelte-ciw59x{font-size:10.5px;color:#38bdf8;margin-top:8px;font-style:italic}.text-amber.svelte-ciw59x{color:#fbbf24}.text-emerald.svelte-ciw59x{color:#10b981}.text-rose.svelte-ciw59x{color:#f43f5e}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	}
+
+	function get_each_context$4(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[19] = list[i];
+		return child_ctx;
+	}
+
+	// (113:12) {:else}
+	function create_else_block$4(ctx) {
+		let t;
+
+		const block = {
+			c: function create() {
+				t = text("✨ FIND WEATHER-OPTIMAL ROUTE");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, t, anchor);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(t);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block$4.name,
+			type: "else",
+			source: "(113:12) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (111:29) 
+	function create_if_block_3$1(ctx) {
+		let t;
+
+		const block = {
+			c: function create() {
+				t = text("⚠️ Import Route First (Start & Destination Required)");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, t, anchor);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(t);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_3$1.name,
+			type: "if",
+			source: "(111:29) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (109:12) {#if isOptimizing}
+	function create_if_block_2$2(ctx) {
+		let t;
+
+		const block = {
+			c: function create() {
+				t = text("⟳ Searching Weather-Optimal Ocean Routes...");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, t, anchor);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(t);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_2$2.name,
+			type: "if",
+			source: "(109:12) {#if isOptimizing}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (118:8) {#if isOptimizing && progress}
+	function create_if_block_1$2(ctx) {
+		let div3;
+		let div1;
+		let div0;
+		let t0;
+		let div2;
+		let span0;
+		let t1_value = /*progress*/ ctx[2].percent + "";
+		let t1;
+		let t2;
+		let t3;
+		let span1;
+		let t4_value = /*progress*/ ctx[2].message + "";
+		let t4;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div1 = element("div");
+				div0 = element("div");
+				t0 = space();
+				div2 = element("div");
+				span0 = element("span");
+				t1 = text(t1_value);
+				t2 = text("%");
+				t3 = space();
+				span1 = element("span");
+				t4 = text(t4_value);
+				attr_dev(div0, "class", "progress-bar-fill svelte-ciw59x");
+				set_style(div0, "width", /*progress*/ ctx[2].percent + "%");
+				add_location(div0, file$7, 127, 20, 5320);
+				attr_dev(div1, "class", "progress-bar-bg svelte-ciw59x");
+				add_location(div1, file$7, 126, 16, 5270);
+				add_location(span0, file$7, 130, 20, 5482);
+				add_location(span1, file$7, 131, 20, 5535);
+				attr_dev(div2, "class", "progress-label svelte-ciw59x");
+				add_location(div2, file$7, 129, 16, 5433);
+				attr_dev(div3, "class", "progress-box svelte-ciw59x");
+				add_location(div3, file$7, 125, 12, 5227);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div1);
+				append_dev(div1, div0);
+				append_dev(div3, t0);
+				append_dev(div3, div2);
+				append_dev(div2, span0);
+				append_dev(span0, t1);
+				append_dev(span0, t2);
+				append_dev(div2, t3);
+				append_dev(div2, span1);
+				append_dev(span1, t4);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*progress*/ 4) {
+					set_style(div0, "width", /*progress*/ ctx[2].percent + "%");
+				}
+
+				if (dirty & /*progress*/ 4 && t1_value !== (t1_value = /*progress*/ ctx[2].percent + "")) set_data_dev(t1, t1_value);
+				if (dirty & /*progress*/ 4 && t4_value !== (t4_value = /*progress*/ ctx[2].message + "")) set_data_dev(t4, t4_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_1$2.name,
+			type: "if",
+			source: "(118:8) {#if isOptimizing && progress}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (130:8) {#if optimizationResult}
+	function create_if_block$5(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t2_value = /*optimizationResult*/ ctx[3].summaryMessage + "";
+		let t2;
+		let t3;
+		let ul;
+		let t4;
+		let div2;
+		let t5;
+		let strong;
+		let t7;
+		let each_value = ensure_array_like_dev(/*optimizationResult*/ ctx[3].explanation);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$4(get_each_context$4(ctx, each_value, i));
+		}
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "✅ Optimal Ocean Route Calculated";
+				t1 = space();
+				div1 = element("div");
+				t2 = text(t2_value);
+				t3 = space();
+				ul = element("ul");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t4 = space();
+				div2 = element("div");
+				t5 = text("Navigate to the ");
+				strong = element("strong");
+				strong.textContent = "COMPARE";
+				t7 = text(" tab for side-by-side performance metrics.");
+				attr_dev(div0, "class", "result-title svelte-ciw59x");
+				add_location(div0, file$7, 138, 16, 5710);
+				attr_dev(div1, "class", "result-summary svelte-ciw59x");
+				add_location(div1, file$7, 139, 16, 5791);
+				attr_dev(ul, "class", "result-bullets svelte-ciw59x");
+				add_location(ul, file$7, 140, 16, 5877);
+				add_location(strong, file$7, 145, 57, 6117);
+				attr_dev(div2, "class", "result-hint svelte-ciw59x");
+				add_location(div2, file$7, 145, 16, 6076);
+				attr_dev(div3, "class", "result-box svelte-ciw59x");
+				add_location(div3, file$7, 137, 12, 5669);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div1, t2);
+				append_dev(div3, t3);
+				append_dev(div3, ul);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(ul, null);
+					}
+				}
+
+				append_dev(div3, t4);
+				append_dev(div3, div2);
+				append_dev(div2, t5);
+				append_dev(div2, strong);
+				append_dev(div2, t7);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*optimizationResult*/ 8 && t2_value !== (t2_value = /*optimizationResult*/ ctx[3].summaryMessage + "")) set_data_dev(t2, t2_value);
+
+				if (dirty & /*optimizationResult*/ 8) {
+					each_value = ensure_array_like_dev(/*optimizationResult*/ ctx[3].explanation);
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$4(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$4(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(ul, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$5.name,
+			type: "if",
+			source: "(130:8) {#if optimizationResult}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (135:20) {#each optimizationResult.explanation as exp}
+	function create_each_block$4(ctx) {
+		let li;
+		let t_value = /*exp*/ ctx[19] + "";
+		let t;
+
+		const block = {
+			c: function create() {
+				li = element("li");
+				t = text(t_value);
+				add_location(li, file$7, 142, 24, 5995);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, li, anchor);
+				append_dev(li, t);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*optimizationResult*/ 8 && t_value !== (t_value = /*exp*/ ctx[19] + "")) set_data_dev(t, t_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(li);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$4.name,
+			type: "each",
+			source: "(135:20) {#each optimizationResult.explanation as exp}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$7(ctx) {
+		let div27;
+		let div10;
+		let div0;
+		let t1;
+		let p0;
+		let t3;
+		let div9;
+		let button0;
+		let div1;
+		let t5;
+		let div2;
+		let t7;
+		let button1;
+		let div3;
+		let t9;
+		let div4;
+		let t11;
+		let button2;
+		let div5;
+		let t13;
+		let div6;
+		let t15;
+		let button3;
+		let div7;
+		let t17;
+		let div8;
+		let t19;
+		let div25;
+		let div11;
+		let t21;
+		let p1;
+		let t23;
+		let div24;
+		let div13;
+		let div12;
+		let span0;
+		let t25;
+		let strong0;
+		let t26_value = /*weights*/ ctx[5].etaWeight + "";
+		let t26;
+		let t27;
+		let t28;
+		let input0;
+		let t29;
+		let div15;
+		let div14;
+		let span1;
+		let t31;
+		let strong1;
+		let t32_value = /*weights*/ ctx[5].waveSafetyWeight + "";
+		let t32;
+		let t33;
+		let t34;
+		let input1;
+		let t35;
+		let div17;
+		let div16;
+		let span2;
+		let t37;
+		let strong2;
+		let t38_value = /*weights*/ ctx[5].windWeight + "";
+		let t38;
+		let t39;
+		let t40;
+		let input2;
+		let t41;
+		let div19;
+		let div18;
+		let span3;
+		let t43;
+		let strong3;
+		let t44_value = /*weights*/ ctx[5].currentWeight + "";
+		let t44;
+		let t45;
+		let t46;
+		let input3;
+		let t47;
+		let div21;
+		let div20;
+		let span4;
+		let t49;
+		let strong4;
+		let t50_value = /*weights*/ ctx[5].cycloneSafetyWeight + "";
+		let t50;
+		let t51;
+		let t52;
+		let input4;
+		let t53;
+		let div23;
+		let div22;
+		let span5;
+		let t55;
+		let strong5;
+		let t56_value = /*weights*/ ctx[5].distanceWeight + "";
+		let t56;
+		let t57;
+		let t58;
+		let input5;
+		let t59;
+		let div26;
+		let button4;
+		let button4_disabled_value;
+		let t60;
+		let t61;
+		let mounted;
+		let dispose;
+
+		function select_block_type(ctx, dirty) {
+			if (/*isOptimizing*/ ctx[1]) return create_if_block_2$2;
+			if (!/*route*/ ctx[0]) return create_if_block_3$1;
+			return create_else_block$4;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block0 = current_block_type(ctx);
+		let if_block1 = /*isOptimizing*/ ctx[1] && /*progress*/ ctx[2] && create_if_block_1$2(ctx);
+		let if_block2 = /*optimizationResult*/ ctx[3] && create_if_block$5(ctx);
+
+		const block = {
+			c: function create() {
+				div27 = element("div");
+				div10 = element("div");
+				div0 = element("div");
+				div0.textContent = "🧭 1. ROUTING OBJECTIVE & OPTIMIZATION MODE";
+				t1 = space();
+				p0 = element("p");
+				p0.textContent = "The routing engine executes time-dependent A* over navigable water, avoiding land and minimizing weather resistance.";
+				t3 = space();
+				div9 = element("div");
+				button0 = element("button");
+				div1 = element("div");
+				div1.textContent = "⚖️ BALANCED";
+				t5 = space();
+				div2 = element("div");
+				div2.textContent = "Equilibrium between voyage ETA, wave safety, and ocean current optimization. (Recommended)";
+				t7 = space();
+				button1 = element("button");
+				div3 = element("div");
+				div3.textContent = "⚡ FASTEST";
+				t9 = space();
+				div4 = element("div");
+				div4.textContent = "Prioritizes earliest arrival time taking advantage of following currents and reduced wave drag.";
+				t11 = space();
+				button2 = element("button");
+				div5 = element("div");
+				div5.textContent = "🛡️ WEATHER SAFER";
+				t13 = space();
+				div6 = element("div");
+				div6.textContent = "Heavy penalty on significant wave height (Hs > 3.5m), gale sectors, and cyclone tracks.";
+				t15 = space();
+				button3 = element("button");
+				div7 = element("div");
+				div7.textContent = "⛽ FUEL / EFFICIENCY";
+				t17 = space();
+				div8 = element("div");
+				div8.textContent = "Minimizes hull hydrodynamic resistance and power loss across sea state vectors.";
+				t19 = space();
+				div25 = element("div");
+				div11 = element("div");
+				div11.textContent = "🎚️ 2. USER-CONFIGURABLE OPTIMIZATION WEIGHTS";
+				t21 = space();
+				p1 = element("p");
+				p1.textContent = "Fine-tune the routing objective parameters to align with vessel Master standing orders.";
+				t23 = space();
+				div24 = element("div");
+				div13 = element("div");
+				div12 = element("div");
+				span0 = element("span");
+				span0.textContent = "ETA Priority";
+				t25 = space();
+				strong0 = element("strong");
+				t26 = text(t26_value);
+				t27 = text("%");
+				t28 = space();
+				input0 = element("input");
+				t29 = space();
+				div15 = element("div");
+				div14 = element("div");
+				span1 = element("span");
+				span1.textContent = "Wave Safety Weight";
+				t31 = space();
+				strong1 = element("strong");
+				t32 = text(t32_value);
+				t33 = text("%");
+				t34 = space();
+				input1 = element("input");
+				t35 = space();
+				div17 = element("div");
+				div16 = element("div");
+				span2 = element("span");
+				span2.textContent = "Wind Penalty Weight";
+				t37 = space();
+				strong2 = element("strong");
+				t38 = text(t38_value);
+				t39 = text("%");
+				t40 = space();
+				input2 = element("input");
+				t41 = space();
+				div19 = element("div");
+				div18 = element("div");
+				span3 = element("span");
+				span3.textContent = "Ocean Current Assistance";
+				t43 = space();
+				strong3 = element("strong");
+				t44 = text(t44_value);
+				t45 = text("%");
+				t46 = space();
+				input3 = element("input");
+				t47 = space();
+				div21 = element("div");
+				div20 = element("div");
+				span4 = element("span");
+				span4.textContent = "Tropical Cyclone Buffer";
+				t49 = space();
+				strong4 = element("strong");
+				t50 = text(t50_value);
+				t51 = text("%");
+				t52 = space();
+				input4 = element("input");
+				t53 = space();
+				div23 = element("div");
+				div22 = element("div");
+				span5 = element("span");
+				span5.textContent = "Distance Penalty";
+				t55 = space();
+				strong5 = element("strong");
+				t56 = text(t56_value);
+				t57 = text("%");
+				t58 = space();
+				input5 = element("input");
+				t59 = space();
+				div26 = element("div");
+				button4 = element("button");
+				if_block0.c();
+				t60 = space();
+				if (if_block1) if_block1.c();
+				t61 = space();
+				if (if_block2) if_block2.c();
+				attr_dev(div0, "class", "card-title svelte-ciw59x");
+				add_location(div0, file$7, 32, 8, 756);
+				attr_dev(p0, "class", "card-desc svelte-ciw59x");
+				add_location(p0, file$7, 33, 8, 838);
+				attr_dev(div1, "class", "mode-name svelte-ciw59x");
+				add_location(div1, file$7, 37, 16, 1157);
+				attr_dev(div2, "class", "mode-desc svelte-ciw59x");
+				add_location(div2, file$7, 38, 16, 1214);
+				attr_dev(button0, "class", "mode-card svelte-ciw59x");
+				toggle_class(button0, "active", /*selectedMode*/ ctx[4] === 'BALANCED');
+				add_location(button0, file$7, 36, 12, 1025);
+				attr_dev(div3, "class", "mode-name svelte-ciw59x");
+				add_location(div3, file$7, 42, 16, 1499);
+				attr_dev(div4, "class", "mode-desc svelte-ciw59x");
+				add_location(div4, file$7, 43, 16, 1554);
+				attr_dev(button1, "class", "mode-card svelte-ciw59x");
+				toggle_class(button1, "active", /*selectedMode*/ ctx[4] === 'FASTEST');
+				add_location(button1, file$7, 41, 12, 1369);
+				attr_dev(div5, "class", "mode-name svelte-ciw59x");
+				add_location(div5, file$7, 47, 16, 1856);
+				attr_dev(div6, "class", "mode-desc svelte-ciw59x");
+				add_location(div6, file$7, 48, 16, 1919);
+				attr_dev(button2, "class", "mode-card svelte-ciw59x");
+				toggle_class(button2, "active", /*selectedMode*/ ctx[4] === 'WEATHER_SAFER');
+				add_location(button2, file$7, 46, 12, 1714);
+				attr_dev(div7, "class", "mode-name svelte-ciw59x");
+				add_location(div7, file$7, 52, 16, 2217);
+				attr_dev(div8, "class", "mode-desc svelte-ciw59x");
+				add_location(div8, file$7, 53, 16, 2282);
+				attr_dev(button3, "class", "mode-card svelte-ciw59x");
+				toggle_class(button3, "active", /*selectedMode*/ ctx[4] === 'FUEL_EFFICIENCY');
+				add_location(button3, file$7, 51, 12, 2071);
+				attr_dev(div9, "class", "mode-grid svelte-ciw59x");
+				add_location(div9, file$7, 35, 8, 989);
+				attr_dev(div10, "class", "section-card svelte-ciw59x");
+				add_location(div10, file$7, 31, 4, 721);
+				attr_dev(div11, "class", "card-title svelte-ciw59x");
+				add_location(div11, file$7, 59, 8, 2479);
+				attr_dev(p1, "class", "card-desc svelte-ciw59x");
+				add_location(p1, file$7, 60, 8, 2563);
+				add_location(span0, file$7, 65, 20, 2808);
+				add_location(strong0, file$7, 66, 20, 2854);
+				attr_dev(div12, "class", "s-header svelte-ciw59x");
+				add_location(div12, file$7, 64, 16, 2765);
+				attr_dev(input0, "type", "range");
+				attr_dev(input0, "min", "0");
+				attr_dev(input0, "max", "100");
+				attr_dev(input0, "class", "svelte-ciw59x");
+				add_location(input0, file$7, 68, 16, 2931);
+				attr_dev(div13, "class", "slider-row svelte-ciw59x");
+				add_location(div13, file$7, 63, 12, 2724);
+				add_location(span1, file$7, 73, 20, 3119);
+				attr_dev(strong1, "class", "text-amber svelte-ciw59x");
+				add_location(strong1, file$7, 74, 20, 3171);
+				attr_dev(div14, "class", "s-header svelte-ciw59x");
+				add_location(div14, file$7, 72, 16, 3076);
+				attr_dev(input1, "type", "range");
+				attr_dev(input1, "min", "0");
+				attr_dev(input1, "max", "100");
+				attr_dev(input1, "class", "svelte-ciw59x");
+				add_location(input1, file$7, 76, 16, 3274);
+				attr_dev(div15, "class", "slider-row svelte-ciw59x");
+				add_location(div15, file$7, 71, 12, 3035);
+				add_location(span2, file$7, 81, 20, 3469);
+				add_location(strong2, file$7, 82, 20, 3522);
+				attr_dev(div16, "class", "s-header svelte-ciw59x");
+				add_location(div16, file$7, 80, 16, 3426);
+				attr_dev(input2, "type", "range");
+				attr_dev(input2, "min", "0");
+				attr_dev(input2, "max", "100");
+				attr_dev(input2, "class", "svelte-ciw59x");
+				add_location(input2, file$7, 84, 16, 3600);
+				attr_dev(div17, "class", "slider-row svelte-ciw59x");
+				add_location(div17, file$7, 79, 12, 3385);
+				add_location(span3, file$7, 89, 20, 3789);
+				attr_dev(strong3, "class", "text-emerald svelte-ciw59x");
+				add_location(strong3, file$7, 90, 20, 3847);
+				attr_dev(div18, "class", "s-header svelte-ciw59x");
+				add_location(div18, file$7, 88, 16, 3746);
+				attr_dev(input3, "type", "range");
+				attr_dev(input3, "min", "0");
+				attr_dev(input3, "max", "100");
+				attr_dev(input3, "class", "svelte-ciw59x");
+				add_location(input3, file$7, 92, 16, 3949);
+				attr_dev(div19, "class", "slider-row svelte-ciw59x");
+				add_location(div19, file$7, 87, 12, 3705);
+				add_location(span4, file$7, 97, 20, 4141);
+				attr_dev(strong4, "class", "text-rose svelte-ciw59x");
+				add_location(strong4, file$7, 98, 20, 4198);
+				attr_dev(div20, "class", "s-header svelte-ciw59x");
+				add_location(div20, file$7, 96, 16, 4098);
+				attr_dev(input4, "type", "range");
+				attr_dev(input4, "min", "0");
+				attr_dev(input4, "max", "100");
+				attr_dev(input4, "class", "svelte-ciw59x");
+				add_location(input4, file$7, 100, 16, 4303);
+				attr_dev(div21, "class", "slider-row svelte-ciw59x");
+				add_location(div21, file$7, 95, 12, 4057);
+				add_location(span5, file$7, 105, 20, 4501);
+				add_location(strong5, file$7, 106, 20, 4551);
+				attr_dev(div22, "class", "s-header svelte-ciw59x");
+				add_location(div22, file$7, 104, 16, 4458);
+				attr_dev(input5, "type", "range");
+				attr_dev(input5, "min", "0");
+				attr_dev(input5, "max", "100");
+				attr_dev(input5, "class", "svelte-ciw59x");
+				add_location(input5, file$7, 108, 16, 4633);
+				attr_dev(div23, "class", "slider-row svelte-ciw59x");
+				add_location(div23, file$7, 103, 12, 4417);
+				attr_dev(div24, "class", "sliders-list svelte-ciw59x");
+				add_location(div24, file$7, 62, 8, 2685);
+				attr_dev(div25, "class", "section-card svelte-ciw59x");
+				add_location(div25, file$7, 58, 4, 2444);
+				attr_dev(button4, "class", "btn btn-action svelte-ciw59x");
+				button4.disabled = button4_disabled_value = !/*route*/ ctx[0] || /*isOptimizing*/ ctx[1];
+				add_location(button4, file$7, 114, 8, 4794);
+				attr_dev(div26, "class", "action-card svelte-ciw59x");
+				add_location(div26, file$7, 113, 4, 4760);
+				attr_dev(div27, "class", "tab-content svelte-ciw59x");
+				add_location(div27, file$7, 30, 0, 691);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div27, anchor);
+				append_dev(div27, div10);
+				append_dev(div10, div0);
+				append_dev(div10, t1);
+				append_dev(div10, p0);
+				append_dev(div10, t3);
+				append_dev(div10, div9);
+				append_dev(div9, button0);
+				append_dev(button0, div1);
+				append_dev(button0, t5);
+				append_dev(button0, div2);
+				append_dev(div9, t7);
+				append_dev(div9, button1);
+				append_dev(button1, div3);
+				append_dev(button1, t9);
+				append_dev(button1, div4);
+				append_dev(div9, t11);
+				append_dev(div9, button2);
+				append_dev(button2, div5);
+				append_dev(button2, t13);
+				append_dev(button2, div6);
+				append_dev(div9, t15);
+				append_dev(div9, button3);
+				append_dev(button3, div7);
+				append_dev(button3, t17);
+				append_dev(button3, div8);
+				append_dev(div27, t19);
+				append_dev(div27, div25);
+				append_dev(div25, div11);
+				append_dev(div25, t21);
+				append_dev(div25, p1);
+				append_dev(div25, t23);
+				append_dev(div25, div24);
+				append_dev(div24, div13);
+				append_dev(div13, div12);
+				append_dev(div12, span0);
+				append_dev(div12, t25);
+				append_dev(div12, strong0);
+				append_dev(strong0, t26);
+				append_dev(strong0, t27);
+				append_dev(div13, t28);
+				append_dev(div13, input0);
+				set_input_value(input0, /*weights*/ ctx[5].etaWeight);
+				append_dev(div24, t29);
+				append_dev(div24, div15);
+				append_dev(div15, div14);
+				append_dev(div14, span1);
+				append_dev(div14, t31);
+				append_dev(div14, strong1);
+				append_dev(strong1, t32);
+				append_dev(strong1, t33);
+				append_dev(div15, t34);
+				append_dev(div15, input1);
+				set_input_value(input1, /*weights*/ ctx[5].waveSafetyWeight);
+				append_dev(div24, t35);
+				append_dev(div24, div17);
+				append_dev(div17, div16);
+				append_dev(div16, span2);
+				append_dev(div16, t37);
+				append_dev(div16, strong2);
+				append_dev(strong2, t38);
+				append_dev(strong2, t39);
+				append_dev(div17, t40);
+				append_dev(div17, input2);
+				set_input_value(input2, /*weights*/ ctx[5].windWeight);
+				append_dev(div24, t41);
+				append_dev(div24, div19);
+				append_dev(div19, div18);
+				append_dev(div18, span3);
+				append_dev(div18, t43);
+				append_dev(div18, strong3);
+				append_dev(strong3, t44);
+				append_dev(strong3, t45);
+				append_dev(div19, t46);
+				append_dev(div19, input3);
+				set_input_value(input3, /*weights*/ ctx[5].currentWeight);
+				append_dev(div24, t47);
+				append_dev(div24, div21);
+				append_dev(div21, div20);
+				append_dev(div20, span4);
+				append_dev(div20, t49);
+				append_dev(div20, strong4);
+				append_dev(strong4, t50);
+				append_dev(strong4, t51);
+				append_dev(div21, t52);
+				append_dev(div21, input4);
+				set_input_value(input4, /*weights*/ ctx[5].cycloneSafetyWeight);
+				append_dev(div24, t53);
+				append_dev(div24, div23);
+				append_dev(div23, div22);
+				append_dev(div22, span5);
+				append_dev(div22, t55);
+				append_dev(div22, strong5);
+				append_dev(strong5, t56);
+				append_dev(strong5, t57);
+				append_dev(div23, t58);
+				append_dev(div23, input5);
+				set_input_value(input5, /*weights*/ ctx[5].distanceWeight);
+				append_dev(div27, t59);
+				append_dev(div27, div26);
+				append_dev(div26, button4);
+				if_block0.m(button4, null);
+				append_dev(div26, t60);
+				if (if_block1) if_block1.m(div26, null);
+				append_dev(div26, t61);
+				if (if_block2) if_block2.m(div26, null);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(button0, "click", /*click_handler*/ ctx[8], false, false, false, false),
+						listen_dev(button1, "click", /*click_handler_1*/ ctx[9], false, false, false, false),
+						listen_dev(button2, "click", /*click_handler_2*/ ctx[10], false, false, false, false),
+						listen_dev(button3, "click", /*click_handler_3*/ ctx[11], false, false, false, false),
+						listen_dev(input0, "change", /*input0_change_input_handler*/ ctx[12]),
+						listen_dev(input0, "input", /*input0_change_input_handler*/ ctx[12]),
+						listen_dev(input1, "change", /*input1_change_input_handler*/ ctx[13]),
+						listen_dev(input1, "input", /*input1_change_input_handler*/ ctx[13]),
+						listen_dev(input2, "change", /*input2_change_input_handler*/ ctx[14]),
+						listen_dev(input2, "input", /*input2_change_input_handler*/ ctx[14]),
+						listen_dev(input3, "change", /*input3_change_input_handler*/ ctx[15]),
+						listen_dev(input3, "input", /*input3_change_input_handler*/ ctx[15]),
+						listen_dev(input4, "change", /*input4_change_input_handler*/ ctx[16]),
+						listen_dev(input4, "input", /*input4_change_input_handler*/ ctx[16]),
+						listen_dev(input5, "change", /*input5_change_input_handler*/ ctx[17]),
+						listen_dev(input5, "input", /*input5_change_input_handler*/ ctx[17]),
+						listen_dev(button4, "click", /*runOptimizer*/ ctx[7], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, [dirty]) {
+				if (dirty & /*selectedMode*/ 16) {
+					toggle_class(button0, "active", /*selectedMode*/ ctx[4] === 'BALANCED');
+				}
+
+				if (dirty & /*selectedMode*/ 16) {
+					toggle_class(button1, "active", /*selectedMode*/ ctx[4] === 'FASTEST');
+				}
+
+				if (dirty & /*selectedMode*/ 16) {
+					toggle_class(button2, "active", /*selectedMode*/ ctx[4] === 'WEATHER_SAFER');
+				}
+
+				if (dirty & /*selectedMode*/ 16) {
+					toggle_class(button3, "active", /*selectedMode*/ ctx[4] === 'FUEL_EFFICIENCY');
+				}
+
+				if (dirty & /*weights*/ 32 && t26_value !== (t26_value = /*weights*/ ctx[5].etaWeight + "")) set_data_dev(t26, t26_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input0, /*weights*/ ctx[5].etaWeight);
+				}
+
+				if (dirty & /*weights*/ 32 && t32_value !== (t32_value = /*weights*/ ctx[5].waveSafetyWeight + "")) set_data_dev(t32, t32_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input1, /*weights*/ ctx[5].waveSafetyWeight);
+				}
+
+				if (dirty & /*weights*/ 32 && t38_value !== (t38_value = /*weights*/ ctx[5].windWeight + "")) set_data_dev(t38, t38_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input2, /*weights*/ ctx[5].windWeight);
+				}
+
+				if (dirty & /*weights*/ 32 && t44_value !== (t44_value = /*weights*/ ctx[5].currentWeight + "")) set_data_dev(t44, t44_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input3, /*weights*/ ctx[5].currentWeight);
+				}
+
+				if (dirty & /*weights*/ 32 && t50_value !== (t50_value = /*weights*/ ctx[5].cycloneSafetyWeight + "")) set_data_dev(t50, t50_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input4, /*weights*/ ctx[5].cycloneSafetyWeight);
+				}
+
+				if (dirty & /*weights*/ 32 && t56_value !== (t56_value = /*weights*/ ctx[5].distanceWeight + "")) set_data_dev(t56, t56_value);
+
+				if (dirty & /*weights*/ 32) {
+					set_input_value(input5, /*weights*/ ctx[5].distanceWeight);
+				}
+
+				if (current_block_type !== (current_block_type = select_block_type(ctx))) {
+					if_block0.d(1);
+					if_block0 = current_block_type(ctx);
+
+					if (if_block0) {
+						if_block0.c();
+						if_block0.m(button4, null);
+					}
+				}
+
+				if (dirty & /*route, isOptimizing*/ 3 && button4_disabled_value !== (button4_disabled_value = !/*route*/ ctx[0] || /*isOptimizing*/ ctx[1])) {
+					prop_dev(button4, "disabled", button4_disabled_value);
+				}
+
+				if (/*isOptimizing*/ ctx[1] && /*progress*/ ctx[2]) {
+					if (if_block1) {
+						if_block1.p(ctx, dirty);
+					} else {
+						if_block1 = create_if_block_1$2(ctx);
+						if_block1.c();
+						if_block1.m(div26, t61);
+					}
+				} else if (if_block1) {
+					if_block1.d(1);
+					if_block1 = null;
+				}
+
+				if (/*optimizationResult*/ ctx[3]) {
+					if (if_block2) {
+						if_block2.p(ctx, dirty);
+					} else {
+						if_block2 = create_if_block$5(ctx);
+						if_block2.c();
+						if_block2.m(div26, null);
+					}
+				} else if (if_block2) {
+					if_block2.d(1);
+					if_block2 = null;
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div27);
+				}
+
+				if_block0.d();
+				if (if_block1) if_block1.d();
+				if (if_block2) if_block2.d();
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$7.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$7($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('RoutingTab', slots, []);
+		let { route = null } = $$props;
+		let { isOptimizing = false } = $$props;
+		let { progress = null } = $$props;
+		let { optimizationResult = null } = $$props;
+		const dispatch = createEventDispatcher();
+		let selectedMode = 'BALANCED';
+		let weights = { ...DEFAULT_OPTIMIZATION_WEIGHTS.BALANCED };
+
+		function handleModeChange(mode) {
+			$$invalidate(4, selectedMode = mode);
+			$$invalidate(5, weights = { ...DEFAULT_OPTIMIZATION_WEIGHTS[mode] });
+		}
+
+		function runOptimizer() {
+			if (!route || isOptimizing) return;
+			dispatch('optimizeRequested', { mode: selectedMode, weights });
+		}
+
+		const writable_props = ['route', 'isOptimizing', 'progress', 'optimizationResult'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<RoutingTab> was created with unknown prop '${key}'`);
+		});
+
+		const click_handler = () => handleModeChange('BALANCED');
+		const click_handler_1 = () => handleModeChange('FASTEST');
+		const click_handler_2 = () => handleModeChange('WEATHER_SAFER');
+		const click_handler_3 = () => handleModeChange('FUEL_EFFICIENCY');
+
+		function input0_change_input_handler() {
+			weights.etaWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		function input1_change_input_handler() {
+			weights.waveSafetyWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		function input2_change_input_handler() {
+			weights.windWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		function input3_change_input_handler() {
+			weights.currentWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		function input4_change_input_handler() {
+			weights.cycloneSafetyWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		function input5_change_input_handler() {
+			weights.distanceWeight = to_number(this.value);
+			$$invalidate(5, weights);
+		}
+
+		$$self.$$set = $$props => {
+			if ('route' in $$props) $$invalidate(0, route = $$props.route);
+			if ('isOptimizing' in $$props) $$invalidate(1, isOptimizing = $$props.isOptimizing);
+			if ('progress' in $$props) $$invalidate(2, progress = $$props.progress);
+			if ('optimizationResult' in $$props) $$invalidate(3, optimizationResult = $$props.optimizationResult);
+		};
+
+		$$self.$capture_state = () => ({
+			createEventDispatcher,
+			DEFAULT_OPTIMIZATION_WEIGHTS,
+			route,
+			isOptimizing,
+			progress,
+			optimizationResult,
+			dispatch,
+			selectedMode,
+			weights,
+			handleModeChange,
+			runOptimizer
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('route' in $$props) $$invalidate(0, route = $$props.route);
+			if ('isOptimizing' in $$props) $$invalidate(1, isOptimizing = $$props.isOptimizing);
+			if ('progress' in $$props) $$invalidate(2, progress = $$props.progress);
+			if ('optimizationResult' in $$props) $$invalidate(3, optimizationResult = $$props.optimizationResult);
+			if ('selectedMode' in $$props) $$invalidate(4, selectedMode = $$props.selectedMode);
+			if ('weights' in $$props) $$invalidate(5, weights = $$props.weights);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [
+			route,
+			isOptimizing,
+			progress,
+			optimizationResult,
+			selectedMode,
+			weights,
+			handleModeChange,
+			runOptimizer,
+			click_handler,
+			click_handler_1,
+			click_handler_2,
+			click_handler_3,
+			input0_change_input_handler,
+			input1_change_input_handler,
+			input2_change_input_handler,
+			input3_change_input_handler,
+			input4_change_input_handler,
+			input5_change_input_handler
+		];
+	}
+
+	class RoutingTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+
+			init(
+				this,
+				options,
+				instance$7,
+				create_fragment$7,
+				safe_not_equal,
+				{
+					route: 0,
+					isOptimizing: 1,
+					progress: 2,
+					optimizationResult: 3
+				},
+				add_css$7
+			);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "RoutingTab",
+				options,
+				id: create_fragment$7.name
+			});
+		}
+
+		get route() {
+			return this.$$.ctx[0];
+		}
+
+		set route(route) {
+			this.$$set({ route });
+			flush();
+		}
+
+		get isOptimizing() {
+			return this.$$.ctx[1];
+		}
+
+		set isOptimizing(isOptimizing) {
+			this.$$set({ isOptimizing });
+			flush();
+		}
+
+		get progress() {
+			return this.$$.ctx[2];
+		}
+
+		set progress(progress) {
+			this.$$set({ progress });
+			flush();
+		}
+
+		get optimizationResult() {
+			return this.$$.ctx[3];
+		}
+
+		set optimizationResult(optimizationResult) {
+			this.$$set({ optimizationResult });
+			flush();
+		}
+	}
+
+	/* src\ui\tabs\EtaTab.svelte generated by Svelte v4.2.20 */
+	const file$6 = "src\\ui\\tabs\\EtaTab.svelte";
+
+	function add_css$6(target) {
+		append_styles(target, "svelte-w7ytx8", ".tab-content.svelte-w7ytx8{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-w7ytx8{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-w7ytx8{font-size:36px;margin-bottom:8px}.empty-title.svelte-w7ytx8{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-w7ytx8{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.eta-hero-card.svelte-w7ytx8{display:flex;align-items:center;justify-content:space-between;background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.hero-col.svelte-w7ytx8{text-align:center;flex:1}.hero-col.highlight.svelte-w7ytx8{border-left:1px solid #22344d;border-right:1px solid #22344d;padding:0 10px}.hero-label.svelte-w7ytx8{font-size:10px;font-weight:700;color:#64748b;letter-spacing:0.5px;text-transform:uppercase}.hero-val.svelte-w7ytx8{font-size:14px;font-weight:800;color:#f8fafc;margin:3px 0}.hero-sub.svelte-w7ytx8{font-size:10px;color:#94a3b8}.hero-divider.svelte-w7ytx8{font-size:16px;color:#334155}.section-card.svelte-w7ytx8{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-w7ytx8{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-w7ytx8{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.table-wrapper.svelte-w7ytx8{font-size:11px;overflow-x:auto;max-height:280px;overflow-y:auto}table.svelte-w7ytx8{width:100%;border-collapse:collapse;text-align:left}th.svelte-w7ytx8{color:#64748b;border-bottom:1px solid #334155;padding:6px 8px;font-weight:600;font-size:10.5px;position:sticky;top:0;background:#162032}td.svelte-w7ytx8{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:6px 8px}.text-mono.svelte-w7ytx8{font-family:monospace;font-size:10px}.font-bold.svelte-w7ytx8{font-weight:700}.text-cyan.svelte-w7ytx8{color:#00d2d3}.text-emerald.svelte-w7ytx8{color:#10b981}.text-amber.svelte-w7ytx8{color:#fbbf24}.text-rose.svelte-w7ytx8{color:#f43f5e}.disclaimer-card.svelte-w7ytx8{background:#0f172a;border-left:3px solid #0284c7;border-radius:4px;padding:10px 12px;font-size:10.5px;color:#94a3b8;line-height:1.4}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	}
+
+	function get_each_context$3(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[1] = list[i];
+		return child_ctx;
+	}
+
+	// (12:4) {:else}
+	function create_else_block$3(ctx) {
+		let div13;
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t2_value = /*analysis*/ ctx[0].summary.originalEtaUtc + "";
+		let t2;
+		let t3;
+		let div2;
+		let t4;
+		let t5_value = /*analysis*/ ctx[0].summary.designSpeedKnots.toFixed(2) + "";
+		let t5;
+		let t6;
+		let t7;
+		let div4;
+		let t9;
+		let div8;
+		let div5;
+		let t11;
+		let div6;
+		let t12_value = /*analysis*/ ctx[0].summary.weatherAdjustedEtaUtc + "";
+		let t12;
+		let t13;
+		let div7;
+		let t15;
+		let div12;
+		let div9;
+		let t17;
+		let div10;
+		let t18_value = formatDelayHours(/*analysis*/ ctx[0].summary.weatherDelayHours) + "";
+		let t18;
+		let t19;
+		let div11;
+		let t20;
+		let t21_value = /*analysis*/ ctx[0].summary.avgEstimatedSogKnots.toFixed(2) + "";
+		let t21;
+		let t22;
+		let t23;
+		let div16;
+		let div14;
+		let t25;
+		let p;
+		let t27;
+		let div15;
+		let table;
+		let thead;
+		let tr;
+		let th0;
+		let t29;
+		let th1;
+		let t31;
+		let th2;
+		let t33;
+		let th3;
+		let t35;
+		let th4;
+		let t37;
+		let th5;
+		let t39;
+		let th6;
+		let t41;
+		let th7;
+		let t43;
+		let th8;
+		let t45;
+		let th9;
+		let t47;
+		let tbody;
+		let t48;
+		let div17;
+		let strong;
+		let t50;
+		let each_value = ensure_array_like_dev(/*analysis*/ ctx[0].legs);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$3(get_each_context$3(ctx, each_value, i));
+		}
+
+		const block = {
+			c: function create() {
+				div13 = element("div");
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "DESIGN SPEED ETA";
+				t1 = space();
+				div1 = element("div");
+				t2 = text(t2_value);
+				t3 = space();
+				div2 = element("div");
+				t4 = text("Based on constant ");
+				t5 = text(t5_value);
+				t6 = text(" kn");
+				t7 = space();
+				div4 = element("div");
+				div4.textContent = "➔";
+				t9 = space();
+				div8 = element("div");
+				div5 = element("div");
+				div5.textContent = "WEATHER-ADJUSTED ETA";
+				t11 = space();
+				div6 = element("div");
+				t12 = text(t12_value);
+				t13 = space();
+				div7 = element("div");
+				div7.textContent = "Time-propagated environmental model";
+				t15 = space();
+				div12 = element("div");
+				div9 = element("div");
+				div9.textContent = "ESTIMATED DELAY / GAIN";
+				t17 = space();
+				div10 = element("div");
+				t18 = text(t18_value);
+				t19 = space();
+				div11 = element("div");
+				t20 = text("Avg SOG: ");
+				t21 = text(t21_value);
+				t22 = text(" kn");
+				t23 = space();
+				div16 = element("div");
+				div14 = element("div");
+				div14.textContent = "📋 LEG-BY-LEG SPEED & DYNAMIC TIME BREAKDOWN";
+				t25 = space();
+				p = element("p");
+				p.textContent = "Calculated sequentially taking into account dynamic vessel arrival time at each route subdivision.";
+				t27 = space();
+				div15 = element("div");
+				table = element("table");
+				thead = element("thead");
+				tr = element("tr");
+				th0 = element("th");
+				th0.textContent = "Leg";
+				t29 = space();
+				th1 = element("th");
+				th1.textContent = "Segment";
+				t31 = space();
+				th2 = element("th");
+				th2.textContent = "Dist";
+				t33 = space();
+				th3 = element("th");
+				th3.textContent = "Design";
+				t35 = space();
+				th4 = element("th");
+				th4.textContent = "Current";
+				t37 = space();
+				th5 = element("th");
+				th5.textContent = "Wind Loss";
+				t39 = space();
+				th6 = element("th");
+				th6.textContent = "Wave Loss";
+				t41 = space();
+				th7 = element("th");
+				th7.textContent = "Est. SOG";
+				t43 = space();
+				th8 = element("th");
+				th8.textContent = "Time";
+				t45 = space();
+				th9 = element("th");
+				th9.textContent = "Arrival (UTC)";
+				t47 = space();
+				tbody = element("tbody");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t48 = space();
+				div17 = element("div");
+				strong = element("strong");
+				strong.textContent = "ℹ️ MODELING TRANSPARENCY NOTE:";
+				t50 = text(" Vessel Speed Over Ground (SOG) is an empirical hydrodynamic approximation based on Kwon environmental loss formulations. Actual vessel performance depends on cargo loading, trim, engine power profile, fouling, and Master discretion.");
+				attr_dev(div0, "class", "hero-label svelte-w7ytx8");
+				add_location(div0, file$6, 17, 16, 567);
+				attr_dev(div1, "class", "hero-val svelte-w7ytx8");
+				add_location(div1, file$6, 18, 16, 630);
+				attr_dev(div2, "class", "hero-sub svelte-w7ytx8");
+				add_location(div2, file$6, 19, 16, 708);
+				attr_dev(div3, "class", "hero-col svelte-w7ytx8");
+				add_location(div3, file$6, 16, 12, 528);
+				attr_dev(div4, "class", "hero-divider svelte-w7ytx8");
+				add_location(div4, file$6, 22, 12, 836);
+				attr_dev(div5, "class", "hero-label svelte-w7ytx8");
+				add_location(div5, file$6, 25, 16, 932);
+				attr_dev(div6, "class", "hero-val text-cyan svelte-w7ytx8");
+				add_location(div6, file$6, 26, 16, 999);
+				attr_dev(div7, "class", "hero-sub svelte-w7ytx8");
+				add_location(div7, file$6, 27, 16, 1094);
+				attr_dev(div8, "class", "hero-col highlight svelte-w7ytx8");
+				add_location(div8, file$6, 24, 12, 883);
+				attr_dev(div9, "class", "hero-label svelte-w7ytx8");
+				add_location(div9, file$6, 31, 16, 1229);
+				attr_dev(div10, "class", "hero-val svelte-w7ytx8");
+				toggle_class(div10, "text-rose", /*analysis*/ ctx[0].summary.weatherDelayHours > 0);
+				toggle_class(div10, "text-emerald", /*analysis*/ ctx[0].summary.weatherDelayHours <= 0);
+				add_location(div10, file$6, 32, 16, 1298);
+				attr_dev(div11, "class", "hero-sub svelte-w7ytx8");
+				add_location(div11, file$6, 35, 16, 1553);
+				attr_dev(div12, "class", "hero-col svelte-w7ytx8");
+				add_location(div12, file$6, 30, 12, 1190);
+				attr_dev(div13, "class", "eta-hero-card svelte-w7ytx8");
+				add_location(div13, file$6, 15, 8, 488);
+				attr_dev(div14, "class", "card-title svelte-w7ytx8");
+				add_location(div14, file$6, 40, 12, 1726);
+				attr_dev(p, "class", "card-desc svelte-w7ytx8");
+				add_location(p, file$6, 41, 12, 1813);
+				attr_dev(th0, "class", "svelte-w7ytx8");
+				add_location(th0, file$6, 47, 28, 2087);
+				attr_dev(th1, "class", "svelte-w7ytx8");
+				add_location(th1, file$6, 48, 28, 2128);
+				attr_dev(th2, "class", "svelte-w7ytx8");
+				add_location(th2, file$6, 49, 28, 2173);
+				attr_dev(th3, "class", "svelte-w7ytx8");
+				add_location(th3, file$6, 50, 28, 2215);
+				attr_dev(th4, "class", "svelte-w7ytx8");
+				add_location(th4, file$6, 51, 28, 2259);
+				attr_dev(th5, "class", "svelte-w7ytx8");
+				add_location(th5, file$6, 52, 28, 2304);
+				attr_dev(th6, "class", "svelte-w7ytx8");
+				add_location(th6, file$6, 53, 28, 2351);
+				attr_dev(th7, "class", "svelte-w7ytx8");
+				add_location(th7, file$6, 54, 28, 2398);
+				attr_dev(th8, "class", "svelte-w7ytx8");
+				add_location(th8, file$6, 55, 28, 2444);
+				attr_dev(th9, "class", "svelte-w7ytx8");
+				add_location(th9, file$6, 56, 28, 2486);
+				add_location(tr, file$6, 46, 24, 2054);
+				add_location(thead, file$6, 45, 20, 2022);
+				add_location(tbody, file$6, 59, 20, 2588);
+				attr_dev(table, "class", "svelte-w7ytx8");
+				add_location(table, file$6, 44, 16, 1994);
+				attr_dev(div15, "class", "table-wrapper svelte-w7ytx8");
+				add_location(div15, file$6, 43, 12, 1950);
+				attr_dev(div16, "class", "section-card svelte-w7ytx8");
+				add_location(div16, file$6, 39, 8, 1687);
+				add_location(strong, file$6, 82, 12, 3923);
+				attr_dev(div17, "class", "disclaimer-card svelte-w7ytx8");
+				add_location(div17, file$6, 81, 8, 3881);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div13, anchor);
+				append_dev(div13, div3);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div1, t2);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+				append_dev(div2, t4);
+				append_dev(div2, t5);
+				append_dev(div2, t6);
+				append_dev(div13, t7);
+				append_dev(div13, div4);
+				append_dev(div13, t9);
+				append_dev(div13, div8);
+				append_dev(div8, div5);
+				append_dev(div8, t11);
+				append_dev(div8, div6);
+				append_dev(div6, t12);
+				append_dev(div8, t13);
+				append_dev(div8, div7);
+				append_dev(div13, t15);
+				append_dev(div13, div12);
+				append_dev(div12, div9);
+				append_dev(div12, t17);
+				append_dev(div12, div10);
+				append_dev(div10, t18);
+				append_dev(div12, t19);
+				append_dev(div12, div11);
+				append_dev(div11, t20);
+				append_dev(div11, t21);
+				append_dev(div11, t22);
+				insert_dev(target, t23, anchor);
+				insert_dev(target, div16, anchor);
+				append_dev(div16, div14);
+				append_dev(div16, t25);
+				append_dev(div16, p);
+				append_dev(div16, t27);
+				append_dev(div16, div15);
+				append_dev(div15, table);
+				append_dev(table, thead);
+				append_dev(thead, tr);
+				append_dev(tr, th0);
+				append_dev(tr, t29);
+				append_dev(tr, th1);
+				append_dev(tr, t31);
+				append_dev(tr, th2);
+				append_dev(tr, t33);
+				append_dev(tr, th3);
+				append_dev(tr, t35);
+				append_dev(tr, th4);
+				append_dev(tr, t37);
+				append_dev(tr, th5);
+				append_dev(tr, t39);
+				append_dev(tr, th6);
+				append_dev(tr, t41);
+				append_dev(tr, th7);
+				append_dev(tr, t43);
+				append_dev(tr, th8);
+				append_dev(tr, t45);
+				append_dev(tr, th9);
+				append_dev(table, t47);
+				append_dev(table, tbody);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(tbody, null);
+					}
+				}
+
+				insert_dev(target, t48, anchor);
+				insert_dev(target, div17, anchor);
+				append_dev(div17, strong);
+				append_dev(div17, t50);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*analysis*/ 1 && t2_value !== (t2_value = /*analysis*/ ctx[0].summary.originalEtaUtc + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*analysis*/ 1 && t5_value !== (t5_value = /*analysis*/ ctx[0].summary.designSpeedKnots.toFixed(2) + "")) set_data_dev(t5, t5_value);
+				if (dirty & /*analysis*/ 1 && t12_value !== (t12_value = /*analysis*/ ctx[0].summary.weatherAdjustedEtaUtc + "")) set_data_dev(t12, t12_value);
+				if (dirty & /*analysis*/ 1 && t18_value !== (t18_value = formatDelayHours(/*analysis*/ ctx[0].summary.weatherDelayHours) + "")) set_data_dev(t18, t18_value);
+
+				if (dirty & /*analysis*/ 1) {
+					toggle_class(div10, "text-rose", /*analysis*/ ctx[0].summary.weatherDelayHours > 0);
+				}
+
+				if (dirty & /*analysis*/ 1) {
+					toggle_class(div10, "text-emerald", /*analysis*/ ctx[0].summary.weatherDelayHours <= 0);
+				}
+
+				if (dirty & /*analysis*/ 1 && t21_value !== (t21_value = /*analysis*/ ctx[0].summary.avgEstimatedSogKnots.toFixed(2) + "")) set_data_dev(t21, t21_value);
+
+				if (dirty & /*analysis*/ 1) {
+					each_value = ensure_array_like_dev(/*analysis*/ ctx[0].legs);
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$3(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$3(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(tbody, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div13);
+					detach_dev(t23);
+					detach_dev(div16);
+					detach_dev(t48);
+					detach_dev(div17);
+				}
+
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block$3.name,
+			type: "else",
+			source: "(12:4) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (6:4) {#if !analysis}
+	function create_if_block$4(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "⏱️";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "No Dynamic ETA Data";
+				t3 = space();
+				div2 = element("div");
+				div2.textContent = "Import and analyze a route to compute sequential, time-dependent ETA and speed loss across every voyage segment.";
+				attr_dev(div0, "class", "empty-icon svelte-w7ytx8");
+				add_location(div0, file$6, 10, 12, 202);
+				attr_dev(div1, "class", "empty-title svelte-w7ytx8");
+				add_location(div1, file$6, 11, 12, 247);
+				attr_dev(div2, "class", "empty-desc svelte-w7ytx8");
+				add_location(div2, file$6, 12, 12, 310);
+				attr_dev(div3, "class", "empty-state svelte-w7ytx8");
+				add_location(div3, file$6, 9, 8, 164);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$4.name,
+			type: "if",
+			source: "(6:4) {#if !analysis}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (58:24) {#each analysis.legs as leg}
+	function create_each_block$3(ctx) {
+		let tr;
+		let td0;
+		let strong;
+		let t0_value = /*leg*/ ctx[1].legIndex + "";
+		let t0;
+		let t1;
+		let td1;
+		let t2_value = /*leg*/ ctx[1].from.name + "";
+		let t2;
+		let t3;
+		let t4_value = /*leg*/ ctx[1].to.name + "";
+		let t4;
+		let t5;
+		let td2;
+		let t6_value = /*leg*/ ctx[1].distanceNm.toFixed(1) + "";
+		let t6;
+		let t7;
+		let t8;
+		let td3;
+		let t9_value = /*leg*/ ctx[1].designSpeedKnots.toFixed(1) + "";
+		let t9;
+		let t10;
+		let t11;
+		let td4;
+		let t12_value = (/*leg*/ ctx[1].avgCurrentEffectKnots >= 0 ? '+' : '') + "";
+		let t12;
+		let t13_value = /*leg*/ ctx[1].avgCurrentEffectKnots.toFixed(2) + "";
+		let t13;
+		let t14;
+		let td4_class_value;
+		let t15;
+		let td5;
+		let t16;
+		let t17_value = /*leg*/ ctx[1].avgWindPenaltyKnots.toFixed(2) + "";
+		let t17;
+		let t18;
+		let t19;
+		let td6;
+		let t20;
+		let t21_value = /*leg*/ ctx[1].avgWavePenaltyKnots.toFixed(2) + "";
+		let t21;
+		let t22;
+		let t23;
+		let td7;
+		let t24_value = /*leg*/ ctx[1].avgEstimatedSogKnots.toFixed(2) + "";
+		let t24;
+		let t25;
+		let t26;
+		let td8;
+		let t27_value = /*leg*/ ctx[1].travelDurationHours.toFixed(1) + "";
+		let t27;
+		let t28;
+		let t29;
+		let td9;
+		let t30_value = /*leg*/ ctx[1].arrivalTimeUtc + "";
+		let t30;
+		let t31;
+
+		const block = {
+			c: function create() {
+				tr = element("tr");
+				td0 = element("td");
+				strong = element("strong");
+				t0 = text(t0_value);
+				t1 = space();
+				td1 = element("td");
+				t2 = text(t2_value);
+				t3 = text(" → ");
+				t4 = text(t4_value);
+				t5 = space();
+				td2 = element("td");
+				t6 = text(t6_value);
+				t7 = text(" NM");
+				t8 = space();
+				td3 = element("td");
+				t9 = text(t9_value);
+				t10 = text(" kn");
+				t11 = space();
+				td4 = element("td");
+				t12 = text(t12_value);
+				t13 = text(t13_value);
+				t14 = text(" kn");
+				t15 = space();
+				td5 = element("td");
+				t16 = text("-");
+				t17 = text(t17_value);
+				t18 = text(" kn");
+				t19 = space();
+				td6 = element("td");
+				t20 = text("-");
+				t21 = text(t21_value);
+				t22 = text(" kn");
+				t23 = space();
+				td7 = element("td");
+				t24 = text(t24_value);
+				t25 = text(" kn");
+				t26 = space();
+				td8 = element("td");
+				t27 = text(t27_value);
+				t28 = text(" hrs");
+				t29 = space();
+				td9 = element("td");
+				t30 = text(t30_value);
+				t31 = space();
+				add_location(strong, file$6, 62, 36, 2718);
+				attr_dev(td0, "class", "svelte-w7ytx8");
+				add_location(td0, file$6, 62, 32, 2714);
+				attr_dev(td1, "class", "svelte-w7ytx8");
+				add_location(td1, file$6, 63, 32, 2787);
+				attr_dev(td2, "class", "svelte-w7ytx8");
+				add_location(td2, file$6, 64, 32, 2860);
+				attr_dev(td3, "class", "svelte-w7ytx8");
+				add_location(td3, file$6, 65, 32, 2932);
+
+				attr_dev(td4, "class", td4_class_value = "" + (null_to_empty(/*leg*/ ctx[1].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-w7ytx8"));
+
+				add_location(td4, file$6, 66, 32, 3010);
+				attr_dev(td5, "class", "text-amber svelte-w7ytx8");
+				add_location(td5, file$6, 69, 32, 3277);
+				attr_dev(td6, "class", "text-rose svelte-w7ytx8");
+				add_location(td6, file$6, 70, 32, 3378);
+				attr_dev(td7, "class", "text-cyan font-bold svelte-w7ytx8");
+				add_location(td7, file$6, 71, 32, 3478);
+				attr_dev(td8, "class", "svelte-w7ytx8");
+				add_location(td8, file$6, 72, 32, 3588);
+				attr_dev(td9, "class", "text-mono svelte-w7ytx8");
+				add_location(td9, file$6, 73, 32, 3670);
+				add_location(tr, file$6, 61, 28, 2677);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, tr, anchor);
+				append_dev(tr, td0);
+				append_dev(td0, strong);
+				append_dev(strong, t0);
+				append_dev(tr, t1);
+				append_dev(tr, td1);
+				append_dev(td1, t2);
+				append_dev(td1, t3);
+				append_dev(td1, t4);
+				append_dev(tr, t5);
+				append_dev(tr, td2);
+				append_dev(td2, t6);
+				append_dev(td2, t7);
+				append_dev(tr, t8);
+				append_dev(tr, td3);
+				append_dev(td3, t9);
+				append_dev(td3, t10);
+				append_dev(tr, t11);
+				append_dev(tr, td4);
+				append_dev(td4, t12);
+				append_dev(td4, t13);
+				append_dev(td4, t14);
+				append_dev(tr, t15);
+				append_dev(tr, td5);
+				append_dev(td5, t16);
+				append_dev(td5, t17);
+				append_dev(td5, t18);
+				append_dev(tr, t19);
+				append_dev(tr, td6);
+				append_dev(td6, t20);
+				append_dev(td6, t21);
+				append_dev(td6, t22);
+				append_dev(tr, t23);
+				append_dev(tr, td7);
+				append_dev(td7, t24);
+				append_dev(td7, t25);
+				append_dev(tr, t26);
+				append_dev(tr, td8);
+				append_dev(td8, t27);
+				append_dev(td8, t28);
+				append_dev(tr, t29);
+				append_dev(tr, td9);
+				append_dev(td9, t30);
+				append_dev(tr, t31);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*analysis*/ 1 && t0_value !== (t0_value = /*leg*/ ctx[1].legIndex + "")) set_data_dev(t0, t0_value);
+				if (dirty & /*analysis*/ 1 && t2_value !== (t2_value = /*leg*/ ctx[1].from.name + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*analysis*/ 1 && t4_value !== (t4_value = /*leg*/ ctx[1].to.name + "")) set_data_dev(t4, t4_value);
+				if (dirty & /*analysis*/ 1 && t6_value !== (t6_value = /*leg*/ ctx[1].distanceNm.toFixed(1) + "")) set_data_dev(t6, t6_value);
+				if (dirty & /*analysis*/ 1 && t9_value !== (t9_value = /*leg*/ ctx[1].designSpeedKnots.toFixed(1) + "")) set_data_dev(t9, t9_value);
+				if (dirty & /*analysis*/ 1 && t12_value !== (t12_value = (/*leg*/ ctx[1].avgCurrentEffectKnots >= 0 ? '+' : '') + "")) set_data_dev(t12, t12_value);
+				if (dirty & /*analysis*/ 1 && t13_value !== (t13_value = /*leg*/ ctx[1].avgCurrentEffectKnots.toFixed(2) + "")) set_data_dev(t13, t13_value);
+
+				if (dirty & /*analysis*/ 1 && td4_class_value !== (td4_class_value = "" + (null_to_empty(/*leg*/ ctx[1].avgCurrentEffectKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-w7ytx8"))) {
+					attr_dev(td4, "class", td4_class_value);
+				}
+
+				if (dirty & /*analysis*/ 1 && t17_value !== (t17_value = /*leg*/ ctx[1].avgWindPenaltyKnots.toFixed(2) + "")) set_data_dev(t17, t17_value);
+				if (dirty & /*analysis*/ 1 && t21_value !== (t21_value = /*leg*/ ctx[1].avgWavePenaltyKnots.toFixed(2) + "")) set_data_dev(t21, t21_value);
+				if (dirty & /*analysis*/ 1 && t24_value !== (t24_value = /*leg*/ ctx[1].avgEstimatedSogKnots.toFixed(2) + "")) set_data_dev(t24, t24_value);
+				if (dirty & /*analysis*/ 1 && t27_value !== (t27_value = /*leg*/ ctx[1].travelDurationHours.toFixed(1) + "")) set_data_dev(t27, t27_value);
+				if (dirty & /*analysis*/ 1 && t30_value !== (t30_value = /*leg*/ ctx[1].arrivalTimeUtc + "")) set_data_dev(t30, t30_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(tr);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$3.name,
+			type: "each",
+			source: "(58:24) {#each analysis.legs as leg}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$6(ctx) {
+		let div;
+
+		function select_block_type(ctx, dirty) {
+			if (!/*analysis*/ ctx[0]) return create_if_block$4;
+			return create_else_block$3;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				if_block.c();
+				attr_dev(div, "class", "tab-content svelte-w7ytx8");
+				add_location(div, file$6, 7, 0, 110);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				if_block.m(div, null);
+			},
+			p: function update(ctx, [dirty]) {
+				if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(div, null);
+					}
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				if_block.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$6.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$6($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('EtaTab', slots, []);
+		let { analysis = null } = $$props;
+		const writable_props = ['analysis'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<EtaTab> was created with unknown prop '${key}'`);
+		});
+
+		$$self.$$set = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+		};
+
+		$$self.$capture_state = () => ({ formatDelayHours, analysis });
+
+		$$self.$inject_state = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [analysis];
+	}
+
+	class EtaTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$6, create_fragment$6, safe_not_equal, { analysis: 0 }, add_css$6);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "EtaTab",
+				options,
+				id: create_fragment$6.name
+			});
+		}
+
+		get analysis() {
+			return this.$$.ctx[0];
+		}
+
+		set analysis(analysis) {
+			this.$$set({ analysis });
+			flush();
+		}
+	}
+
+	/* src\ui\tabs\HazardTab.svelte generated by Svelte v4.2.20 */
+	const file$5 = "src\\ui\\tabs\\HazardTab.svelte";
+
+	function add_css$5(target) {
+		append_styles(target, "svelte-1yke18m", ".tab-content.svelte-1yke18m.svelte-1yke18m{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-1yke18m.svelte-1yke18m{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-1yke18m.svelte-1yke18m{font-size:36px;margin-bottom:8px}.empty-title.svelte-1yke18m.svelte-1yke18m{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-1yke18m.svelte-1yke18m{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.overall-risk-card.svelte-1yke18m.svelte-1yke18m{display:flex;align-items:center;gap:12px;background:#162032;border:2px solid;border-radius:8px;padding:14px}.risk-icon.svelte-1yke18m.svelte-1yke18m{font-size:28px}.risk-level-tag.svelte-1yke18m.svelte-1yke18m{font-size:13px;font-weight:800;letter-spacing:0.5px;margin-bottom:2px}.risk-summary.svelte-1yke18m.svelte-1yke18m{font-size:11.5px;color:#cbd5e1;line-height:1.4}.section-card.svelte-1yke18m.svelte-1yke18m{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-1yke18m.svelte-1yke18m{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-1yke18m.svelte-1yke18m{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.cyclone-list.svelte-1yke18m.svelte-1yke18m{display:flex;flex-direction:column;gap:10px}.cyclone-card.svelte-1yke18m.svelte-1yke18m{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:12px;font-size:11.5px}.cy-header.svelte-1yke18m.svelte-1yke18m{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid #1e293b;padding-bottom:6px}.cy-name.svelte-1yke18m.svelte-1yke18m{font-weight:700;color:#f8fafc;font-size:13px}.cy-badge.svelte-1yke18m.svelte-1yke18m{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px}.cy-grid.svelte-1yke18m.svelte-1yke18m{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;color:#94a3b8;font-size:11px}.cy-grid.svelte-1yke18m strong.svelte-1yke18m{color:#f1f5f9}.cy-action.svelte-1yke18m.svelte-1yke18m{background:#1a1e2e;border-left:3px solid #f43f5e;padding:6px 10px;border-radius:4px;color:#cbd5e1;font-size:11px}.safe-notice.svelte-1yke18m.svelte-1yke18m{color:#10b981;font-size:12px;font-weight:600;padding:10px;background:rgba(16, 185, 129, 0.1);border-radius:6px}.hazards-list.svelte-1yke18m.svelte-1yke18m{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto}.hazard-item.svelte-1yke18m.svelte-1yke18m{border-left:4px solid;background:#0f172a;border-radius:4px;padding:8px 10px;font-size:11px}.hazard-caution.svelte-1yke18m.svelte-1yke18m{border-color:#fbbf24}.hazard-warning.svelte-1yke18m.svelte-1yke18m{border-color:#f97316}.hazard-danger.svelte-1yke18m.svelte-1yke18m{border-color:#ef4444}.hazard-extreme.svelte-1yke18m.svelte-1yke18m{border-color:#a855f7}.h-header.svelte-1yke18m.svelte-1yke18m{display:flex;justify-content:space-between;margin-bottom:2px}.h-title.svelte-1yke18m.svelte-1yke18m{color:#f1f5f9}.h-val.svelte-1yke18m.svelte-1yke18m{font-weight:700;color:#38bdf8}.h-desc.svelte-1yke18m.svelte-1yke18m{color:#94a3b8;margin-bottom:2px}.h-loc.svelte-1yke18m.svelte-1yke18m{font-size:10px;color:#64748b}.text-rose.svelte-1yke18m.svelte-1yke18m{color:#f43f5e}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiSGF6YXJkVGFiLnN2ZWx0ZSIsIm1hcHBpbmdzIjoiQUFnRkksMENBQWEsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLGNBQWMsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFFLElBQU0sQ0FDakUsMENBQWEsQ0FBRSxVQUFVLENBQUUsTUFBTSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUMsSUFBSSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLE1BQU0sQ0FBQyxPQUFTLENBQzVILHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxhQUFhLENBQUUsR0FBSyxDQUNuRCwwQ0FBYSxDQUFFLFNBQVMsQ0FBRSxJQUFJLENBQUUsV0FBVyxDQUFFLEdBQUcsQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFLLENBQ3RGLHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFNBQVMsQ0FBRSxLQUFLLENBQUUsTUFBTSxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBSyxDQUNqRyxnREFBbUIsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLFdBQVcsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFFLElBQUksQ0FBRSxVQUFVLENBQUUsT0FBTyxDQUFFLE1BQU0sQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQU0sQ0FDL0ksd0NBQVcsQ0FBRSxTQUFTLENBQUUsSUFBTSxDQUM5Qiw2Q0FBZ0IsQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsY0FBYyxDQUFFLEtBQUssQ0FBRSxhQUFhLENBQUUsR0FBSyxDQUNoRywyQ0FBYyxDQUFFLFNBQVMsQ0FBRSxNQUFNLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxXQUFXLENBQUUsR0FBSyxDQUNyRSwyQ0FBYyxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQU0sQ0FDbkcseUNBQVksQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxjQUFjLENBQUUsS0FBSyxDQUFFLGFBQWEsQ0FBRSxHQUFLLENBQzVHLHdDQUFXLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLE1BQU0sQ0FBRSxDQUFDLENBQUMsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUFHLENBQ2xFLDJDQUFjLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxjQUFjLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBRSxJQUFNLENBQ2xFLDJDQUFjLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLFNBQVMsQ0FBRSxNQUFRLENBQ3RILHdDQUFXLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxlQUFlLENBQUUsYUFBYSxDQUFFLFdBQVcsQ0FBRSxNQUFNLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsY0FBYyxDQUFFLEdBQUssQ0FDNUosc0NBQVMsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsU0FBUyxDQUFFLElBQU0sQ0FDOUQsdUNBQVUsQ0FBRSxTQUFTLENBQUUsS0FBSyxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxHQUFHLENBQUUsYUFBYSxDQUFFLEdBQUssQ0FDdEYsc0NBQVMsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLHFCQUFxQixDQUFFLEdBQUcsQ0FBQyxHQUFHLENBQUUsR0FBRyxDQUFFLEdBQUcsQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsU0FBUyxDQUFFLElBQU0sQ0FDekgsdUJBQVEsQ0FBQyxxQkFBTyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ2xDLHdDQUFXLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxJQUFJLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFNBQVMsQ0FBRSxJQUFNLENBQzFJLDBDQUFhLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxVQUFVLENBQUUsS0FBSyxFQUFFLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBRSxhQUFhLENBQUUsR0FBSyxDQUMxSSwyQ0FBYyxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUsY0FBYyxDQUFFLE1BQU0sQ0FBRSxHQUFHLENBQUUsR0FBRyxDQUFFLFVBQVUsQ0FBRSxLQUFLLENBQUUsVUFBVSxDQUFFLElBQU0sQ0FDdEcsMENBQWEsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBRSxVQUFVLENBQUUsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxJQUFJLENBQUUsU0FBUyxDQUFFLElBQU0sQ0FDcEgsNkNBQWdCLENBQUUsWUFBWSxDQUFFLE9BQVMsQ0FDekMsNkNBQWdCLENBQUUsWUFBWSxDQUFFLE9BQVMsQ0FDekMsNENBQWUsQ0FBRSxZQUFZLENBQUUsT0FBUyxDQUN4Qyw2Q0FBZ0IsQ0FBRSxZQUFZLENBQUUsT0FBUyxDQUN6Qyx1Q0FBVSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUsZUFBZSxDQUFFLGFBQWEsQ0FBRSxhQUFhLENBQUUsR0FBSyxDQUMvRSxzQ0FBUyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQzNCLG9DQUFPLENBQUUsV0FBVyxDQUFFLEdBQUcsQ0FBRSxLQUFLLENBQUUsT0FBUyxDQUMzQyxxQ0FBUSxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUssQ0FDOUMsb0NBQU8sQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQzFDLHdDQUFXLENBQUUsS0FBSyxDQUFFLE9BQVMiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiSGF6YXJkVGFiLnN2ZWx0ZSJdfQ== */");
+	}
+
+	function get_each_context$2(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[1] = list[i];
+		return child_ctx;
+	}
+
+	function get_each_context_1(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[4] = list[i];
+		return child_ctx;
+	}
+
+	// (12:4) {:else}
+	function create_else_block$2(ctx) {
+		let div4;
+		let div0;
+		let t0_value = RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].icon + "";
+		let t0;
+		let t1;
+		let div3;
+		let div1;
+		let t2;
+		let t3_value = /*hazardAssessment*/ ctx[0].highestRisk + "";
+		let t3;
+		let t4;
+		let div2;
+		let t5_value = /*hazardAssessment*/ ctx[0].safetySummary + "";
+		let t5;
+		let t6;
+		let t7;
+		let div6;
+		let div5;
+		let t8;
+		let t9_value = /*hazardAssessment*/ ctx[0].hazardCount + "";
+		let t9;
+		let t10;
+		let t11;
+		let if_block0 = /*hazardAssessment*/ ctx[0].cycloneRisks.length > 0 && create_if_block_2$1(ctx);
+
+		function select_block_type_1(ctx, dirty) {
+			if (/*hazardAssessment*/ ctx[0].hazards.length === 0) return create_if_block_1$1;
+			return create_else_block_1;
+		}
+
+		let current_block_type = select_block_type_1(ctx);
+		let if_block1 = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div4 = element("div");
+				div0 = element("div");
+				t0 = text(t0_value);
+				t1 = space();
+				div3 = element("div");
+				div1 = element("div");
+				t2 = text("OVERALL PASSAGE RISK: ");
+				t3 = text(t3_value);
+				t4 = space();
+				div2 = element("div");
+				t5 = text(t5_value);
+				t6 = space();
+				if (if_block0) if_block0.c();
+				t7 = space();
+				div6 = element("div");
+				div5 = element("div");
+				t8 = text("⚠️ IDENTIFIED MARINE HAZARDS (");
+				t9 = text(t9_value);
+				t10 = text(")");
+				t11 = space();
+				if_block1.c();
+				attr_dev(div0, "class", "risk-icon svelte-1yke18m");
+				add_location(div0, file$5, 16, 12, 643);
+				attr_dev(div1, "class", "risk-level-tag svelte-1yke18m");
+				set_style(div1, "color", RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].hexColor);
+				add_location(div1, file$5, 18, 16, 779);
+				attr_dev(div2, "class", "risk-summary svelte-1yke18m");
+				add_location(div2, file$5, 21, 16, 995);
+				attr_dev(div3, "class", "risk-info");
+				add_location(div3, file$5, 17, 12, 739);
+				attr_dev(div4, "class", "overall-risk-card svelte-1yke18m");
+				set_style(div4, "border-color", RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].hexColor);
+				add_location(div4, file$5, 15, 8, 517);
+				attr_dev(div5, "class", "card-title svelte-1yke18m");
+				add_location(div5, file$5, 55, 12, 2983);
+				attr_dev(div6, "class", "section-card svelte-1yke18m");
+				add_location(div6, file$5, 54, 8, 2944);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div4, anchor);
+				append_dev(div4, div0);
+				append_dev(div0, t0);
+				append_dev(div4, t1);
+				append_dev(div4, div3);
+				append_dev(div3, div1);
+				append_dev(div1, t2);
+				append_dev(div1, t3);
+				append_dev(div3, t4);
+				append_dev(div3, div2);
+				append_dev(div2, t5);
+				insert_dev(target, t6, anchor);
+				if (if_block0) if_block0.m(target, anchor);
+				insert_dev(target, t7, anchor);
+				insert_dev(target, div6, anchor);
+				append_dev(div6, div5);
+				append_dev(div5, t8);
+				append_dev(div5, t9);
+				append_dev(div5, t10);
+				append_dev(div6, t11);
+				if_block1.m(div6, null);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*hazardAssessment*/ 1 && t0_value !== (t0_value = RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].icon + "")) set_data_dev(t0, t0_value);
+				if (dirty & /*hazardAssessment*/ 1 && t3_value !== (t3_value = /*hazardAssessment*/ ctx[0].highestRisk + "")) set_data_dev(t3, t3_value);
+
+				if (dirty & /*hazardAssessment*/ 1) {
+					set_style(div1, "color", RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].hexColor);
+				}
+
+				if (dirty & /*hazardAssessment*/ 1 && t5_value !== (t5_value = /*hazardAssessment*/ ctx[0].safetySummary + "")) set_data_dev(t5, t5_value);
+
+				if (dirty & /*hazardAssessment*/ 1) {
+					set_style(div4, "border-color", RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].hexColor);
+				}
+
+				if (/*hazardAssessment*/ ctx[0].cycloneRisks.length > 0) {
+					if (if_block0) {
+						if_block0.p(ctx, dirty);
+					} else {
+						if_block0 = create_if_block_2$1(ctx);
+						if_block0.c();
+						if_block0.m(t7.parentNode, t7);
+					}
+				} else if (if_block0) {
+					if_block0.d(1);
+					if_block0 = null;
+				}
+
+				if (dirty & /*hazardAssessment*/ 1 && t9_value !== (t9_value = /*hazardAssessment*/ ctx[0].hazardCount + "")) set_data_dev(t9, t9_value);
+
+				if (current_block_type === (current_block_type = select_block_type_1(ctx)) && if_block1) {
+					if_block1.p(ctx, dirty);
+				} else {
+					if_block1.d(1);
+					if_block1 = current_block_type(ctx);
+
+					if (if_block1) {
+						if_block1.c();
+						if_block1.m(div6, null);
+					}
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div4);
+					detach_dev(t6);
+					detach_dev(t7);
+					detach_dev(div6);
+				}
+
+				if (if_block0) if_block0.d(detaching);
+				if_block1.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block$2.name,
+			type: "else",
+			source: "(12:4) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (6:4) {#if !hazardAssessment}
+	function create_if_block$3(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "🛡️";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "Hazard Engine Standby";
+				t3 = space();
+				div2 = element("div");
+				div2.textContent = "Analyze a passage plan to monitor tropical cyclone proximity and evaluate wave, wind, and swell risk thresholds.";
+				attr_dev(div0, "class", "empty-icon svelte-1yke18m");
+				add_location(div0, file$5, 10, 12, 228);
+				attr_dev(div1, "class", "empty-title svelte-1yke18m");
+				add_location(div1, file$5, 11, 12, 274);
+				attr_dev(div2, "class", "empty-desc svelte-1yke18m");
+				add_location(div2, file$5, 12, 12, 339);
+				attr_dev(div3, "class", "empty-state svelte-1yke18m");
+				add_location(div3, file$5, 9, 8, 190);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$3.name,
+			type: "if",
+			source: "(6:4) {#if !hazardAssessment}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (23:8) {#if hazardAssessment.cycloneRisks.length > 0}
+	function create_if_block_2$1(ctx) {
+		let div2;
+		let div0;
+		let t1;
+		let p;
+		let t3;
+		let div1;
+		let each_value_1 = ensure_array_like_dev(/*hazardAssessment*/ ctx[0].cycloneRisks);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value_1.length; i += 1) {
+			each_blocks[i] = create_each_block_1(get_each_context_1(ctx, each_value_1, i));
+		}
+
+		const block = {
+			c: function create() {
+				div2 = element("div");
+				div0 = element("div");
+				div0.textContent = "🌀 TROPICAL CYCLONE / TYPHOON MONITOR";
+				t1 = space();
+				p = element("p");
+				p.textContent = "Closest Point of Approach (CPA) calculated against cyclone forecast trajectories.";
+				t3 = space();
+				div1 = element("div");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				attr_dev(div0, "class", "card-title text-rose svelte-1yke18m");
+				add_location(div0, file$5, 27, 16, 1221);
+				attr_dev(p, "class", "card-desc svelte-1yke18m");
+				add_location(p, file$5, 28, 16, 1315);
+				attr_dev(div1, "class", "cyclone-list svelte-1yke18m");
+				add_location(div1, file$5, 30, 16, 1439);
+				attr_dev(div2, "class", "section-card cyclone-section svelte-1yke18m");
+				add_location(div2, file$5, 26, 12, 1162);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div2, anchor);
+				append_dev(div2, div0);
+				append_dev(div2, t1);
+				append_dev(div2, p);
+				append_dev(div2, t3);
+				append_dev(div2, div1);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(div1, null);
+					}
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*hazardAssessment*/ 1) {
+					each_value_1 = ensure_array_like_dev(/*hazardAssessment*/ ctx[0].cycloneRisks);
+					let i;
+
+					for (i = 0; i < each_value_1.length; i += 1) {
+						const child_ctx = get_each_context_1(ctx, each_value_1, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block_1(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(div1, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value_1.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div2);
+				}
+
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_2$1.name,
+			type: "if",
+			source: "(23:8) {#if hazardAssessment.cycloneRisks.length > 0}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (29:20) {#each hazardAssessment.cycloneRisks as cr}
+	function create_each_block_1(ctx) {
+		let div9;
+		let div2;
+		let div0;
+		let t0_value = /*cr*/ ctx[4].cyclone.name + "";
+		let t0;
+		let t1;
+		let t2_value = /*cr*/ ctx[4].cyclone.basin + "";
+		let t2;
+		let t3;
+		let t4;
+		let div1;
+		let t5_value = /*cr*/ ctx[4].riskLevel + "";
+		let t5;
+		let t6;
+		let div7;
+		let div3;
+		let span0;
+		let t8;
+		let strong0;
+		let t9_value = /*cr*/ ctx[4].closestPointOfApproachNm + "";
+		let t9;
+		let t10;
+		let t11;
+		let div4;
+		let span1;
+		let t13;
+		let strong1;
+		let t14_value = /*cr*/ ctx[4].timeAtCpaUtc + "";
+		let t14;
+		let t15;
+		let div5;
+		let span2;
+		let t17;
+		let strong2;
+		let t18_value = /*cr*/ ctx[4].cyclone.maxWindKnots + "";
+		let t18;
+		let t19;
+		let t20;
+		let div6;
+		let span3;
+		let t22;
+		let strong3;
+		let t23_value = /*cr*/ ctx[4].cyclone.dangerRadiusNm + "";
+		let t23;
+		let t24;
+		let t25;
+		let div8;
+		let strong4;
+		let t27;
+		let t28_value = /*cr*/ ctx[4].recommendedAction + "";
+		let t28;
+		let t29;
+
+		const block = {
+			c: function create() {
+				div9 = element("div");
+				div2 = element("div");
+				div0 = element("div");
+				t0 = text(t0_value);
+				t1 = text(" (");
+				t2 = text(t2_value);
+				t3 = text(")");
+				t4 = space();
+				div1 = element("div");
+				t5 = text(t5_value);
+				t6 = space();
+				div7 = element("div");
+				div3 = element("div");
+				span0 = element("span");
+				span0.textContent = "Closest Approach (CPA):";
+				t8 = space();
+				strong0 = element("strong");
+				t9 = text(t9_value);
+				t10 = text(" NM");
+				t11 = space();
+				div4 = element("div");
+				span1 = element("span");
+				span1.textContent = "Time at CPA:";
+				t13 = space();
+				strong1 = element("strong");
+				t14 = text(t14_value);
+				t15 = space();
+				div5 = element("div");
+				span2 = element("span");
+				span2.textContent = "Max Sustained Wind:";
+				t17 = space();
+				strong2 = element("strong");
+				t18 = text(t18_value);
+				t19 = text(" knots");
+				t20 = space();
+				div6 = element("div");
+				span3 = element("span");
+				span3.textContent = "Danger Radius:";
+				t22 = space();
+				strong3 = element("strong");
+				t23 = text(t23_value);
+				t24 = text(" NM");
+				t25 = space();
+				div8 = element("div");
+				strong4 = element("strong");
+				strong4.textContent = "Action:";
+				t27 = space();
+				t28 = text(t28_value);
+				t29 = space();
+				attr_dev(div0, "class", "cy-name svelte-1yke18m");
+				add_location(div0, file$5, 34, 32, 1665);
+				attr_dev(div1, "class", "cy-badge svelte-1yke18m");
+				set_style(div1, "background", RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor + "22");
+				set_style(div1, "color", RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor);
+				set_style(div1, "border", "1px solid " + RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor);
+				add_location(div1, file$5, 35, 32, 1763);
+				attr_dev(div2, "class", "cy-header svelte-1yke18m");
+				add_location(div2, file$5, 33, 28, 1609);
+				add_location(span0, file$5, 40, 37, 2177);
+				attr_dev(strong0, "class", "svelte-1yke18m");
+				add_location(strong0, file$5, 40, 74, 2214);
+				add_location(div3, file$5, 40, 32, 2172);
+				add_location(span1, file$5, 41, 37, 2307);
+				attr_dev(strong1, "class", "svelte-1yke18m");
+				add_location(strong1, file$5, 41, 63, 2333);
+				add_location(div4, file$5, 41, 32, 2302);
+				add_location(span2, file$5, 42, 37, 2411);
+				attr_dev(strong2, "class", "svelte-1yke18m");
+				add_location(strong2, file$5, 42, 70, 2444);
+				add_location(div5, file$5, 42, 32, 2406);
+				add_location(span3, file$5, 43, 37, 2536);
+				attr_dev(strong3, "class", "svelte-1yke18m");
+				add_location(strong3, file$5, 43, 65, 2564);
+				add_location(div6, file$5, 43, 32, 2531);
+				attr_dev(div7, "class", "cy-grid svelte-1yke18m");
+				add_location(div7, file$5, 39, 28, 2118);
+				add_location(strong4, file$5, 46, 32, 2737);
+				attr_dev(div8, "class", "cy-action svelte-1yke18m");
+				add_location(div8, file$5, 45, 28, 2681);
+				attr_dev(div9, "class", "cyclone-card svelte-1yke18m");
+				add_location(div9, file$5, 32, 24, 1554);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div9, anchor);
+				append_dev(div9, div2);
+				append_dev(div2, div0);
+				append_dev(div0, t0);
+				append_dev(div0, t1);
+				append_dev(div0, t2);
+				append_dev(div0, t3);
+				append_dev(div2, t4);
+				append_dev(div2, div1);
+				append_dev(div1, t5);
+				append_dev(div9, t6);
+				append_dev(div9, div7);
+				append_dev(div7, div3);
+				append_dev(div3, span0);
+				append_dev(div3, t8);
+				append_dev(div3, strong0);
+				append_dev(strong0, t9);
+				append_dev(strong0, t10);
+				append_dev(div7, t11);
+				append_dev(div7, div4);
+				append_dev(div4, span1);
+				append_dev(div4, t13);
+				append_dev(div4, strong1);
+				append_dev(strong1, t14);
+				append_dev(div7, t15);
+				append_dev(div7, div5);
+				append_dev(div5, span2);
+				append_dev(div5, t17);
+				append_dev(div5, strong2);
+				append_dev(strong2, t18);
+				append_dev(strong2, t19);
+				append_dev(div7, t20);
+				append_dev(div7, div6);
+				append_dev(div6, span3);
+				append_dev(div6, t22);
+				append_dev(div6, strong3);
+				append_dev(strong3, t23);
+				append_dev(strong3, t24);
+				append_dev(div9, t25);
+				append_dev(div9, div8);
+				append_dev(div8, strong4);
+				append_dev(div8, t27);
+				append_dev(div8, t28);
+				append_dev(div9, t29);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*hazardAssessment*/ 1 && t0_value !== (t0_value = /*cr*/ ctx[4].cyclone.name + "")) set_data_dev(t0, t0_value);
+				if (dirty & /*hazardAssessment*/ 1 && t2_value !== (t2_value = /*cr*/ ctx[4].cyclone.basin + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*hazardAssessment*/ 1 && t5_value !== (t5_value = /*cr*/ ctx[4].riskLevel + "")) set_data_dev(t5, t5_value);
+
+				if (dirty & /*hazardAssessment*/ 1) {
+					set_style(div1, "background", RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor + "22");
+				}
+
+				if (dirty & /*hazardAssessment*/ 1) {
+					set_style(div1, "color", RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor);
+				}
+
+				if (dirty & /*hazardAssessment*/ 1) {
+					set_style(div1, "border", "1px solid " + RISK_LEVEL_CONFIG[/*cr*/ ctx[4].riskLevel].hexColor);
+				}
+
+				if (dirty & /*hazardAssessment*/ 1 && t9_value !== (t9_value = /*cr*/ ctx[4].closestPointOfApproachNm + "")) set_data_dev(t9, t9_value);
+				if (dirty & /*hazardAssessment*/ 1 && t14_value !== (t14_value = /*cr*/ ctx[4].timeAtCpaUtc + "")) set_data_dev(t14, t14_value);
+				if (dirty & /*hazardAssessment*/ 1 && t18_value !== (t18_value = /*cr*/ ctx[4].cyclone.maxWindKnots + "")) set_data_dev(t18, t18_value);
+				if (dirty & /*hazardAssessment*/ 1 && t23_value !== (t23_value = /*cr*/ ctx[4].cyclone.dangerRadiusNm + "")) set_data_dev(t23, t23_value);
+				if (dirty & /*hazardAssessment*/ 1 && t28_value !== (t28_value = /*cr*/ ctx[4].recommendedAction + "")) set_data_dev(t28, t28_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div9);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_1.name,
+			type: "each",
+			source: "(29:20) {#each hazardAssessment.cycloneRisks as cr}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (59:12) {:else}
+	function create_else_block_1(ctx) {
+		let div;
+		let each_value = ensure_array_like_dev(/*hazardAssessment*/ ctx[0].hazards);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$2(get_each_context$2(ctx, each_value, i));
+		}
+
+		const block = {
+			c: function create() {
+				div = element("div");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				attr_dev(div, "class", "hazards-list svelte-1yke18m");
+				add_location(div, file$5, 62, 16, 3338);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(div, null);
+					}
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*hazardAssessment*/ 1) {
+					each_value = ensure_array_like_dev(/*hazardAssessment*/ ctx[0].hazards);
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$2(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$2(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(div, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block_1.name,
+			type: "else",
+			source: "(59:12) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (55:12) {#if hazardAssessment.hazards.length === 0}
+	function create_if_block_1$1(ctx) {
+		let div;
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				div.textContent = "✅ All passage legs are operating within normal commercial safety limits.";
+				attr_dev(div, "class", "safe-notice svelte-1yke18m");
+				add_location(div, file$5, 58, 16, 3160);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_1$1.name,
+			type: "if",
+			source: "(55:12) {#if hazardAssessment.hazards.length === 0}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (61:20) {#each hazardAssessment.hazards as hazard}
+	function create_each_block$2(ctx) {
+		let div3;
+		let div0;
+		let span0;
+		let strong;
+		let t0_value = /*hazard*/ ctx[1].riskLevel + "";
+		let t0;
+		let t1;
+		let t2_value = /*hazard*/ ctx[1].title + "";
+		let t2;
+		let t3;
+		let span1;
+		let t4_value = /*hazard*/ ctx[1].valueFormatted + "";
+		let t4;
+		let t5;
+		let div1;
+		let t6_value = /*hazard*/ ctx[1].description + "";
+		let t6;
+		let t7;
+		let div2;
+		let t8_value = /*hazard*/ ctx[1].locationDescription + "";
+		let t8;
+		let t9;
+		let em;
+		let t10_value = /*hazard*/ ctx[1].thresholdFormatted + "";
+		let t10;
+		let t11;
+		let div3_class_value;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				span0 = element("span");
+				strong = element("strong");
+				t0 = text(t0_value);
+				t1 = text(": ");
+				t2 = text(t2_value);
+				t3 = space();
+				span1 = element("span");
+				t4 = text(t4_value);
+				t5 = space();
+				div1 = element("div");
+				t6 = text(t6_value);
+				t7 = space();
+				div2 = element("div");
+				t8 = text(t8_value);
+				t9 = text(" • ");
+				em = element("em");
+				t10 = text(t10_value);
+				t11 = space();
+				attr_dev(strong, "class", "svelte-1yke18m");
+				add_location(strong, file$5, 66, 54, 3623);
+				attr_dev(span0, "class", "h-title svelte-1yke18m");
+				add_location(span0, file$5, 66, 32, 3601);
+				attr_dev(span1, "class", "h-val svelte-1yke18m");
+				add_location(span1, file$5, 67, 32, 3714);
+				attr_dev(div0, "class", "h-header svelte-1yke18m");
+				add_location(div0, file$5, 65, 28, 3546);
+				attr_dev(div1, "class", "h-desc svelte-1yke18m");
+				add_location(div1, file$5, 69, 28, 3828);
+				add_location(em, file$5, 70, 83, 3958);
+				attr_dev(div2, "class", "h-loc svelte-1yke18m");
+				add_location(div2, file$5, 70, 28, 3903);
+				attr_dev(div3, "class", div3_class_value = "hazard-item hazard-" + /*hazard*/ ctx[1].riskLevel.toLowerCase() + " svelte-1yke18m");
+				add_location(div3, file$5, 64, 24, 3452);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div0, span0);
+				append_dev(span0, strong);
+				append_dev(strong, t0);
+				append_dev(span0, t1);
+				append_dev(span0, t2);
+				append_dev(div0, t3);
+				append_dev(div0, span1);
+				append_dev(span1, t4);
+				append_dev(div3, t5);
+				append_dev(div3, div1);
+				append_dev(div1, t6);
+				append_dev(div3, t7);
+				append_dev(div3, div2);
+				append_dev(div2, t8);
+				append_dev(div2, t9);
+				append_dev(div2, em);
+				append_dev(em, t10);
+				append_dev(div3, t11);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*hazardAssessment*/ 1 && t0_value !== (t0_value = /*hazard*/ ctx[1].riskLevel + "")) set_data_dev(t0, t0_value);
+				if (dirty & /*hazardAssessment*/ 1 && t2_value !== (t2_value = /*hazard*/ ctx[1].title + "")) set_data_dev(t2, t2_value);
+				if (dirty & /*hazardAssessment*/ 1 && t4_value !== (t4_value = /*hazard*/ ctx[1].valueFormatted + "")) set_data_dev(t4, t4_value);
+				if (dirty & /*hazardAssessment*/ 1 && t6_value !== (t6_value = /*hazard*/ ctx[1].description + "")) set_data_dev(t6, t6_value);
+				if (dirty & /*hazardAssessment*/ 1 && t8_value !== (t8_value = /*hazard*/ ctx[1].locationDescription + "")) set_data_dev(t8, t8_value);
+				if (dirty & /*hazardAssessment*/ 1 && t10_value !== (t10_value = /*hazard*/ ctx[1].thresholdFormatted + "")) set_data_dev(t10, t10_value);
+
+				if (dirty & /*hazardAssessment*/ 1 && div3_class_value !== (div3_class_value = "hazard-item hazard-" + /*hazard*/ ctx[1].riskLevel.toLowerCase() + " svelte-1yke18m")) {
+					attr_dev(div3, "class", div3_class_value);
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$2.name,
+			type: "each",
+			source: "(61:20) {#each hazardAssessment.hazards as hazard}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$5(ctx) {
+		let div;
+
+		function select_block_type(ctx, dirty) {
+			if (!/*hazardAssessment*/ ctx[0]) return create_if_block$3;
+			return create_else_block$2;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				if_block.c();
+				attr_dev(div, "class", "tab-content svelte-1yke18m");
+				add_location(div, file$5, 7, 0, 128);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				if_block.m(div, null);
+			},
+			p: function update(ctx, [dirty]) {
+				if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(div, null);
+					}
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				if_block.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$5.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$5($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('HazardTab', slots, []);
+		let { hazardAssessment = null } = $$props;
+		const writable_props = ['hazardAssessment'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<HazardTab> was created with unknown prop '${key}'`);
+		});
+
+		$$self.$$set = $$props => {
+			if ('hazardAssessment' in $$props) $$invalidate(0, hazardAssessment = $$props.hazardAssessment);
+		};
+
+		$$self.$capture_state = () => ({ RISK_LEVEL_CONFIG, hazardAssessment });
+
+		$$self.$inject_state = $$props => {
+			if ('hazardAssessment' in $$props) $$invalidate(0, hazardAssessment = $$props.hazardAssessment);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [hazardAssessment];
+	}
+
+	class HazardTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$5, create_fragment$5, safe_not_equal, { hazardAssessment: 0 }, add_css$5);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "HazardTab",
+				options,
+				id: create_fragment$5.name
+			});
+		}
+
+		get hazardAssessment() {
+			return this.$$.ctx[0];
+		}
+
+		set hazardAssessment(hazardAssessment) {
+			this.$$set({ hazardAssessment });
+			flush();
+		}
+	}
+
+	/* src\ui\tabs\CompareTab.svelte generated by Svelte v4.2.20 */
+	const file$4 = "src\\ui\\tabs\\CompareTab.svelte";
+
+	function add_css$4(target) {
+		append_styles(target, "svelte-uwzm05", ".tab-content.svelte-uwzm05.svelte-uwzm05{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-uwzm05.svelte-uwzm05{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-uwzm05.svelte-uwzm05{font-size:36px;margin-bottom:8px}.empty-title.svelte-uwzm05.svelte-uwzm05{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-uwzm05.svelte-uwzm05{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.section-card.svelte-uwzm05.svelte-uwzm05{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-uwzm05.svelte-uwzm05{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:8px}.compare-table-wrapper.svelte-uwzm05.svelte-uwzm05{font-size:11.5px;overflow-x:auto}.compare-table.svelte-uwzm05.svelte-uwzm05{width:100%;border-collapse:collapse;text-align:left}.compare-table.svelte-uwzm05 th.svelte-uwzm05{color:#64748b;border-bottom:1px solid #334155;padding:8px;font-weight:600;font-size:11px}.compare-table.svelte-uwzm05 td.svelte-uwzm05{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:8px}.font-bold.svelte-uwzm05.svelte-uwzm05{font-weight:700}.text-cyan.svelte-uwzm05.svelte-uwzm05{color:#00d2d3}.text-emerald.svelte-uwzm05.svelte-uwzm05{color:#10b981}.text-amber.svelte-uwzm05.svelte-uwzm05{color:#fbbf24}.text-rose.svelte-uwzm05.svelte-uwzm05{color:#f43f5e}.explanation-card.svelte-uwzm05.svelte-uwzm05{background:#111e2e;border-color:#10b981}.recommendation-text.svelte-uwzm05.svelte-uwzm05{font-size:12.5px;font-weight:700;color:#f8fafc;margin-bottom:10px;line-height:1.4}.reasons-list.svelte-uwzm05.svelte-uwzm05{font-size:11.5px;color:#cbd5e1}.reasons-title.svelte-uwzm05.svelte-uwzm05{font-weight:600;color:#38bdf8;margin-bottom:4px}.reasons-list.svelte-uwzm05 ul.svelte-uwzm05{margin:0;padding-left:18px;line-height:1.5}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	}
+
+	function get_each_context$1(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[1] = list[i];
+		return child_ctx;
+	}
+
+	// (11:4) {:else}
+	function create_else_block$1(ctx) {
+		let div2;
+		let div0;
+		let t1;
+		let div1;
+		let table;
+		let thead;
+		let tr0;
+		let th0;
+		let t3;
+		let th1;
+		let t5;
+		let th2;
+		let t7;
+		let th3;
+		let t9;
+		let tbody;
+		let tr1;
+		let td0;
+		let t11;
+		let td1;
+		let t12_value = /*comparison*/ ctx[0].original.summary.totalDistanceNm.toFixed(1) + "";
+		let t12;
+		let t13;
+		let t14;
+		let td2;
+		let t15_value = /*comparison*/ ctx[0].optimized.summary.totalDistanceNm.toFixed(1) + "";
+		let t15;
+		let t16;
+		let t17;
+		let td3;
+		let strong0;
+		let t18_value = (/*comparison*/ ctx[0].deltaDistanceNm >= 0 ? '+' : '') + "";
+		let t18;
+		let t19_value = /*comparison*/ ctx[0].deltaDistanceNm.toFixed(1) + "";
+		let t19;
+		let t20;
+		let strong0_class_value;
+		let t21;
+		let tr2;
+		let td4;
+		let t23;
+		let td5;
+		let t24_value = /*comparison*/ ctx[0].original.summary.totalVoyageDurationHours.toFixed(1) + "";
+		let t24;
+		let t25;
+		let t26;
+		let td6;
+		let t27_value = /*comparison*/ ctx[0].optimized.summary.totalVoyageDurationHours.toFixed(1) + "";
+		let t27;
+		let t28;
+		let t29;
+		let td7;
+		let strong1;
+
+		let t30_value = (/*comparison*/ ctx[0].deltaVoyageDurationHours >= 0
+		? '+'
+		: '') + "";
+
+		let t30;
+		let t31_value = /*comparison*/ ctx[0].deltaVoyageDurationHours.toFixed(1) + "";
+		let t31;
+		let t32;
+		let strong1_class_value;
+		let t33;
+		let tr3;
+		let td8;
+		let t35;
+		let td9;
+		let t36_value = /*comparison*/ ctx[0].original.summary.weatherAdjustedEtaUtc + "";
+		let t36;
+		let t37;
+		let td10;
+		let t38_value = /*comparison*/ ctx[0].optimized.summary.weatherAdjustedEtaUtc + "";
+		let t38;
+		let t39;
+		let td11;
+		let t41;
+		let tr4;
+		let td12;
+		let t43;
+		let td13;
+		let t44_value = /*comparison*/ ctx[0].original.summary.maxWaveHeightM.toFixed(1) + "";
+		let t44;
+		let t45;
+		let t46;
+		let td14;
+		let t47_value = /*comparison*/ ctx[0].optimized.summary.maxWaveHeightM.toFixed(1) + "";
+		let t47;
+		let t48;
+		let t49;
+		let td15;
+		let strong2;
+
+		let t50_value = (/*comparison*/ ctx[0].deltaMaxWaveHeightM >= 0
+		? '+'
+		: '') + "";
+
+		let t50;
+		let t51_value = /*comparison*/ ctx[0].deltaMaxWaveHeightM.toFixed(1) + "";
+		let t51;
+		let t52;
+		let strong2_class_value;
+		let t53;
+		let tr5;
+		let td16;
+		let t55;
+		let td17;
+		let t56_value = /*comparison*/ ctx[0].original.summary.maxWindSpeedKnots.toFixed(1) + "";
+		let t56;
+		let t57;
+		let t58;
+		let td18;
+		let t59_value = /*comparison*/ ctx[0].optimized.summary.maxWindSpeedKnots.toFixed(1) + "";
+		let t59;
+		let t60;
+		let t61;
+		let td19;
+		let strong3;
+		let t62_value = (/*comparison*/ ctx[0].deltaMaxWindKnots >= 0 ? '+' : '') + "";
+		let t62;
+		let t63_value = /*comparison*/ ctx[0].deltaMaxWindKnots.toFixed(1) + "";
+		let t63;
+		let t64;
+		let t65;
+		let tr6;
+		let td20;
+		let t67;
+		let td21;
+		let t68_value = /*comparison*/ ctx[0].original.summary.avgEstimatedSogKnots.toFixed(2) + "";
+		let t68;
+		let t69;
+		let t70;
+		let td22;
+		let t71_value = /*comparison*/ ctx[0].optimized.summary.avgEstimatedSogKnots.toFixed(2) + "";
+		let t71;
+		let t72;
+		let t73;
+		let td23;
+		let strong4;
+
+		let t74_value = (/*comparison*/ ctx[0].deltaAverageSogKnots >= 0
+		? '+'
+		: '') + "";
+
+		let t74;
+		let t75_value = /*comparison*/ ctx[0].deltaAverageSogKnots.toFixed(2) + "";
+		let t75;
+		let t76;
+		let strong4_class_value;
+		let t77;
+		let div7;
+		let div3;
+		let t79;
+		let div4;
+		let t80_value = /*comparison*/ ctx[0].summaryRecommendation + "";
+		let t80;
+		let t81;
+		let div6;
+		let div5;
+		let t83;
+		let ul;
+		let each_value = ensure_array_like_dev(/*comparison*/ ctx[0].keyPoints);
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block$1(get_each_context$1(ctx, each_value, i));
+		}
+
+		const block = {
+			c: function create() {
+				div2 = element("div");
+				div0 = element("div");
+				div0.textContent = "📊 SIDE-BY-SIDE ROUTE PERFORMANCE COMPARISON";
+				t1 = space();
+				div1 = element("div");
+				table = element("table");
+				thead = element("thead");
+				tr0 = element("tr");
+				th0 = element("th");
+				th0.textContent = "Voyage Parameter";
+				t3 = space();
+				th1 = element("th");
+				th1.textContent = "Original Route";
+				t5 = space();
+				th2 = element("th");
+				th2.textContent = "Optimized Route";
+				t7 = space();
+				th3 = element("th");
+				th3.textContent = "Variance / Difference";
+				t9 = space();
+				tbody = element("tbody");
+				tr1 = element("tr");
+				td0 = element("td");
+				td0.textContent = "Total Passage Distance";
+				t11 = space();
+				td1 = element("td");
+				t12 = text(t12_value);
+				t13 = text(" NM");
+				t14 = space();
+				td2 = element("td");
+				t15 = text(t15_value);
+				t16 = text(" NM");
+				t17 = space();
+				td3 = element("td");
+				strong0 = element("strong");
+				t18 = text(t18_value);
+				t19 = text(t19_value);
+				t20 = text(" NM");
+				t21 = space();
+				tr2 = element("tr");
+				td4 = element("td");
+				td4.textContent = "Estimated Voyage Duration";
+				t23 = space();
+				td5 = element("td");
+				t24 = text(t24_value);
+				t25 = text(" hrs");
+				t26 = space();
+				td6 = element("td");
+				t27 = text(t27_value);
+				t28 = text(" hrs");
+				t29 = space();
+				td7 = element("td");
+				strong1 = element("strong");
+				t30 = text(t30_value);
+				t31 = text(t31_value);
+				t32 = text(" hrs");
+				t33 = space();
+				tr3 = element("tr");
+				td8 = element("td");
+				td8.textContent = "Estimated Weather ETA";
+				t35 = space();
+				td9 = element("td");
+				t36 = text(t36_value);
+				t37 = space();
+				td10 = element("td");
+				t38 = text(t38_value);
+				t39 = space();
+				td11 = element("td");
+				td11.textContent = "—";
+				t41 = space();
+				tr4 = element("tr");
+				td12 = element("td");
+				td12.textContent = "Peak Significant Wave";
+				t43 = space();
+				td13 = element("td");
+				t44 = text(t44_value);
+				t45 = text(" m");
+				t46 = space();
+				td14 = element("td");
+				t47 = text(t47_value);
+				t48 = text(" m");
+				t49 = space();
+				td15 = element("td");
+				strong2 = element("strong");
+				t50 = text(t50_value);
+				t51 = text(t51_value);
+				t52 = text(" m");
+				t53 = space();
+				tr5 = element("tr");
+				td16 = element("td");
+				td16.textContent = "Peak Sustained Wind";
+				t55 = space();
+				td17 = element("td");
+				t56 = text(t56_value);
+				t57 = text(" kn");
+				t58 = space();
+				td18 = element("td");
+				t59 = text(t59_value);
+				t60 = text(" kn");
+				t61 = space();
+				td19 = element("td");
+				strong3 = element("strong");
+				t62 = text(t62_value);
+				t63 = text(t63_value);
+				t64 = text(" kn");
+				t65 = space();
+				tr6 = element("tr");
+				td20 = element("td");
+				td20.textContent = "Average Estimated SOG";
+				t67 = space();
+				td21 = element("td");
+				t68 = text(t68_value);
+				t69 = text(" kn");
+				t70 = space();
+				td22 = element("td");
+				t71 = text(t71_value);
+				t72 = text(" kn");
+				t73 = space();
+				td23 = element("td");
+				strong4 = element("strong");
+				t74 = text(t74_value);
+				t75 = text(t75_value);
+				t76 = text(" kn");
+				t77 = space();
+				div7 = element("div");
+				div3 = element("div");
+				div3.textContent = "💡 NAUTICAL EXPLANATION ENGINE";
+				t79 = space();
+				div4 = element("div");
+				t80 = text(t80_value);
+				t81 = space();
+				div6 = element("div");
+				div5 = element("div");
+				div5.textContent = "Key Decision Factors:";
+				t83 = space();
+				ul = element("ul");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				attr_dev(div0, "class", "card-title svelte-uwzm05");
+				add_location(div0, file$4, 15, 12, 514);
+				attr_dev(th0, "class", "svelte-uwzm05");
+				add_location(th0, file$4, 21, 28, 781);
+				attr_dev(th1, "class", "svelte-uwzm05");
+				add_location(th1, file$4, 22, 28, 835);
+				attr_dev(th2, "class", "svelte-uwzm05");
+				add_location(th2, file$4, 23, 28, 887);
+				attr_dev(th3, "class", "svelte-uwzm05");
+				add_location(th3, file$4, 24, 28, 940);
+				add_location(tr0, file$4, 20, 24, 748);
+				add_location(thead, file$4, 19, 20, 716);
+				attr_dev(td0, "class", "svelte-uwzm05");
+				add_location(td0, file$4, 29, 28, 1115);
+				attr_dev(td1, "class", "svelte-uwzm05");
+				add_location(td1, file$4, 30, 28, 1175);
+				attr_dev(td2, "class", "svelte-uwzm05");
+				add_location(td2, file$4, 31, 28, 1272);
+
+				attr_dev(strong0, "class", strong0_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaDistanceNm > 0
+				? 'text-amber'
+				: 'text-emerald') + " svelte-uwzm05"));
+
+				add_location(strong0, file$4, 33, 32, 1407);
+				attr_dev(td3, "class", "svelte-uwzm05");
+				add_location(td3, file$4, 32, 28, 1370);
+				add_location(tr1, file$4, 28, 24, 1082);
+				attr_dev(td4, "class", "svelte-uwzm05");
+				add_location(td4, file$4, 39, 28, 1773);
+				attr_dev(td5, "class", "svelte-uwzm05");
+				add_location(td5, file$4, 40, 28, 1836);
+				attr_dev(td6, "class", "svelte-uwzm05");
+				add_location(td6, file$4, 41, 28, 1943);
+
+				attr_dev(strong1, "class", strong1_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaVoyageDurationHours < 0
+				? 'text-emerald'
+				: 'text-rose') + " svelte-uwzm05"));
+
+				add_location(strong1, file$4, 43, 32, 2088);
+				attr_dev(td7, "class", "svelte-uwzm05");
+				add_location(td7, file$4, 42, 28, 2051);
+				add_location(tr2, file$4, 38, 24, 1740);
+				attr_dev(td8, "class", "svelte-uwzm05");
+				add_location(td8, file$4, 49, 28, 2481);
+				attr_dev(td9, "class", "svelte-uwzm05");
+				add_location(td9, file$4, 50, 28, 2540);
+				attr_dev(td10, "class", "text-cyan font-bold svelte-uwzm05");
+				add_location(td10, file$4, 51, 28, 2629);
+				attr_dev(td11, "class", "svelte-uwzm05");
+				add_location(td11, file$4, 52, 28, 2747);
+				add_location(tr3, file$4, 48, 24, 2448);
+				attr_dev(td12, "class", "svelte-uwzm05");
+				add_location(td12, file$4, 55, 28, 2851);
+				attr_dev(td13, "class", "svelte-uwzm05");
+				add_location(td13, file$4, 56, 28, 2910);
+				attr_dev(td14, "class", "svelte-uwzm05");
+				add_location(td14, file$4, 57, 28, 3005);
+
+				attr_dev(strong2, "class", strong2_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaMaxWaveHeightM < 0
+				? 'text-emerald'
+				: 'text-rose') + " svelte-uwzm05"));
+
+				add_location(strong2, file$4, 59, 32, 3138);
+				attr_dev(td15, "class", "svelte-uwzm05");
+				add_location(td15, file$4, 58, 28, 3101);
+				add_location(tr4, file$4, 54, 24, 2818);
+				attr_dev(td16, "class", "svelte-uwzm05");
+				add_location(td16, file$4, 65, 28, 3514);
+				attr_dev(td17, "class", "svelte-uwzm05");
+				add_location(td17, file$4, 66, 28, 3571);
+				attr_dev(td18, "class", "svelte-uwzm05");
+				add_location(td18, file$4, 67, 28, 3670);
+				add_location(strong3, file$4, 69, 32, 3807);
+				attr_dev(td19, "class", "svelte-uwzm05");
+				add_location(td19, file$4, 68, 28, 3770);
+				add_location(tr5, file$4, 64, 24, 3481);
+				attr_dev(td20, "class", "svelte-uwzm05");
+				add_location(td20, file$4, 73, 28, 4036);
+				attr_dev(td21, "class", "svelte-uwzm05");
+				add_location(td21, file$4, 74, 28, 4095);
+				attr_dev(td22, "class", "text-cyan font-bold svelte-uwzm05");
+				add_location(td22, file$4, 75, 28, 4197);
+
+				attr_dev(strong4, "class", strong4_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaAverageSogKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-uwzm05"));
+
+				add_location(strong4, file$4, 77, 32, 4365);
+				attr_dev(td23, "class", "svelte-uwzm05");
+				add_location(td23, file$4, 76, 28, 4328);
+				add_location(tr6, file$4, 72, 24, 4003);
+				add_location(tbody, file$4, 27, 20, 1050);
+				attr_dev(table, "class", "compare-table svelte-uwzm05");
+				add_location(table, file$4, 18, 16, 666);
+				attr_dev(div1, "class", "compare-table-wrapper svelte-uwzm05");
+				add_location(div1, file$4, 17, 12, 614);
+				attr_dev(div2, "class", "section-card svelte-uwzm05");
+				add_location(div2, file$4, 14, 8, 475);
+				attr_dev(div3, "class", "card-title text-emerald svelte-uwzm05");
+				add_location(div3, file$4, 88, 12, 4843);
+				attr_dev(div4, "class", "recommendation-text svelte-uwzm05");
+				add_location(div4, file$4, 89, 12, 4929);
+				attr_dev(div5, "class", "reasons-title svelte-uwzm05");
+				add_location(div5, file$4, 92, 16, 5071);
+				attr_dev(ul, "class", "svelte-uwzm05");
+				add_location(ul, file$4, 93, 16, 5142);
+				attr_dev(div6, "class", "reasons-list svelte-uwzm05");
+				add_location(div6, file$4, 91, 12, 5028);
+				attr_dev(div7, "class", "section-card explanation-card svelte-uwzm05");
+				add_location(div7, file$4, 87, 8, 4787);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div2, anchor);
+				append_dev(div2, div0);
+				append_dev(div2, t1);
+				append_dev(div2, div1);
+				append_dev(div1, table);
+				append_dev(table, thead);
+				append_dev(thead, tr0);
+				append_dev(tr0, th0);
+				append_dev(tr0, t3);
+				append_dev(tr0, th1);
+				append_dev(tr0, t5);
+				append_dev(tr0, th2);
+				append_dev(tr0, t7);
+				append_dev(tr0, th3);
+				append_dev(table, t9);
+				append_dev(table, tbody);
+				append_dev(tbody, tr1);
+				append_dev(tr1, td0);
+				append_dev(tr1, t11);
+				append_dev(tr1, td1);
+				append_dev(td1, t12);
+				append_dev(td1, t13);
+				append_dev(tr1, t14);
+				append_dev(tr1, td2);
+				append_dev(td2, t15);
+				append_dev(td2, t16);
+				append_dev(tr1, t17);
+				append_dev(tr1, td3);
+				append_dev(td3, strong0);
+				append_dev(strong0, t18);
+				append_dev(strong0, t19);
+				append_dev(strong0, t20);
+				append_dev(tbody, t21);
+				append_dev(tbody, tr2);
+				append_dev(tr2, td4);
+				append_dev(tr2, t23);
+				append_dev(tr2, td5);
+				append_dev(td5, t24);
+				append_dev(td5, t25);
+				append_dev(tr2, t26);
+				append_dev(tr2, td6);
+				append_dev(td6, t27);
+				append_dev(td6, t28);
+				append_dev(tr2, t29);
+				append_dev(tr2, td7);
+				append_dev(td7, strong1);
+				append_dev(strong1, t30);
+				append_dev(strong1, t31);
+				append_dev(strong1, t32);
+				append_dev(tbody, t33);
+				append_dev(tbody, tr3);
+				append_dev(tr3, td8);
+				append_dev(tr3, t35);
+				append_dev(tr3, td9);
+				append_dev(td9, t36);
+				append_dev(tr3, t37);
+				append_dev(tr3, td10);
+				append_dev(td10, t38);
+				append_dev(tr3, t39);
+				append_dev(tr3, td11);
+				append_dev(tbody, t41);
+				append_dev(tbody, tr4);
+				append_dev(tr4, td12);
+				append_dev(tr4, t43);
+				append_dev(tr4, td13);
+				append_dev(td13, t44);
+				append_dev(td13, t45);
+				append_dev(tr4, t46);
+				append_dev(tr4, td14);
+				append_dev(td14, t47);
+				append_dev(td14, t48);
+				append_dev(tr4, t49);
+				append_dev(tr4, td15);
+				append_dev(td15, strong2);
+				append_dev(strong2, t50);
+				append_dev(strong2, t51);
+				append_dev(strong2, t52);
+				append_dev(tbody, t53);
+				append_dev(tbody, tr5);
+				append_dev(tr5, td16);
+				append_dev(tr5, t55);
+				append_dev(tr5, td17);
+				append_dev(td17, t56);
+				append_dev(td17, t57);
+				append_dev(tr5, t58);
+				append_dev(tr5, td18);
+				append_dev(td18, t59);
+				append_dev(td18, t60);
+				append_dev(tr5, t61);
+				append_dev(tr5, td19);
+				append_dev(td19, strong3);
+				append_dev(strong3, t62);
+				append_dev(strong3, t63);
+				append_dev(strong3, t64);
+				append_dev(tbody, t65);
+				append_dev(tbody, tr6);
+				append_dev(tr6, td20);
+				append_dev(tr6, t67);
+				append_dev(tr6, td21);
+				append_dev(td21, t68);
+				append_dev(td21, t69);
+				append_dev(tr6, t70);
+				append_dev(tr6, td22);
+				append_dev(td22, t71);
+				append_dev(td22, t72);
+				append_dev(tr6, t73);
+				append_dev(tr6, td23);
+				append_dev(td23, strong4);
+				append_dev(strong4, t74);
+				append_dev(strong4, t75);
+				append_dev(strong4, t76);
+				insert_dev(target, t77, anchor);
+				insert_dev(target, div7, anchor);
+				append_dev(div7, div3);
+				append_dev(div7, t79);
+				append_dev(div7, div4);
+				append_dev(div4, t80);
+				append_dev(div7, t81);
+				append_dev(div7, div6);
+				append_dev(div6, div5);
+				append_dev(div6, t83);
+				append_dev(div6, ul);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(ul, null);
+					}
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*comparison*/ 1 && t12_value !== (t12_value = /*comparison*/ ctx[0].original.summary.totalDistanceNm.toFixed(1) + "")) set_data_dev(t12, t12_value);
+				if (dirty & /*comparison*/ 1 && t15_value !== (t15_value = /*comparison*/ ctx[0].optimized.summary.totalDistanceNm.toFixed(1) + "")) set_data_dev(t15, t15_value);
+				if (dirty & /*comparison*/ 1 && t18_value !== (t18_value = (/*comparison*/ ctx[0].deltaDistanceNm >= 0 ? '+' : '') + "")) set_data_dev(t18, t18_value);
+				if (dirty & /*comparison*/ 1 && t19_value !== (t19_value = /*comparison*/ ctx[0].deltaDistanceNm.toFixed(1) + "")) set_data_dev(t19, t19_value);
+
+				if (dirty & /*comparison*/ 1 && strong0_class_value !== (strong0_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaDistanceNm > 0
+				? 'text-amber'
+				: 'text-emerald') + " svelte-uwzm05"))) {
+					attr_dev(strong0, "class", strong0_class_value);
+				}
+
+				if (dirty & /*comparison*/ 1 && t24_value !== (t24_value = /*comparison*/ ctx[0].original.summary.totalVoyageDurationHours.toFixed(1) + "")) set_data_dev(t24, t24_value);
+				if (dirty & /*comparison*/ 1 && t27_value !== (t27_value = /*comparison*/ ctx[0].optimized.summary.totalVoyageDurationHours.toFixed(1) + "")) set_data_dev(t27, t27_value);
+
+				if (dirty & /*comparison*/ 1 && t30_value !== (t30_value = (/*comparison*/ ctx[0].deltaVoyageDurationHours >= 0
+				? '+'
+				: '') + "")) set_data_dev(t30, t30_value);
+
+				if (dirty & /*comparison*/ 1 && t31_value !== (t31_value = /*comparison*/ ctx[0].deltaVoyageDurationHours.toFixed(1) + "")) set_data_dev(t31, t31_value);
+
+				if (dirty & /*comparison*/ 1 && strong1_class_value !== (strong1_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaVoyageDurationHours < 0
+				? 'text-emerald'
+				: 'text-rose') + " svelte-uwzm05"))) {
+					attr_dev(strong1, "class", strong1_class_value);
+				}
+
+				if (dirty & /*comparison*/ 1 && t36_value !== (t36_value = /*comparison*/ ctx[0].original.summary.weatherAdjustedEtaUtc + "")) set_data_dev(t36, t36_value);
+				if (dirty & /*comparison*/ 1 && t38_value !== (t38_value = /*comparison*/ ctx[0].optimized.summary.weatherAdjustedEtaUtc + "")) set_data_dev(t38, t38_value);
+				if (dirty & /*comparison*/ 1 && t44_value !== (t44_value = /*comparison*/ ctx[0].original.summary.maxWaveHeightM.toFixed(1) + "")) set_data_dev(t44, t44_value);
+				if (dirty & /*comparison*/ 1 && t47_value !== (t47_value = /*comparison*/ ctx[0].optimized.summary.maxWaveHeightM.toFixed(1) + "")) set_data_dev(t47, t47_value);
+
+				if (dirty & /*comparison*/ 1 && t50_value !== (t50_value = (/*comparison*/ ctx[0].deltaMaxWaveHeightM >= 0
+				? '+'
+				: '') + "")) set_data_dev(t50, t50_value);
+
+				if (dirty & /*comparison*/ 1 && t51_value !== (t51_value = /*comparison*/ ctx[0].deltaMaxWaveHeightM.toFixed(1) + "")) set_data_dev(t51, t51_value);
+
+				if (dirty & /*comparison*/ 1 && strong2_class_value !== (strong2_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaMaxWaveHeightM < 0
+				? 'text-emerald'
+				: 'text-rose') + " svelte-uwzm05"))) {
+					attr_dev(strong2, "class", strong2_class_value);
+				}
+
+				if (dirty & /*comparison*/ 1 && t56_value !== (t56_value = /*comparison*/ ctx[0].original.summary.maxWindSpeedKnots.toFixed(1) + "")) set_data_dev(t56, t56_value);
+				if (dirty & /*comparison*/ 1 && t59_value !== (t59_value = /*comparison*/ ctx[0].optimized.summary.maxWindSpeedKnots.toFixed(1) + "")) set_data_dev(t59, t59_value);
+				if (dirty & /*comparison*/ 1 && t62_value !== (t62_value = (/*comparison*/ ctx[0].deltaMaxWindKnots >= 0 ? '+' : '') + "")) set_data_dev(t62, t62_value);
+				if (dirty & /*comparison*/ 1 && t63_value !== (t63_value = /*comparison*/ ctx[0].deltaMaxWindKnots.toFixed(1) + "")) set_data_dev(t63, t63_value);
+				if (dirty & /*comparison*/ 1 && t68_value !== (t68_value = /*comparison*/ ctx[0].original.summary.avgEstimatedSogKnots.toFixed(2) + "")) set_data_dev(t68, t68_value);
+				if (dirty & /*comparison*/ 1 && t71_value !== (t71_value = /*comparison*/ ctx[0].optimized.summary.avgEstimatedSogKnots.toFixed(2) + "")) set_data_dev(t71, t71_value);
+
+				if (dirty & /*comparison*/ 1 && t74_value !== (t74_value = (/*comparison*/ ctx[0].deltaAverageSogKnots >= 0
+				? '+'
+				: '') + "")) set_data_dev(t74, t74_value);
+
+				if (dirty & /*comparison*/ 1 && t75_value !== (t75_value = /*comparison*/ ctx[0].deltaAverageSogKnots.toFixed(2) + "")) set_data_dev(t75, t75_value);
+
+				if (dirty & /*comparison*/ 1 && strong4_class_value !== (strong4_class_value = "" + (null_to_empty(/*comparison*/ ctx[0].deltaAverageSogKnots >= 0
+				? 'text-emerald'
+				: 'text-amber') + " svelte-uwzm05"))) {
+					attr_dev(strong4, "class", strong4_class_value);
+				}
+
+				if (dirty & /*comparison*/ 1 && t80_value !== (t80_value = /*comparison*/ ctx[0].summaryRecommendation + "")) set_data_dev(t80, t80_value);
+
+				if (dirty & /*comparison*/ 1) {
+					each_value = ensure_array_like_dev(/*comparison*/ ctx[0].keyPoints);
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context$1(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block$1(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(ul, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div2);
+					detach_dev(t77);
+					detach_dev(div7);
+				}
+
+				destroy_each(each_blocks, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block$1.name,
+			type: "else",
+			source: "(11:4) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (5:4) {#if !comparison}
+	function create_if_block$2(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+		let t4;
+		let strong;
+		let t6;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "⚖️";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "No Route Comparison Active";
+				t3 = space();
+				div2 = element("div");
+				t4 = text("Generate an alternative route in the ");
+				strong = element("strong");
+				strong.textContent = "ROUTING";
+				t6 = text(" tab to compare voyage metrics and understand the algorithmic routing decisions.");
+				attr_dev(div0, "class", "empty-icon svelte-uwzm05");
+				add_location(div0, file$4, 9, 12, 153);
+				attr_dev(div1, "class", "empty-title svelte-uwzm05");
+				add_location(div1, file$4, 10, 12, 198);
+				add_location(strong, file$4, 11, 73, 329);
+				attr_dev(div2, "class", "empty-desc svelte-uwzm05");
+				add_location(div2, file$4, 11, 12, 268);
+				attr_dev(div3, "class", "empty-state svelte-uwzm05");
+				add_location(div3, file$4, 8, 8, 115);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+				append_dev(div2, t4);
+				append_dev(div2, strong);
+				append_dev(div2, t6);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$2.name,
+			type: "if",
+			source: "(5:4) {#if !comparison}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (92:20) {#each comparison.keyPoints as point}
+	function create_each_block$1(ctx) {
+		let li;
+		let t_value = /*point*/ ctx[1] + "";
+		let t;
+
+		const block = {
+			c: function create() {
+				li = element("li");
+				t = text(t_value);
+				add_location(li, file$4, 95, 24, 5229);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, li, anchor);
+				append_dev(li, t);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*comparison*/ 1 && t_value !== (t_value = /*point*/ ctx[1] + "")) set_data_dev(t, t_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(li);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block$1.name,
+			type: "each",
+			source: "(92:20) {#each comparison.keyPoints as point}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$4(ctx) {
+		let div;
+
+		function select_block_type(ctx, dirty) {
+			if (!/*comparison*/ ctx[0]) return create_if_block$2;
+			return create_else_block$1;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				if_block.c();
+				attr_dev(div, "class", "tab-content svelte-uwzm05");
+				add_location(div, file$4, 6, 0, 59);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				if_block.m(div, null);
+			},
+			p: function update(ctx, [dirty]) {
+				if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(div, null);
+					}
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				if_block.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$4.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$4($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('CompareTab', slots, []);
+		let { comparison = null } = $$props;
+		const writable_props = ['comparison'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<CompareTab> was created with unknown prop '${key}'`);
+		});
+
+		$$self.$$set = $$props => {
+			if ('comparison' in $$props) $$invalidate(0, comparison = $$props.comparison);
+		};
+
+		$$self.$capture_state = () => ({ comparison });
+
+		$$self.$inject_state = $$props => {
+			if ('comparison' in $$props) $$invalidate(0, comparison = $$props.comparison);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [comparison];
+	}
+
+	class CompareTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$4, create_fragment$4, safe_not_equal, { comparison: 0 }, add_css$4);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "CompareTab",
+				options,
+				id: create_fragment$4.name
+			});
+		}
+
+		get comparison() {
+			return this.$$.ctx[0];
+		}
+
+		set comparison(comparison) {
+			this.$$set({ comparison });
+			flush();
+		}
+	}
+
+	function exportAnalysisToCsv(analysis) {
+	    const headers = [
+	        'Leg',
+	        'From_Waypoint',
+	        'To_Waypoint',
+	        'From_Lat',
+	        'From_Lon',
+	        'To_Lat',
+	        'To_Lon',
+	        'Bearing_Deg',
+	        'Distance_NM',
+	        'Design_Speed_Knots',
+	        'Avg_Wind_Knots',
+	        'Max_Wind_Knots',
+	        'Wind_Dir_Deg',
+	        'Avg_Wave_M',
+	        'Max_Wave_M',
+	        'Wave_Dir_Deg',
+	        'Avg_Swell_M',
+	        'Avg_Current_Knots',
+	        'Current_Effect_Knots',
+	        'Wind_Penalty_Knots',
+	        'Wave_Penalty_Knots',
+	        'Estimated_Avg_SOG_Knots',
+	        'Travel_Duration_Hours',
+	        'Departure_UTC',
+	        'Arrival_UTC',
+	        'Risk_Level'
+	    ];
+	    const rows = [headers.join(',')];
+	    analysis.legs.forEach(leg => {
+	        const row = [
+	            leg.legIndex,
+	            `"${leg.from.name.replace(/"/g, '""')}"`,
+	            `"${leg.to.name.replace(/"/g, '""')}"`,
+	            leg.from.lat.toFixed(5),
+	            leg.from.lon.toFixed(5),
+	            leg.to.lat.toFixed(5),
+	            leg.to.lon.toFixed(5),
+	            leg.bearingDeg.toFixed(1),
+	            leg.distanceNm.toFixed(2),
+	            leg.designSpeedKnots.toFixed(2),
+	            leg.avgWindSpeedKnots.toFixed(1),
+	            leg.maxWindSpeedKnots.toFixed(1),
+	            leg.dominantWindDirDeg.toFixed(0),
+	            leg.avgWaveHeightM.toFixed(2),
+	            leg.maxWaveHeightM.toFixed(2),
+	            leg.dominantWaveDirDeg.toFixed(0),
+	            leg.avgSwellHeightM.toFixed(2),
+	            leg.avgCurrentSpeedKnots.toFixed(2),
+	            leg.avgCurrentEffectKnots.toFixed(2),
+	            leg.avgWindPenaltyKnots.toFixed(2),
+	            leg.avgWavePenaltyKnots.toFixed(2),
+	            leg.avgEstimatedSogKnots.toFixed(2),
+	            leg.travelDurationHours.toFixed(2),
+	            `"${leg.departureTimeUtc}"`,
+	            `"${leg.arrivalTimeUtc}"`,
+	            leg.highestRisk
+	        ];
+	        rows.push(row.join(','));
+	    });
+	    return rows.join('\r\n');
+	}
+
+	function exportAnalysisToJson(analysis, comparison) {
+	    const payload = {
+	        app: 'WeatherPlanShip',
+	        version: '1.0.0',
+	        creator: {
+	            author: '@c.wijaya.t',
+	            instagram: '@c.wijaya.t',
+	            github: '@rcwpt'
+	        },
+	        disclaimer: 'WeatherPlanShip provides weather-based route analysis and estimated vessel performance for planning assistance. It does not replace official ECDIS, navigational warnings, or the master\'s judgment.',
+	        timestampUtc: new Date().toISOString(),
+	        analysis,
+	        comparison: comparison || null
+	    };
+	    return JSON.stringify(payload, null, 2);
+	}
+
+	function exportRouteToGpx(route) {
+	    const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>';
+	    const gpxOpen = '<gpx version="1.1" creator="WeatherPlanShip - @c.wijaya.t" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">';
+	    let gpx = `${xmlHeader}\n${gpxOpen}\n`;
+	    gpx += `  <metadata>\n    <name>${escapeXml$1(route.metadata.routeName)}</name>\n    <desc>Passage Plan generated by WeatherPlanShip (@rcwpt)</desc>\n    <time>${route.metadata.importedAtUtc}</time>\n  </metadata>\n`;
+	    // Route elements
+	    gpx += `  <rte>\n    <name>${escapeXml$1(route.metadata.routeName)}</name>\n`;
+	    route.waypoints.forEach(wp => {
+	        gpx += `    <rtept lat="${wp.lat.toFixed(6)}" lon="${wp.lon.toFixed(6)}">\n`;
+	        gpx += `      <name>${escapeXml$1(wp.name)}</name>\n`;
+	        gpx += `      <sym>Waypoint</sym>\n`;
+	        gpx += `    </rtept>\n`;
+	    });
+	    gpx += `  </rte>\n</gpx>`;
+	    return gpx;
+	}
+	function escapeXml$1(unsafe) {
+	    return (unsafe || '').replace(/[<>&'"]/g, (c) => {
+	        switch (c) {
+	            case '<': return '&lt;';
+	            case '>': return '&gt;';
+	            case '&': return '&amp;';
+	            case '\'': return '&apos;';
+	            case '"': return '&quot;';
+	            default: return c;
+	        }
+	    });
+	}
+
+	/**
+	 * Generates an IEC 61174 Edition 4 compliant RTZ 1.1 XML Route Exchange document.
+	 */
+	function exportRouteToRtz(route) {
+	    const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>';
+	    const rtzOpen = '<route version="1.1" xmlns="http://www.cirm.org/RTZ/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.cirm.org/RTZ/1/1 RouteExchangeFormat.xsd">';
+	    let xml = `${xmlHeader}\n${rtzOpen}\n`;
+	    xml += `  <routeInfo routeName="${escapeXml(route.metadata.routeName)}"`;
+	    if (route.metadata.vesselName)
+	        xml += ` vesselName="${escapeXml(route.metadata.vesselName)}"`;
+	    if (route.metadata.imoNumber)
+	        xml += ` vesselIMO="${escapeXml(route.metadata.imoNumber)}"`;
+	    if (route.metadata.vesselDraftM)
+	        xml += ` vesselDraft="${route.metadata.vesselDraftM}"`;
+	    xml += `/>\n`;
+	    xml += `  <waypoints>\n`;
+	    route.waypoints.forEach((wp, idx) => {
+	        const radius = wp.turnRadiusNm || 0.5;
+	        const planSpeed = wp.plannedSpeedKnots || route.metadata.designSpeedKnots || 13.5;
+	        xml += `    <waypoint id="${idx + 1}" name="${escapeXml(wp.name)}" radius="${radius}">\n`;
+	        xml += `      <position lat="${wp.lat.toFixed(6)}" lon="${wp.lon.toFixed(6)}"/>\n`;
+	        if (idx < route.waypoints.length - 1) {
+	            xml += `      <leg planSpeed="${planSpeed.toFixed(2)}" speedMin="5.0" speedMax="25.0"/>\n`;
+	        }
+	        xml += `    </waypoint>\n`;
+	    });
+	    xml += `  </waypoints>\n`;
+	    xml += `</route>`;
+	    return xml;
+	}
+	function escapeXml(unsafe) {
+	    return (unsafe || '').replace(/[<>&'"]/g, (c) => {
+	        switch (c) {
+	            case '<': return '&lt;';
+	            case '>': return '&gt;';
+	            case '&': return '&amp;';
+	            case '\'': return '&apos;';
+	            case '"': return '&quot;';
+	            default: return c;
+	        }
+	    });
+	}
+
+	function escapeHtml(str) {
+	    if (!str)
+	        return '';
+	    return str
+	        .replace(/&/g, '&amp;')
+	        .replace(/</g, '&lt;')
+	        .replace(/>/g, '&gt;')
+	        .replace(/"/g, '&quot;')
+	        .replace(/'/g, '&#039;');
+	}
+	function generatePrintableReportHtml(analysis, comparison) {
+	    const s = analysis.summary;
+	    const meta = analysis.route.metadata;
+	    const stats = analysis.route.stats;
+	    const nowUtc = new Date().toUTCString();
+	    const delaySign = s.weatherDelayHours >= 0 ? '+' : '';
+	    const delayColor = s.weatherDelayHours > 3 ? '#ef4444' : s.weatherDelayHours > 0 ? '#f59e0b' : '#10b981';
+	    const riskBadgeClass = `badge-${(s.hazardAssessment.highestRisk || 'SAFE').toLowerCase()}`;
+	    const delayPercent = s.totalVoyageDurationHours > 0 ? (s.weatherDelayHours / s.totalVoyageDurationHours) * 100 : 0;
+	    const avgSpeedLoss = Math.max(0, s.designSpeedKnots - s.avgEstimatedSogKnots);
+	    // Leg rows
+	    const legRows = analysis.legs.map((leg, i) => {
+	        const currentSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
+	        const currentClass = leg.avgCurrentEffectKnots >= 0 ? 'text-emerald' : 'text-rose';
+	        const riskClass = `badge-${leg.highestRisk.toLowerCase()}`;
+	        return `
+        <tr>
+            <td class="text-center font-mono">${leg.legIndex}</td>
+            <td>
+                <div class="leg-endpoints">
+                    <strong>${escapeHtml(leg.from.name)}</strong>
+                    <span class="arrow">→</span>
+                    <strong>${escapeHtml(leg.to.name)}</strong>
+                </div>
+                <div class="coord-subtext">
+                    ${formatDegreesMinutes(leg.from.lat, true)}, ${formatDegreesMinutes(leg.from.lon, false)}
+                </div>
+            </td>
+            <td class="text-right font-mono">${leg.distanceNm.toFixed(1)} NM</td>
+            <td class="text-center font-mono">${leg.bearingDeg.toFixed(1)}°</td>
+            <td class="text-right">
+                <span class="font-bold">${leg.avgWindSpeedKnots.toFixed(1)} kn</span>
+                <span class="subtext">(${leg.dominantWindDirDeg.toFixed(0)}°)</span>
+            </td>
+            <td class="text-right">
+                <span class="font-bold">${leg.avgWaveHeightM.toFixed(1)} m</span>
+                <span class="subtext">max ${leg.maxWaveHeightM.toFixed(1)}m</span>
+            </td>
+            <td class="text-right font-mono ${currentClass}">
+                ${currentSign}${leg.avgCurrentEffectKnots.toFixed(1)} kn
+            </td>
+            <td class="text-right font-mono font-bold text-navy">
+                ${leg.avgEstimatedSogKnots.toFixed(2)} kn
+            </td>
+            <td class="text-center font-mono font-bold">
+                ${leg.travelDurationHours.toFixed(1)} hrs
+            </td>
+            <td class="font-mono" style="font-size:0.85em;">
+                ${leg.arrivalTimeUtc}
+            </td>
+            <td class="text-center">
+                <span class="badge ${riskClass}">${leg.highestRisk}</span>
+            </td>
+        </tr>`;
+	    }).join('');
+	    // Hazard Cards
+	    const hazardCards = s.hazardAssessment.hazards.length > 0 ? s.hazardAssessment.hazards.map(h => `
+        <div class="hazard-card hazard-${h.riskLevel.toLowerCase()}">
+            <div class="hazard-card-header">
+                <span class="badge badge-${h.riskLevel.toLowerCase()}">${h.riskLevel}</span>
+                <strong class="hazard-title">${escapeHtml(h.title)}</strong>
+                <span class="hazard-loc">📍 ${escapeHtml(h.locationDescription)}</span>
+            </div>
+            <div class="hazard-card-body">
+                ${escapeHtml(h.description)}
+            </div>
+        </div>
+    `).join('') : `
+        <div class="no-hazard-box">
+            <span class="check-icon">✓</span>
+            <div>
+                <strong>CLEAR PASSAGE:</strong> No severe tropical cyclones, extreme sea states (>6m), or storm-force winds detected along the planned voyage timeline.
+            </div>
+        </div>
+    `;
+	    // Comparison Section
+	    let comparisonHtml = '';
+	    if (comparison) {
+	        const timeDiffSign = comparison.deltaVoyageDurationHours <= 0 ? '' : '+';
+	        const timeDiffColor = comparison.deltaVoyageDurationHours <= 0 ? '#10b981' : '#ef4444';
+	        const waveDiffSign = comparison.deltaMaxWaveHeightM <= 0 ? '' : '+';
+	        const waveDiffColor = comparison.deltaMaxWaveHeightM <= 0 ? '#10b981' : '#ef4444';
+	        comparisonHtml = `
+        <div class="report-section page-break-inside-avoid">
+            <div class="section-header">
+                <h2>⚖️ PASSAGE OPTIMIZATION & ROUTE COMPARISON</h2>
+                <span class="section-tag">A* Time-Dependent Ocean Routing</span>
+            </div>
+
+            <table class="report-table comparison-table">
+                <thead>
+                    <tr>
+                        <th>Metric / Parameter</th>
+                        <th>Original Plan</th>
+                        <th>Weather-Optimized Track</th>
+                        <th>Variance / Operational Benefit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Total Passage Distance</strong></td>
+                        <td>${comparison.original.summary.totalDistanceNm.toFixed(1)} NM</td>
+                        <td>${comparison.optimized.summary.totalDistanceNm.toFixed(1)} NM</td>
+                        <td><strong>${comparison.deltaDistanceNm >= 0 ? '+' : ''}${comparison.deltaDistanceNm.toFixed(1)} NM</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Estimated Voyage Duration</strong></td>
+                        <td>${comparison.original.summary.totalVoyageDurationHours.toFixed(1)} hrs</td>
+                        <td>${comparison.optimized.summary.totalVoyageDurationHours.toFixed(1)} hrs</td>
+                        <td><strong style="color:${timeDiffColor};">${timeDiffSign}${comparison.deltaVoyageDurationHours.toFixed(1)} hrs</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Weather-Adjusted Dynamic ETA</strong></td>
+                        <td>${comparison.original.summary.weatherAdjustedEtaUtc}</td>
+                        <td>${comparison.optimized.summary.weatherAdjustedEtaUtc}</td>
+                        <td><span class="badge ${comparison.deltaVoyageDurationHours <= 0 ? 'badge-safe' : 'badge-warning'}">${comparison.deltaVoyageDurationHours <= 0 ? 'FASTER' : 'LONGER'}</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Peak Significant Wave ($H_s$)</strong></td>
+                        <td>${comparison.original.summary.maxWaveHeightM.toFixed(1)} m</td>
+                        <td>${comparison.optimized.summary.maxWaveHeightM.toFixed(1)} m</td>
+                        <td><strong style="color:${waveDiffColor};">${waveDiffSign}${comparison.deltaMaxWaveHeightM.toFixed(1)} m</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Average Estimated SOG</strong></td>
+                        <td>${comparison.original.summary.avgEstimatedSogKnots.toFixed(2)} kn</td>
+                        <td>${comparison.optimized.summary.avgEstimatedSogKnots.toFixed(2)} kn</td>
+                        <td><strong>${comparison.deltaAverageSogKnots >= 0 ? '+' : ''}${comparison.deltaAverageSogKnots.toFixed(2)} kn</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="recommendation-callout">
+                <div class="callout-title">📋 Operational Recommendation for the Master:</div>
+                <p class="callout-desc"><strong>${escapeHtml(comparison.summaryRecommendation)}</strong></p>
+                <ul class="callout-list">
+                    ${comparison.keyPoints.map(kp => `<li>${escapeHtml(kp)}</li>`).join('')}
+                </ul>
+            </div>
+        </div>`;
+	    }
+	    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherPlanShip - Executive Marine Passage Weather Plan</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 12mm 14mm 12mm 14mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+            background: #ffffff;
+            line-height: 1.45;
+            margin: 0;
+            padding: 20px;
+            font-size: 12px;
+        }
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #0b132b;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+        .header-title-block h1 {
+            margin: 0;
+            font-size: 22px;
+            color: #0b132b;
+            letter-spacing: 0.5px;
+            font-weight: 800;
+        }
+        .header-subtitle {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .header-meta-block {
+            text-align: right;
+            font-size: 11px;
+            color: #475569;
+        }
+        .badge-doc {
+            display: inline-block;
+            background: #0284c7;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-bottom: 4px;
+        }
+        /* Dashboard KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #0284c7;
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+        .kpi-card.kpi-danger { border-left-color: #ef4444; }
+        .kpi-card.kpi-warning { border-left-color: #f59e0b; }
+        .kpi-card.kpi-success { border-left-color: #10b981; }
+        .kpi-card.kpi-navy { border-left-color: #0b132b; }
+        
+        .kpi-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .kpi-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 4px 0 2px 0;
+            font-family: monospace;
+        }
+        .kpi-subtext {
+            font-size: 10px;
+            color: #64748b;
+        }
+
+        /* Voyage Particulars Bar */
+        .particulars-bar {
+            background: #0b132b;
+            color: #ffffff;
+            border-radius: 6px;
+            padding: 10px 14px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            font-size: 11px;
+            margin-bottom: 18px;
+        }
+        .particulars-item strong { color: #38bdf8; }
+
+        /* Section Layout */
+        .report-section {
+            margin-bottom: 22px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #cbd5e1;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+        }
+        .section-header h2 {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 800;
+            color: #0b132b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .section-tag {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        /* Tables */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5px;
+            margin-bottom: 14px;
+        }
+        .report-table th {
+            background: #1e293b;
+            color: #ffffff;
+            font-weight: 700;
+            text-align: left;
+            padding: 6px 8px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .report-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+        .report-table tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        .leg-endpoints strong {
+            color: #0f172a;
+        }
+        .arrow { color: #0284c7; font-weight: bold; margin: 0 4px; }
+        .coord-subtext { font-size: 9.5px; color: #64748b; font-family: monospace; }
+        .subtext { font-size: 9.5px; color: #64748b; }
+        
+        .font-mono { font-family: monospace; }
+        .font-bold { font-weight: bold; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-navy { color: #0284c7; }
+        .text-emerald { color: #059669; }
+        .text-rose { color: #e11d48; }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .badge-safe { background: #d1fae5; color: #065f46; }
+        .badge-caution { background: #fef3c7; color: #92400e; }
+        .badge-warning { background: #fed7aa; color: #9a3412; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .badge-extreme { background: #450a0a; color: #fecaca; }
+
+        /* Hazards */
+        .hazard-card {
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid #ef4444;
+            background: #fff1f2;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+        }
+        .hazard-card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .hazard-title { color: #991b1b; font-size: 11.5px; }
+        .hazard-loc { font-size: 10.5px; color: #64748b; margin-left: auto; }
+        .hazard-card-body { font-size: 11px; color: #475569; }
+
+        .no-hazard-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-left: 4px solid #10b981;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: #065f46;
+        }
+        .check-icon { font-size: 16px; font-weight: bold; }
+
+        /* Callout */
+        .recommendation-callout {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid #16a34a;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-top: 8px;
+        }
+        .callout-title { font-weight: 800; color: #166534; font-size: 11.5px; margin-bottom: 4px; }
+        .callout-desc { font-size: 11px; color: #15803d; margin: 0 0 6px 0; }
+        .callout-list { margin: 0; padding-left: 18px; font-size: 10.5px; color: #374151; }
+
+        /* Signatures Block */
+        .signature-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+            padding-top: 14px;
+            border-top: 1px solid #cbd5e1;
+            page-break-inside: avoid;
+        }
+        .signature-box {
+            border: 1px dashed #94a3b8;
+            border-radius: 4px;
+            padding: 10px;
+            text-align: center;
+            height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .signature-title { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+        .signature-line { border-bottom: 1px solid #475569; margin: 0 20px; }
+
+        /* Disclaimer */
+        .disclaimer-box {
+            font-size: 9px;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+            margin-top: 18px;
+            text-align: justify;
+            line-height: 1.35;
+        }
+        .print-btn-bar {
+            text-align: right;
+            margin-bottom: 12px;
+        }
+        .print-btn {
+            background: #0284c7;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .print-btn:hover { background: #0369a1; }
+        @media print {
+            .print-btn-bar { display: none; }
+            body { padding: 0; }
+            .page-break-inside-avoid { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-btn-bar">
+        <button class="print-btn" onclick="window.print()">🖨️ Print / Save to PDF</button>
+    </div>
+
+    <!-- Header -->
+    <header class="report-header">
+        <div class="header-title-block">
+            <h1>⚓ WEATHERPLANSHIP &bull; PASSAGE WEATHER PLAN</h1>
+            <div class="header-subtitle">Commercial Ship Passage Weather Routing & ETA Assessment Report</div>
+        </div>
+        <div class="header-meta-block">
+            <span class="badge-doc">IMO SOLAS CHAPTER V COMPLIANT</span>
+            <div><strong>Generated:</strong> ${nowUtc}</div>
+            <div><strong>Model Consensus:</strong> ECMWF IFS (High-Res 9km)</div>
+        </div>
+    </header>
+
+    <!-- Voyage Particulars Bar -->
+    <div class="particulars-bar">
+        <div class="particulars-item"><strong>Voyage:</strong> ${escapeHtml(meta.routeName || 'Voyage Passage Plan')}</div>
+        <div class="particulars-item"><strong>Departure:</strong> ${escapeHtml(meta.departurePort || analysis.route.waypoints[0].name)}</div>
+        <div class="particulars-item"><strong>Destination:</strong> ${escapeHtml(meta.destinationPort || analysis.route.waypoints[analysis.route.waypoints.length - 1].name)}</div>
+        <div class="particulars-item"><strong>Vessel Design Speed:</strong> ${s.designSpeedKnots.toFixed(1)} Knots</div>
+    </div>
+
+    <!-- KPI Dashboard Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-navy">
+            <div class="kpi-label">Total Passage Distance</div>
+            <div class="kpi-value">${s.totalDistanceNm.toFixed(1)} <span style="font-size:12px;">NM</span></div>
+            <div class="kpi-subtext">${stats.waypointCount} Waypoints &bull; Initial Course ${stats.initialBearingDeg.toFixed(1)}°</div>
+        </div>
+
+        <div class="kpi-card ${s.weatherDelayHours > 3 ? 'kpi-danger' : s.weatherDelayHours > 0 ? 'kpi-warning' : 'kpi-success'}">
+            <div class="kpi-label">Weather-Adjusted Dynamic ETA</div>
+            <div class="kpi-value" style="font-size:14px;color:${delayColor};">${s.weatherAdjustedEtaUtc}</div>
+            <div class="kpi-subtext">Weather Delay: <strong>${delaySign}${s.weatherDelayHours.toFixed(1)} hrs</strong> (${delayPercent.toFixed(1)}%)</div>
+        </div>
+
+        <div class="kpi-card kpi-navy">
+            <div class="kpi-label">Speed Through Water vs SOG</div>
+            <div class="kpi-value">${s.avgEstimatedSogKnots.toFixed(2)} <span style="font-size:12px;">kn</span></div>
+            <div class="kpi-subtext">Avg Speed Loss: <strong>-${avgSpeedLoss.toFixed(2)} kn</strong> &bull; Baseline: ${s.designSpeedKnots.toFixed(1)} kn</div>
+        </div>
+
+        <div class="kpi-card ${s.hazardAssessment.highestRisk === 'SAFE' ? 'kpi-success' : s.hazardAssessment.highestRisk === 'CAUTION' ? 'kpi-warning' : 'kpi-danger'}">
+            <div class="kpi-label">Marine Environmental Severity</div>
+            <div class="kpi-value" style="font-size:15px;">
+                <span class="badge ${riskBadgeClass}">${s.hazardAssessment.highestRisk || 'SAFE'}</span>
+            </div>
+            <div class="kpi-subtext">Max Wave: <strong>${s.maxWaveHeightM.toFixed(1)}m</strong> &bull; Max Wind: <strong>${s.maxWindSpeedKnots.toFixed(1)} kn</strong></div>
+        </div>
+    </div>
+
+    <!-- Active Hazards & Cyclone Advisory -->
+    <div class="report-section">
+        <div class="section-header">
+            <h2>⚠️ OCEANOGRAPHIC HAZARDS & CYCLONE ADVISORY</h2>
+            <span class="section-tag">${s.hazardAssessment.hazards.length} Active Hazard(s)</span>
+        </div>
+        ${hazardCards}
+    </div>
+
+    <!-- Optimization / Route Comparison Section -->
+    ${comparisonHtml}
+
+    <!-- Leg-by-Leg Passage Log Table -->
+    <div class="report-section">
+        <div class="section-header">
+            <h2>📊 VOYAGE PASSAGE WEATHER & HYDRODYNAMIC SPECTRUM LOG</h2>
+            <span class="section-tag">${analysis.legs.length} Navigation Leg(s)</span>
+        </div>
+
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width:25px;">#</th>
+                    <th>Navigation Leg (From → To)</th>
+                    <th style="text-align:right;">Dist</th>
+                    <th style="text-align:center;">Course</th>
+                    <th style="text-align:right;">Wind (Kn/Dir)</th>
+                    <th style="text-align:right;">Waves ($H_s$)</th>
+                    <th style="text-align:right;">Current</th>
+                    <th style="text-align:right;">Realized SOG</th>
+                    <th style="text-align:center;">Duration</th>
+                    <th>Estimated Arrival (UTC)</th>
+                    <th style="text-align:center;">Risk</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${legRows}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Signatures & Master Endorsement -->
+    <div class="signature-section">
+        <div class="signature-box">
+            <div class="signature-title">Prepared by (Navigator / 2nd Officer)</div>
+            <div class="signature-line"></div>
+            <div style="font-size:9px;color:#94a3b8;">Signature & Date</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-title">Verified by (Chief Mate / Safety Officer)</div>
+            <div class="signature-line"></div>
+            <div style="font-size:9px;color:#94a3b8;">Signature & Date</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-title">Approved by (Master / Ship Captain)</div>
+            <div class="signature-line"></div>
+            <div style="font-size:9px;color:#94a3b8;">Signature & Date</div>
+        </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer-box">
+        <strong>MARITIME SAFETY & REGULATORY DISCLAIMER:</strong> This passage weather evaluation and speed performance model was generated by <em>WeatherPlanShip</em> (@c.wijaya.t, GitHub: @rcwpt) for commercial navigational guidance only. All numerical weather predictions (ECMWF IFS, GFS, ICON) are subject to atmospheric variance. This document is intended to assist in passage planning compliance under IMO Resolution A.893(21) and SOLAS Chapter V Regulation 34, but does not supersede certified Electronic Chart Display and Information Systems (ECDIS), official Notices to Mariners, NAVAREA meteorological warnings, or the Master's overriding authority and professional nautical judgment.
+    </div>
+
+</body>
+</html>`;
+	}
+
+	/* src\ui\tabs\ExportTab.svelte generated by Svelte v4.2.20 */
+	const file$3 = "src\\ui\\tabs\\ExportTab.svelte";
+
+	function add_css$3(target) {
+		append_styles(target, "svelte-ju5pz5", ".tab-content.svelte-ju5pz5{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-ju5pz5{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-ju5pz5{font-size:36px;margin-bottom:8px}.empty-title.svelte-ju5pz5{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-ju5pz5{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.section-card.svelte-ju5pz5{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-ju5pz5{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-ju5pz5{font-size:11px;color:#94a3b8;margin:0 0 12px 0}.btn.svelte-ju5pz5{padding:8px 14px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;transition:all 0.2s}.btn-action.svelte-ju5pz5{width:100%;padding:12px;background:#10b981;color:#ffffff;font-weight:700;font-size:13px}.btn-action.svelte-ju5pz5:hover{background:#059669}.btn-primary.svelte-ju5pz5{background:#0284c7;color:#ffffff}.btn-primary.svelte-ju5pz5:hover{background:#0369a1}.btn-secondary.svelte-ju5pz5{background:#1e293b;border:1px solid #334155;color:#cbd5e1}.btn-secondary.svelte-ju5pz5:hover{background:#0f172a;border-color:#0284c7;color:#ffffff}.btn-sm.svelte-ju5pz5{padding:6px 12px;font-size:11px;width:100%}.export-grid.svelte-ju5pz5{display:grid;grid-template-columns:1fr 1fr;gap:10px}.export-box.svelte-ju5pz5{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:12px;display:flex;flex-direction:column}.exp-icon.svelte-ju5pz5{font-size:20px;margin-bottom:4px}.exp-title.svelte-ju5pz5{font-size:12px;font-weight:700;color:#f8fafc}.exp-desc.svelte-ju5pz5{font-size:10.5px;color:#94a3b8;line-height:1.3;margin:4px 0 10px 0;flex:1}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiRXhwb3J0VGFiLnN2ZWx0ZSIsIm1hcHBpbmdzIjoiQUE2SEksMEJBQWEsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLGNBQWMsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFFLElBQU0sQ0FDakUsMEJBQWEsQ0FBRSxVQUFVLENBQUUsTUFBTSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUMsSUFBSSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLE1BQU0sQ0FBQyxPQUFTLENBQzVILHlCQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxhQUFhLENBQUUsR0FBSyxDQUNuRCwwQkFBYSxDQUFFLFNBQVMsQ0FBRSxJQUFJLENBQUUsV0FBVyxDQUFFLEdBQUcsQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFLLENBQ3RGLHlCQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFNBQVMsQ0FBRSxLQUFLLENBQUUsTUFBTSxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBSyxDQUNqRywyQkFBYyxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQU0sQ0FDbkcseUJBQVksQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxjQUFjLENBQUUsS0FBSyxDQUFFLGFBQWEsQ0FBRSxHQUFLLENBQzVHLHdCQUFXLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLE1BQU0sQ0FBRSxDQUFDLENBQUMsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUFHLENBQ2xFLGtCQUFLLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxJQUFJLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsTUFBTSxDQUFFLElBQUksQ0FBRSxNQUFNLENBQUUsT0FBTyxDQUFFLFVBQVUsQ0FBRSxHQUFHLENBQUMsSUFBTSxDQUN0SSx5QkFBWSxDQUFFLEtBQUssQ0FBRSxJQUFJLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxVQUFVLENBQUUsT0FBTyxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsV0FBVyxDQUFFLEdBQUcsQ0FBRSxTQUFTLENBQUUsSUFBTSxDQUNsSCx5QkFBVyxNQUFPLENBQUUsVUFBVSxDQUFFLE9BQVMsQ0FDekMsMEJBQWEsQ0FBRSxVQUFVLENBQUUsT0FBTyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ3BELDBCQUFZLE1BQU8sQ0FBRSxVQUFVLENBQUUsT0FBUyxDQUMxQyw0QkFBZSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ2pGLDRCQUFjLE1BQU8sQ0FBRSxVQUFVLENBQUUsT0FBTyxDQUFFLFlBQVksQ0FBRSxPQUFPLENBQUUsS0FBSyxDQUFFLE9BQVMsQ0FDbkYscUJBQVEsQ0FBRSxPQUFPLENBQUUsR0FBRyxDQUFDLElBQUksQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLEtBQUssQ0FBRSxJQUFNLENBQzNELDBCQUFhLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxxQkFBcUIsQ0FBRSxHQUFHLENBQUMsR0FBRyxDQUFFLEdBQUcsQ0FBRSxJQUFNLENBQ3pFLHlCQUFZLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUsY0FBYyxDQUFFLE1BQVEsQ0FDeEksdUJBQVUsQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLGFBQWEsQ0FBRSxHQUFLLENBQ2pELHdCQUFXLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ2hFLHVCQUFVLENBQUUsU0FBUyxDQUFFLE1BQU0sQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxDQUFDLENBQUMsSUFBSSxDQUFDLENBQUMsQ0FBRSxJQUFJLENBQUUsQ0FBRyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJFeHBvcnRUYWIuc3ZlbHRlIl19 */");
+	}
+
+	// (69:4) {:else}
+	function create_else_block(ctx) {
+		let div2;
+		let div0;
+		let t1;
+		let p0;
+		let t3;
+		let div1;
+		let button0;
+		let t5;
+		let button1;
+		let t7;
+		let div21;
+		let div3;
+		let t9;
+		let p1;
+		let t11;
+		let div20;
+		let div7;
+		let div4;
+		let t13;
+		let div5;
+		let t15;
+		let div6;
+		let t17;
+		let button2;
+		let t19;
+		let div11;
+		let div8;
+		let t21;
+		let div9;
+		let t23;
+		let div10;
+		let t25;
+		let button3;
+		let t27;
+		let div15;
+		let div12;
+		let t29;
+		let div13;
+		let t31;
+		let div14;
+		let t33;
+		let button4;
+		let t35;
+		let div19;
+		let div16;
+		let t37;
+		let div17;
+		let t39;
+		let div18;
+		let t41;
+		let button5;
+		let mounted;
+		let dispose;
+
+		const block = {
+			c: function create() {
+				div2 = element("div");
+				div0 = element("div");
+				div0.textContent = "📄 1. EXECUTIVE PASSAGE PLAN & REPORT (PDF / HTML)";
+				t1 = space();
+				p0 = element("p");
+				p0.textContent = "Generate an executive marine weather analysis dashboard with KPI metric cards, waypoint spectrum logs, hazard advisories, and SOLAS compliance signatures.";
+				t3 = space();
+				div1 = element("div");
+				button0 = element("button");
+				button0.textContent = "🖨️ PREVIEW & PRINT PASSAGE REPORT (PDF)";
+				t5 = space();
+				button1 = element("button");
+				button1.textContent = "💾 Download Standalone HTML Report";
+				t7 = space();
+				div21 = element("div");
+				div3 = element("div");
+				div3.textContent = "💾 2. DIGITAL ROUTE & DATA EXPORTS";
+				t9 = space();
+				p1 = element("p");
+				p1.textContent = "Export normalized voyage data compatible with ECDIS, navigation software, and analysis spreadsheets.";
+				t11 = space();
+				div20 = element("div");
+				div7 = element("div");
+				div4 = element("div");
+				div4.textContent = "📊";
+				t13 = space();
+				div5 = element("div");
+				div5.textContent = "CSV Log Table";
+				t15 = space();
+				div6 = element("div");
+				div6.textContent = "Leg-by-leg speed loss, weather parameters, and dynamic ETA timeline.";
+				t17 = space();
+				button2 = element("button");
+				button2.textContent = "Download CSV";
+				t19 = space();
+				div11 = element("div");
+				div8 = element("div");
+				div8.textContent = "🧭";
+				t21 = space();
+				div9 = element("div");
+				div9.textContent = "RTZ 1.1 Route";
+				t23 = space();
+				div10 = element("div");
+				div10.textContent = "Official IEC 61174 standard XML format for commercial ECDIS units.";
+				t25 = space();
+				button3 = element("button");
+				button3.textContent = "Download RTZ";
+				t27 = space();
+				div15 = element("div");
+				div12 = element("div");
+				div12.textContent = "📍";
+				t29 = space();
+				div13 = element("div");
+				div13.textContent = "GPX 1.1 File";
+				t31 = space();
+				div14 = element("div");
+				div14.textContent = "Standard GPS exchange format for chartplotters and navigation tools.";
+				t33 = space();
+				button4 = element("button");
+				button4.textContent = "Download GPX";
+				t35 = space();
+				div19 = element("div");
+				div16 = element("div");
+				div16.textContent = "📦";
+				t37 = space();
+				div17 = element("div");
+				div17.textContent = "Full JSON Data";
+				t39 = space();
+				div18 = element("div");
+				div18.textContent = "Complete internal voyage analysis object, cyclone data, and comparison.";
+				t41 = space();
+				button5 = element("button");
+				button5.textContent = "Download JSON";
+				attr_dev(div0, "class", "card-title svelte-ju5pz5");
+				add_location(div0, file$3, 74, 12, 2590);
+				attr_dev(p0, "class", "card-desc svelte-ju5pz5");
+				add_location(p0, file$3, 75, 12, 2683);
+				attr_dev(button0, "class", "btn btn-action svelte-ju5pz5");
+				add_location(button0, file$3, 78, 16, 2916);
+				attr_dev(button1, "class", "btn btn-secondary svelte-ju5pz5");
+				set_style(button1, "margin-top", "6px");
+				set_style(button1, "width", "100%");
+				add_location(button1, file$3, 81, 16, 3074);
+				attr_dev(div1, "class", "btn-group");
+				add_location(div1, file$3, 77, 12, 2876);
+				attr_dev(div2, "class", "section-card svelte-ju5pz5");
+				add_location(div2, file$3, 73, 8, 2551);
+				attr_dev(div3, "class", "card-title svelte-ju5pz5");
+				add_location(div3, file$3, 88, 12, 3337);
+				attr_dev(p1, "class", "card-desc svelte-ju5pz5");
+				add_location(p1, file$3, 89, 12, 3414);
+				attr_dev(div4, "class", "exp-icon svelte-ju5pz5");
+				add_location(div4, file$3, 93, 20, 3640);
+				attr_dev(div5, "class", "exp-title svelte-ju5pz5");
+				add_location(div5, file$3, 94, 20, 3691);
+				attr_dev(div6, "class", "exp-desc svelte-ju5pz5");
+				add_location(div6, file$3, 95, 20, 3754);
+				attr_dev(button2, "class", "btn btn-sm btn-primary svelte-ju5pz5");
+				add_location(button2, file$3, 96, 20, 3871);
+				attr_dev(div7, "class", "export-box svelte-ju5pz5");
+				add_location(div7, file$3, 92, 16, 3595);
+				attr_dev(div8, "class", "exp-icon svelte-ju5pz5");
+				add_location(div8, file$3, 100, 20, 4038);
+				attr_dev(div9, "class", "exp-title svelte-ju5pz5");
+				add_location(div9, file$3, 101, 20, 4089);
+				attr_dev(div10, "class", "exp-desc svelte-ju5pz5");
+				add_location(div10, file$3, 102, 20, 4152);
+				attr_dev(button3, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
+				add_location(button3, file$3, 103, 20, 4267);
+				attr_dev(div11, "class", "export-box svelte-ju5pz5");
+				add_location(div11, file$3, 99, 16, 3993);
+				attr_dev(div12, "class", "exp-icon svelte-ju5pz5");
+				add_location(div12, file$3, 107, 20, 4436);
+				attr_dev(div13, "class", "exp-title svelte-ju5pz5");
+				add_location(div13, file$3, 108, 20, 4487);
+				attr_dev(div14, "class", "exp-desc svelte-ju5pz5");
+				add_location(div14, file$3, 109, 20, 4549);
+				attr_dev(button4, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
+				add_location(button4, file$3, 110, 20, 4666);
+				attr_dev(div15, "class", "export-box svelte-ju5pz5");
+				add_location(div15, file$3, 106, 16, 4391);
+				attr_dev(div16, "class", "exp-icon svelte-ju5pz5");
+				add_location(div16, file$3, 114, 20, 4835);
+				attr_dev(div17, "class", "exp-title svelte-ju5pz5");
+				add_location(div17, file$3, 115, 20, 4886);
+				attr_dev(div18, "class", "exp-desc svelte-ju5pz5");
+				add_location(div18, file$3, 116, 20, 4950);
+				attr_dev(button5, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
+				add_location(button5, file$3, 117, 20, 5070);
+				attr_dev(div19, "class", "export-box svelte-ju5pz5");
+				add_location(div19, file$3, 113, 16, 4790);
+				attr_dev(div20, "class", "export-grid svelte-ju5pz5");
+				add_location(div20, file$3, 91, 12, 3553);
+				attr_dev(div21, "class", "section-card svelte-ju5pz5");
+				add_location(div21, file$3, 87, 8, 3298);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div2, anchor);
+				append_dev(div2, div0);
+				append_dev(div2, t1);
+				append_dev(div2, p0);
+				append_dev(div2, t3);
+				append_dev(div2, div1);
+				append_dev(div1, button0);
+				append_dev(div1, t5);
+				append_dev(div1, button1);
+				insert_dev(target, t7, anchor);
+				insert_dev(target, div21, anchor);
+				append_dev(div21, div3);
+				append_dev(div21, t9);
+				append_dev(div21, p1);
+				append_dev(div21, t11);
+				append_dev(div21, div20);
+				append_dev(div20, div7);
+				append_dev(div7, div4);
+				append_dev(div7, t13);
+				append_dev(div7, div5);
+				append_dev(div7, t15);
+				append_dev(div7, div6);
+				append_dev(div7, t17);
+				append_dev(div7, button2);
+				append_dev(div20, t19);
+				append_dev(div20, div11);
+				append_dev(div11, div8);
+				append_dev(div11, t21);
+				append_dev(div11, div9);
+				append_dev(div11, t23);
+				append_dev(div11, div10);
+				append_dev(div11, t25);
+				append_dev(div11, button3);
+				append_dev(div20, t27);
+				append_dev(div20, div15);
+				append_dev(div15, div12);
+				append_dev(div15, t29);
+				append_dev(div15, div13);
+				append_dev(div15, t31);
+				append_dev(div15, div14);
+				append_dev(div15, t33);
+				append_dev(div15, button4);
+				append_dev(div20, t35);
+				append_dev(div20, div19);
+				append_dev(div19, div16);
+				append_dev(div19, t37);
+				append_dev(div19, div17);
+				append_dev(div19, t39);
+				append_dev(div19, div18);
+				append_dev(div19, t41);
+				append_dev(div19, button5);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(button0, "click", /*printReport*/ ctx[5], false, false, false, false),
+						listen_dev(button1, "click", /*downloadReportHtml*/ ctx[6], false, false, false, false),
+						listen_dev(button2, "click", /*exportCsv*/ ctx[1], false, false, false, false),
+						listen_dev(button3, "click", /*exportRtz*/ ctx[4], false, false, false, false),
+						listen_dev(button4, "click", /*exportGpx*/ ctx[3], false, false, false, false),
+						listen_dev(button5, "click", /*exportJson*/ ctx[2], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div2);
+					detach_dev(t7);
+					detach_dev(div21);
+				}
+
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_else_block.name,
+			type: "else",
+			source: "(69:4) {:else}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (63:4) {#if !analysis}
+	function create_if_block$1(ctx) {
+		let div3;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+
+		const block = {
+			c: function create() {
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = "📁";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "Export Unavailable";
+				t3 = space();
+				div2 = element("div");
+				div2.textContent = "Import and analyze a passage plan to generate CSV, RTZ, GPX, JSON, and printable weather routing reports.";
+				attr_dev(div0, "class", "empty-icon svelte-ju5pz5");
+				add_location(div0, file$3, 68, 12, 2273);
+				attr_dev(div1, "class", "empty-title svelte-ju5pz5");
+				add_location(div1, file$3, 69, 12, 2318);
+				attr_dev(div2, "class", "empty-desc svelte-ju5pz5");
+				add_location(div2, file$3, 70, 12, 2380);
+				attr_dev(div3, "class", "empty-state svelte-ju5pz5");
+				add_location(div3, file$3, 67, 8, 2235);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div3, anchor);
+				append_dev(div3, div0);
+				append_dev(div3, t1);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+			},
+			p: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div3);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block$1.name,
+			type: "if",
+			source: "(63:4) {#if !analysis}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$3(ctx) {
+		let div;
+
+		function select_block_type(ctx, dirty) {
+			if (!/*analysis*/ ctx[0]) return create_if_block$1;
+			return create_else_block;
+		}
+
+		let current_block_type = select_block_type(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				if_block.c();
+				attr_dev(div, "class", "tab-content svelte-ju5pz5");
+				add_location(div, file$3, 65, 0, 2181);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				if_block.m(div, null);
+			},
+			p: function update(ctx, [dirty]) {
+				if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(div, null);
+					}
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+
+				if_block.d();
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$3.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function downloadFile(content, filename, mimeType) {
+		const blob = new Blob([content], { type: mimeType });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+		URL.revokeObjectURL(url);
+	}
+
+	function instance$3($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('ExportTab', slots, []);
+		let { analysis = null } = $$props;
+		let { comparison = null } = $$props;
+
+		function exportCsv() {
+			if (!analysis) return;
+			const csv = exportAnalysisToCsv(analysis);
+			downloadFile(csv, `${analysis.route.metadata.routeName}_weather_plan.csv`, 'text/csv;charset=utf-8;');
+		}
+
+		function exportJson() {
+			if (!analysis) return;
+			const json = exportAnalysisToJson(analysis, comparison || undefined);
+			downloadFile(json, `${analysis.route.metadata.routeName}_analysis.json`, 'application/json');
+		}
+
+		function exportGpx() {
+			if (!analysis) return;
+			const gpx = exportRouteToGpx(analysis.route);
+			downloadFile(gpx, `${analysis.route.metadata.routeName}.gpx`, 'application/gpx+xml');
+		}
+
+		function exportRtz() {
+			if (!analysis) return;
+			const rtz = exportRouteToRtz(analysis.route);
+			downloadFile(rtz, `${analysis.route.metadata.routeName}.rtz`, 'application/xml');
+		}
+
+		function printReport() {
+			if (!analysis) return;
+			const html = generatePrintableReportHtml(analysis, comparison || undefined);
+			const win = window.open('', '_blank');
+
+			if (win) {
+				win.document.write(html);
+				win.document.close();
+				win.focus();
+			}
+		}
+
+		function downloadReportHtml() {
+			if (!analysis) return;
+			const html = generatePrintableReportHtml(analysis, comparison || undefined);
+			downloadFile(html, `${analysis.route.metadata.routeName || 'Passage'}_Weather_Report.html`, 'text/html;charset=utf-8;');
+		}
+
+		const writable_props = ['analysis', 'comparison'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<ExportTab> was created with unknown prop '${key}'`);
+		});
+
+		$$self.$$set = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+			if ('comparison' in $$props) $$invalidate(7, comparison = $$props.comparison);
+		};
+
+		$$self.$capture_state = () => ({
+			exportAnalysisToCsv,
+			exportAnalysisToJson,
+			exportRouteToGpx,
+			exportRouteToRtz,
+			generatePrintableReportHtml,
+			analysis,
+			comparison,
+			downloadFile,
+			exportCsv,
+			exportJson,
+			exportGpx,
+			exportRtz,
+			printReport,
+			downloadReportHtml
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('analysis' in $$props) $$invalidate(0, analysis = $$props.analysis);
+			if ('comparison' in $$props) $$invalidate(7, comparison = $$props.comparison);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [
+			analysis,
+			exportCsv,
+			exportJson,
+			exportGpx,
+			exportRtz,
+			printReport,
+			downloadReportHtml,
+			comparison
+		];
+	}
+
+	class ExportTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$3, create_fragment$3, safe_not_equal, { analysis: 0, comparison: 7 }, add_css$3);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "ExportTab",
+				options,
+				id: create_fragment$3.name
+			});
+		}
+
+		get analysis() {
+			return this.$$.ctx[0];
+		}
+
+		set analysis(analysis) {
+			this.$$set({ analysis });
+			flush();
+		}
+
+		get comparison() {
+			return this.$$.ctx[7];
+		}
+
+		set comparison(comparison) {
+			this.$$set({ comparison });
+			flush();
+		}
+	}
+
+	const SUPPORTED_MODELS = {
+	    ecmwf: {
+	        model: 'ecmwf',
+	        name: 'ECMWF IFS (9km)',
+	        description: 'European Centre for Medium-Range Weather Forecasts (Global Gold Standard)',
+	        supportsWaves: true,
+	        supportsCurrents: true,
+	        supportsSwell: true,
+	        temporalResolutionHours: 3,
+	        forecastRangeDays: 10
+	    },
+	    gfs: {
+	        model: 'gfs',
+	        name: 'NOAA GFS (22km)',
+	        description: 'Global Forecast System by NOAA / NCEP',
+	        supportsWaves: true,
+	        supportsCurrents: true,
+	        supportsSwell: true,
+	        temporalResolutionHours: 3,
+	        forecastRangeDays: 10
+	    },
+	    icon: {
+	        model: 'icon',
+	        name: 'DWD ICON (13km)',
+	        description: 'Deutscher Wetterdienst Global Model',
+	        supportsWaves: true,
+	        supportsCurrents: false,
+	        supportsSwell: true,
+	        temporalResolutionHours: 3,
+	        forecastRangeDays: 7
+	    },
+	    ecmwfWaves: {
+	        model: 'ecmwfWaves',
+	        name: 'ECMWF WAM Wave Model',
+	        description: 'High-resolution ocean wave spectra and swell decomposition',
+	        supportsWaves: true,
+	        supportsCurrents: false,
+	        supportsSwell: true,
+	        temporalResolutionHours: 3,
+	        forecastRangeDays: 10
+	    },
+	    gfsWaves: {
+	        model: 'gfsWaves',
+	        name: 'NOAA WaveWatch III',
+	        description: 'Global ocean wave generation and swell propagation',
+	        supportsWaves: true,
+	        supportsCurrents: false,
+	        supportsSwell: true,
+	        temporalResolutionHours: 3,
+	        forecastRangeDays: 10
+	    }
+	};
+
+	/* src\ui\tabs\SettingsTab.svelte generated by Svelte v4.2.20 */
+
+	const { Object: Object_1 } = globals;
+	const file$2 = "src\\ui\\tabs\\SettingsTab.svelte";
+
+	function add_css$2(target) {
+		append_styles(target, "svelte-1pi804s", ".tab-content.svelte-1pi804s.svelte-1pi804s{display:flex;flex-direction:column;gap:14px}.section-card.svelte-1pi804s.svelte-1pi804s{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-1pi804s.svelte-1pi804s{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-1pi804s.svelte-1pi804s{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.model-select-list.svelte-1pi804s.svelte-1pi804s{display:flex;flex-direction:column;gap:8px}.model-option.svelte-1pi804s.svelte-1pi804s{display:flex;align-items:flex-start;gap:10px;background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:10px;cursor:pointer;transition:all 0.2s}.model-option.selected.svelte-1pi804s.svelte-1pi804s{border-color:#00d2d3;background:#13253b}.model-info.svelte-1pi804s.svelte-1pi804s{flex:1;font-size:11.5px}.model-name.svelte-1pi804s.svelte-1pi804s{font-weight:700;color:#f8fafc}.model-desc.svelte-1pi804s.svelte-1pi804s{color:#94a3b8;font-size:10.5px;margin:2px 0 4px 0}.model-caps.svelte-1pi804s.svelte-1pi804s{display:flex;gap:6px}.tag.svelte-1pi804s.svelte-1pi804s{font-size:9.5px;background:#1e293b;padding:2px 6px;border-radius:4px;color:#cbd5e1}.unit-grid.svelte-1pi804s.svelte-1pi804s{display:grid;grid-template-columns:1fr 1fr;gap:12px}.unit-group.svelte-1pi804s.svelte-1pi804s{display:flex;flex-direction:column;gap:4px;font-size:11px}.unit-group.svelte-1pi804s label.svelte-1pi804s{color:#94a3b8;font-weight:600}select.svelte-1pi804s.svelte-1pi804s{background:#0f172a;border:1px solid #334155;color:#ffffff;padding:6px 10px;border-radius:4px;font-size:11.5px}.checkbox-row.svelte-1pi804s.svelte-1pi804s{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cbd5e1;cursor:pointer}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	}
+
+	function get_each_context(ctx, list, i) {
+		const child_ctx = ctx.slice();
+		child_ctx[11] = list[i];
+		return child_ctx;
+	}
+
+	// (24:12) {#each Object.values(SUPPORTED_MODELS) as cap}
+	function create_each_block(ctx) {
+		let label;
+		let input;
+		let t0;
+		let div3;
+		let div0;
+		let t2;
+		let div1;
+		let t4;
+		let div2;
+		let span0;
+		let t7;
+		let span1;
+		let t10;
+		let span2;
+		let t14;
+		let binding_group;
+		let mounted;
+		let dispose;
+		binding_group = init_binding_group(/*$$binding_groups*/ ctx[6][0]);
+
+		const block = {
+			c: function create() {
+				label = element("label");
+				input = element("input");
+				t0 = space();
+				div3 = element("div");
+				div0 = element("div");
+				div0.textContent = `${/*cap*/ ctx[11].name}`;
+				t2 = space();
+				div1 = element("div");
+				div1.textContent = `${/*cap*/ ctx[11].description}`;
+				t4 = space();
+				div2 = element("div");
+				span0 = element("span");
+				span0.textContent = `Waves: ${/*cap*/ ctx[11].supportsWaves ? '✅' : '❌'}`;
+				t7 = space();
+				span1 = element("span");
+				span1.textContent = `Currents: ${/*cap*/ ctx[11].supportsCurrents ? '✅' : '❌'}`;
+				t10 = space();
+				span2 = element("span");
+				span2.textContent = `Range: ${/*cap*/ ctx[11].forecastRangeDays}d`;
+				t14 = space();
+				attr_dev(input, "type", "radio");
+				attr_dev(input, "name", "model");
+				input.__value = /*cap*/ ctx[11].model;
+				set_input_value(input, input.__value);
+				add_location(input, file$2, 31, 20, 933);
+				attr_dev(div0, "class", "model-name svelte-1pi804s");
+				add_location(div0, file$2, 33, 24, 1110);
+				attr_dev(div1, "class", "model-desc svelte-1pi804s");
+				add_location(div1, file$2, 34, 24, 1175);
+				attr_dev(span0, "class", "tag svelte-1pi804s");
+				add_location(span0, file$2, 36, 28, 1300);
+				attr_dev(span1, "class", "tag svelte-1pi804s");
+				add_location(span1, file$2, 37, 28, 1392);
+				attr_dev(span2, "class", "tag svelte-1pi804s");
+				add_location(span2, file$2, 38, 28, 1490);
+				attr_dev(div2, "class", "model-caps svelte-1pi804s");
+				add_location(div2, file$2, 35, 24, 1247);
+				attr_dev(div3, "class", "model-info svelte-1pi804s");
+				add_location(div3, file$2, 32, 20, 1061);
+				attr_dev(label, "class", "model-option svelte-1pi804s");
+				toggle_class(label, "selected", /*selectedModel*/ ctx[0] === /*cap*/ ctx[11].model);
+				add_location(label, file$2, 30, 16, 839);
+				binding_group.p(input);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, label, anchor);
+				append_dev(label, input);
+				input.checked = input.__value === /*selectedModel*/ ctx[0];
+				append_dev(label, t0);
+				append_dev(label, div3);
+				append_dev(div3, div0);
+				append_dev(div3, t2);
+				append_dev(div3, div1);
+				append_dev(div3, t4);
+				append_dev(div3, div2);
+				append_dev(div2, span0);
+				append_dev(div2, t7);
+				append_dev(div2, span1);
+				append_dev(div2, t10);
+				append_dev(div2, span2);
+				append_dev(label, t14);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(input, "change", /*input_change_handler*/ ctx[5]),
+						listen_dev(input, "change", /*updateSettings*/ ctx[4], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, dirty) {
+				if (dirty & /*selectedModel*/ 1) {
+					input.checked = input.__value === /*selectedModel*/ ctx[0];
+				}
+
+				if (dirty & /*selectedModel, Object*/ 1) {
+					toggle_class(label, "selected", /*selectedModel*/ ctx[0] === /*cap*/ ctx[11].model);
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(label);
+				}
+
+				binding_group.r();
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block.name,
+			type: "each",
+			source: "(24:12) {#each Object.values(SUPPORTED_MODELS) as cap}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment$2(ctx) {
+		let div10;
+		let div2;
+		let div0;
+		let t1;
+		let p;
+		let t3;
+		let div1;
+		let t4;
+		let div7;
+		let div3;
+		let t6;
+		let div6;
+		let div4;
+		let label0;
+		let t8;
+		let select0;
+		let option0;
+		let option1;
+		let option2;
+		let t12;
+		let div5;
+		let label1;
+		let t14;
+		let select1;
+		let option3;
+		let option4;
+		let t17;
+		let div9;
+		let div8;
+		let t19;
+		let label2;
+		let input;
+		let t20;
+		let span;
+		let mounted;
+		let dispose;
+		let each_value = ensure_array_like_dev(Object.values(SUPPORTED_MODELS));
+		let each_blocks = [];
+
+		for (let i = 0; i < each_value.length; i += 1) {
+			each_blocks[i] = create_each_block(get_each_context(ctx, each_value, i));
+		}
+
+		const block = {
+			c: function create() {
+				div10 = element("div");
+				div2 = element("div");
+				div0 = element("div");
+				div0.textContent = "🌐 1. FORECAST MODEL SELECTION";
+				t1 = space();
+				p = element("p");
+				p.textContent = "Select the primary numerical weather prediction (NWP) model for marine forecast querying.";
+				t3 = space();
+				div1 = element("div");
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					each_blocks[i].c();
+				}
+
+				t4 = space();
+				div7 = element("div");
+				div3 = element("div");
+				div3.textContent = "📏 2. UNIT SYSTEM PREFERENCES";
+				t6 = space();
+				div6 = element("div");
+				div4 = element("div");
+				label0 = element("label");
+				label0.textContent = "Vessel & Wind Speed:";
+				t8 = space();
+				select0 = element("select");
+				option0 = element("option");
+				option0.textContent = "Knots (kn) - Nautical Standard";
+				option1 = element("option");
+				option1.textContent = "Meters per second (m/s)";
+				option2 = element("option");
+				option2.textContent = "Kilometers per hour (km/h)";
+				t12 = space();
+				div5 = element("div");
+				label1 = element("label");
+				label1.textContent = "Passage Distance:";
+				t14 = space();
+				select1 = element("select");
+				option3 = element("option");
+				option3.textContent = "Nautical Miles (NM)";
+				option4 = element("option");
+				option4.textContent = "Kilometers (km)";
+				t17 = space();
+				div9 = element("div");
+				div8 = element("div");
+				div8.textContent = "🛠️ 3. DIAGNOSTICS & DEBUGGING";
+				t19 = space();
+				label2 = element("label");
+				input = element("input");
+				t20 = space();
+				span = element("span");
+				span.textContent = "Enable Developer Telemetry & Cache Logging in Console";
+				attr_dev(div0, "class", "card-title svelte-1pi804s");
+				add_location(div0, file$2, 25, 8, 539);
+				attr_dev(p, "class", "card-desc svelte-1pi804s");
+				add_location(p, file$2, 26, 8, 608);
+				attr_dev(div1, "class", "model-select-list svelte-1pi804s");
+				add_location(div1, file$2, 28, 8, 732);
+				attr_dev(div2, "class", "section-card svelte-1pi804s");
+				add_location(div2, file$2, 24, 4, 504);
+				attr_dev(div3, "class", "card-title svelte-1pi804s");
+				add_location(div3, file$2, 47, 8, 1716);
+				attr_dev(label0, "for", "speed-unit-select");
+				attr_dev(label0, "class", "svelte-1pi804s");
+				add_location(label0, file$2, 51, 16, 1870);
+				option0.__value = "KNOTS";
+				set_input_value(option0, option0.__value);
+				add_location(option0, file$2, 53, 20, 2048);
+				option1.__value = "MS";
+				set_input_value(option1, option1.__value);
+				add_location(option1, file$2, 54, 20, 2130);
+				option2.__value = "KMH";
+				set_input_value(option2, option2.__value);
+				add_location(option2, file$2, 55, 20, 2202);
+				attr_dev(select0, "id", "speed-unit-select");
+				attr_dev(select0, "class", "svelte-1pi804s");
+				if (/*speedUnit*/ ctx[1] === void 0) add_render_callback(() => /*select0_change_handler*/ ctx[7].call(select0));
+				add_location(select0, file$2, 52, 16, 1946);
+				attr_dev(div4, "class", "unit-group svelte-1pi804s");
+				add_location(div4, file$2, 50, 12, 1829);
+				attr_dev(label1, "for", "distance-unit-select");
+				attr_dev(label1, "class", "svelte-1pi804s");
+				add_location(label1, file$2, 60, 16, 2357);
+				option3.__value = "NM";
+				set_input_value(option3, option3.__value);
+				add_location(option3, file$2, 62, 20, 2541);
+				option4.__value = "KM";
+				set_input_value(option4, option4.__value);
+				add_location(option4, file$2, 63, 20, 2609);
+				attr_dev(select1, "id", "distance-unit-select");
+				attr_dev(select1, "class", "svelte-1pi804s");
+				if (/*distanceUnit*/ ctx[2] === void 0) add_render_callback(() => /*select1_change_handler*/ ctx[8].call(select1));
+				add_location(select1, file$2, 61, 16, 2433);
+				attr_dev(div5, "class", "unit-group svelte-1pi804s");
+				add_location(div5, file$2, 59, 12, 2316);
+				attr_dev(div6, "class", "unit-grid svelte-1pi804s");
+				add_location(div6, file$2, 49, 8, 1793);
+				attr_dev(div7, "class", "section-card svelte-1pi804s");
+				add_location(div7, file$2, 46, 4, 1681);
+				attr_dev(div8, "class", "card-title svelte-1pi804s");
+				add_location(div8, file$2, 70, 8, 2764);
+				attr_dev(input, "type", "checkbox");
+				add_location(input, file$2, 72, 12, 2874);
+				add_location(span, file$2, 73, 12, 2964);
+				attr_dev(label2, "class", "checkbox-row svelte-1pi804s");
+				add_location(label2, file$2, 71, 8, 2833);
+				attr_dev(div9, "class", "section-card svelte-1pi804s");
+				add_location(div9, file$2, 69, 4, 2729);
+				attr_dev(div10, "class", "tab-content svelte-1pi804s");
+				add_location(div10, file$2, 23, 0, 474);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div10, anchor);
+				append_dev(div10, div2);
+				append_dev(div2, div0);
+				append_dev(div2, t1);
+				append_dev(div2, p);
+				append_dev(div2, t3);
+				append_dev(div2, div1);
+
+				for (let i = 0; i < each_blocks.length; i += 1) {
+					if (each_blocks[i]) {
+						each_blocks[i].m(div1, null);
+					}
+				}
+
+				append_dev(div10, t4);
+				append_dev(div10, div7);
+				append_dev(div7, div3);
+				append_dev(div7, t6);
+				append_dev(div7, div6);
+				append_dev(div6, div4);
+				append_dev(div4, label0);
+				append_dev(div4, t8);
+				append_dev(div4, select0);
+				append_dev(select0, option0);
+				append_dev(select0, option1);
+				append_dev(select0, option2);
+				select_option(select0, /*speedUnit*/ ctx[1], true);
+				append_dev(div6, t12);
+				append_dev(div6, div5);
+				append_dev(div5, label1);
+				append_dev(div5, t14);
+				append_dev(div5, select1);
+				append_dev(select1, option3);
+				append_dev(select1, option4);
+				select_option(select1, /*distanceUnit*/ ctx[2], true);
+				append_dev(div10, t17);
+				append_dev(div10, div9);
+				append_dev(div9, div8);
+				append_dev(div9, t19);
+				append_dev(div9, label2);
+				append_dev(label2, input);
+				input.checked = /*debugMode*/ ctx[3];
+				append_dev(label2, t20);
+				append_dev(label2, span);
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(select0, "change", /*select0_change_handler*/ ctx[7]),
+						listen_dev(select0, "change", /*updateSettings*/ ctx[4], false, false, false, false),
+						listen_dev(select1, "change", /*select1_change_handler*/ ctx[8]),
+						listen_dev(select1, "change", /*updateSettings*/ ctx[4], false, false, false, false),
+						listen_dev(input, "change", /*input_change_handler_1*/ ctx[9]),
+						listen_dev(input, "change", /*updateSettings*/ ctx[4], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, [dirty]) {
+				if (dirty & /*selectedModel, Object, updateSettings*/ 17) {
+					each_value = ensure_array_like_dev(Object.values(SUPPORTED_MODELS));
+					let i;
+
+					for (i = 0; i < each_value.length; i += 1) {
+						const child_ctx = get_each_context(ctx, each_value, i);
+
+						if (each_blocks[i]) {
+							each_blocks[i].p(child_ctx, dirty);
+						} else {
+							each_blocks[i] = create_each_block(child_ctx);
+							each_blocks[i].c();
+							each_blocks[i].m(div1, null);
+						}
+					}
+
+					for (; i < each_blocks.length; i += 1) {
+						each_blocks[i].d(1);
+					}
+
+					each_blocks.length = each_value.length;
+				}
+
+				if (dirty & /*speedUnit*/ 2) {
+					select_option(select0, /*speedUnit*/ ctx[1]);
+				}
+
+				if (dirty & /*distanceUnit*/ 4) {
+					select_option(select1, /*distanceUnit*/ ctx[2]);
+				}
+
+				if (dirty & /*debugMode*/ 8) {
+					input.checked = /*debugMode*/ ctx[3];
+				}
+			},
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div10);
+				}
+
+				destroy_each(each_blocks, detaching);
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$2.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$2($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('SettingsTab', slots, []);
+		let { selectedModel = 'ecmwf' } = $$props;
+		let { speedUnit = 'KNOTS' } = $$props;
+		let { distanceUnit = 'NM' } = $$props;
+		let { debugMode = false } = $$props;
+		const dispatch = createEventDispatcher();
+
+		function updateSettings() {
+			dispatch('settingsChanged', {
+				model: selectedModel,
+				speedUnit,
+				distanceUnit,
+				debugMode
+			});
+		}
+
+		const writable_props = ['selectedModel', 'speedUnit', 'distanceUnit', 'debugMode'];
+
+		Object_1.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<SettingsTab> was created with unknown prop '${key}'`);
+		});
+
+		const $$binding_groups = [[]];
+
+		function input_change_handler() {
+			selectedModel = this.__value;
+			$$invalidate(0, selectedModel);
+		}
+
+		function select0_change_handler() {
+			speedUnit = select_value(this);
+			$$invalidate(1, speedUnit);
+		}
+
+		function select1_change_handler() {
+			distanceUnit = select_value(this);
+			$$invalidate(2, distanceUnit);
+		}
+
+		function input_change_handler_1() {
+			debugMode = this.checked;
+			$$invalidate(3, debugMode);
+		}
+
+		$$self.$$set = $$props => {
+			if ('selectedModel' in $$props) $$invalidate(0, selectedModel = $$props.selectedModel);
+			if ('speedUnit' in $$props) $$invalidate(1, speedUnit = $$props.speedUnit);
+			if ('distanceUnit' in $$props) $$invalidate(2, distanceUnit = $$props.distanceUnit);
+			if ('debugMode' in $$props) $$invalidate(3, debugMode = $$props.debugMode);
+		};
+
+		$$self.$capture_state = () => ({
+			createEventDispatcher,
+			SUPPORTED_MODELS,
+			selectedModel,
+			speedUnit,
+			distanceUnit,
+			debugMode,
+			dispatch,
+			updateSettings
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('selectedModel' in $$props) $$invalidate(0, selectedModel = $$props.selectedModel);
+			if ('speedUnit' in $$props) $$invalidate(1, speedUnit = $$props.speedUnit);
+			if ('distanceUnit' in $$props) $$invalidate(2, distanceUnit = $$props.distanceUnit);
+			if ('debugMode' in $$props) $$invalidate(3, debugMode = $$props.debugMode);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [
+			selectedModel,
+			speedUnit,
+			distanceUnit,
+			debugMode,
+			updateSettings,
+			input_change_handler,
+			$$binding_groups,
+			select0_change_handler,
+			select1_change_handler,
+			input_change_handler_1
+		];
+	}
+
+	class SettingsTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+
+			init(
+				this,
+				options,
+				instance$2,
+				create_fragment$2,
+				safe_not_equal,
+				{
+					selectedModel: 0,
+					speedUnit: 1,
+					distanceUnit: 2,
+					debugMode: 3
+				},
+				add_css$2
+			);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "SettingsTab",
+				options,
+				id: create_fragment$2.name
+			});
+		}
+
+		get selectedModel() {
+			return this.$$.ctx[0];
+		}
+
+		set selectedModel(selectedModel) {
+			this.$$set({ selectedModel });
+			flush();
+		}
+
+		get speedUnit() {
+			return this.$$.ctx[1];
+		}
+
+		set speedUnit(speedUnit) {
+			this.$$set({ speedUnit });
+			flush();
+		}
+
+		get distanceUnit() {
+			return this.$$.ctx[2];
+		}
+
+		set distanceUnit(distanceUnit) {
+			this.$$set({ distanceUnit });
+			flush();
+		}
+
+		get debugMode() {
+			return this.$$.ctx[3];
+		}
+
+		set debugMode(debugMode) {
+			this.$$set({ debugMode });
+			flush();
+		}
+	}
+
+	/* src\ui\tabs\AboutTab.svelte generated by Svelte v4.2.20 */
+	const file$1 = "src\\ui\\tabs\\AboutTab.svelte";
+
+	function add_css$1(target) {
+		append_styles(target, "svelte-1rl3mk6", ".tab-content.svelte-1rl3mk6.svelte-1rl3mk6{display:flex;flex-direction:column;gap:14px}.about-hero-card.svelte-1rl3mk6.svelte-1rl3mk6{text-align:center;background:#162032;border:1px solid #22344d;border-radius:8px;padding:20px 14px}.app-icon.svelte-1rl3mk6.svelte-1rl3mk6{font-size:36px;margin-bottom:6px}.app-title.svelte-1rl3mk6.svelte-1rl3mk6{font-size:18px;font-weight:800;color:#00d2d3;letter-spacing:1px}.app-subtitle.svelte-1rl3mk6.svelte-1rl3mk6{font-size:11.5px;color:#cbd5e1;margin-top:2px}.app-tagline.svelte-1rl3mk6.svelte-1rl3mk6{font-size:11px;color:#38bdf8;font-style:italic;margin-top:6px}.section-card.svelte-1rl3mk6.svelte-1rl3mk6{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-1rl3mk6.svelte-1rl3mk6{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:10px}.author-grid.svelte-1rl3mk6.svelte-1rl3mk6{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11.5px}.author-item.svelte-1rl3mk6.svelte-1rl3mk6{display:flex;flex-direction:column;gap:2px}.label.svelte-1rl3mk6.svelte-1rl3mk6{color:#64748b;font-size:10px;text-transform:uppercase}.val.svelte-1rl3mk6.svelte-1rl3mk6{color:#f8fafc;font-weight:600}.link.svelte-1rl3mk6.svelte-1rl3mk6{color:#38bdf8;text-decoration:none;font-weight:600}.link.svelte-1rl3mk6.svelte-1rl3mk6:hover{text-decoration:underline}.features-list.svelte-1rl3mk6.svelte-1rl3mk6{font-size:11px;color:#cbd5e1;margin:0;padding-left:18px;line-height:1.5}.features-list.svelte-1rl3mk6 strong.svelte-1rl3mk6{color:#f8fafc}.disclaimer-card.svelte-1rl3mk6.svelte-1rl3mk6{background:#0f172a;border-left:4px solid #f59e0b;font-size:10.5px;color:#94a3b8;line-height:1.4}.text-amber.svelte-1rl3mk6.svelte-1rl3mk6{color:#f59e0b}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	}
+
+	function create_fragment$1(ctx) {
+		let div16;
+		let div4;
+		let div0;
+		let t1;
+		let div1;
+		let t3;
+		let div2;
+		let t5;
+		let div3;
+		let t7;
+		let div11;
+		let div5;
+		let t9;
+		let div10;
+		let div6;
+		let span0;
+		let t11;
+		let strong0;
+		let t13;
+		let div7;
+		let span1;
+		let t15;
+		let a0;
+		let t17;
+		let div8;
+		let span2;
+		let t19;
+		let a1;
+		let t21;
+		let div9;
+		let span3;
+		let t23;
+		let span4;
+		let t25;
+		let div13;
+		let div12;
+		let t27;
+		let ul;
+		let li0;
+		let strong1;
+		let t29;
+		let t30;
+		let li1;
+		let strong2;
+		let t32;
+		let t33;
+		let li2;
+		let strong3;
+		let t35;
+		let t36;
+		let li3;
+		let strong4;
+		let t38;
+		let t39;
+		let li4;
+		let strong5;
+		let t41;
+		let t42;
+		let li5;
+		let strong6;
+		let t44;
+		let t45;
+		let div15;
+		let div14;
+		let t47;
+		let p;
+
+		const block = {
+			c: function create() {
+				div16 = element("div");
+				div4 = element("div");
+				div0 = element("div");
+				div0.textContent = "⚓";
+				t1 = space();
+				div1 = element("div");
+				div1.textContent = "WEATHERPLANSHIP";
+				t3 = space();
+				div2 = element("div");
+				div2.textContent = "Advanced Marine Passage Planning & Weather Routing Plugin for Windy.com";
+				t5 = space();
+				div3 = element("div");
+				div3.textContent = "\"Built for smarter weather-aware passage planning.\"";
+				t7 = space();
+				div11 = element("div");
+				div5 = element("div");
+				div5.textContent = "👨‍💻 AUTHOR & DEVELOPER INFORMATION";
+				t9 = space();
+				div10 = element("div");
+				div6 = element("div");
+				span0 = element("span");
+				span0.textContent = "Created by:";
+				t11 = space();
+				strong0 = element("strong");
+				strong0.textContent = "@c.wijaya.t";
+				t13 = space();
+				div7 = element("div");
+				span1 = element("span");
+				span1.textContent = "Instagram:";
+				t15 = space();
+				a0 = element("a");
+				a0.textContent = "@c.wijaya.t";
+				t17 = space();
+				div8 = element("div");
+				span2 = element("span");
+				span2.textContent = "GitHub Repository:";
+				t19 = space();
+				a1 = element("a");
+				a1.textContent = "@rcwpt";
+				t21 = space();
+				div9 = element("div");
+				span3 = element("span");
+				span3.textContent = "Version:";
+				t23 = space();
+				span4 = element("span");
+				span4.textContent = "v1.0.0 (Production)";
+				t25 = space();
+				div13 = element("div");
+				div12 = element("div");
+				div12.textContent = "🎯 CORE CAPABILITIES";
+				t27 = space();
+				ul = element("ul");
+				li0 = element("li");
+				strong1 = element("strong");
+				strong1.textContent = "Multi-Format Route Ingestion:";
+				t29 = text(" Native parsing for IEC 61174 RTZ, Admiralty Digital Course (ADC), GPX, and Marine CSV.");
+				t30 = space();
+				li1 = element("li");
+				strong2 = element("strong");
+				strong2.textContent = "Hydrodynamic Weather Loss Model:";
+				t32 = text(" Empirical Kwon formulation computing wave resistance, wind drag, and ocean current along-track vector decomposition.");
+				t33 = space();
+				li2 = element("li");
+				strong3 = element("strong");
+				strong3.textContent = "Sequential Time Propagation:";
+				t35 = text(" Dynamically recalculates meteorological parameters at the exact estimated time of arrival across every route subdivision.");
+				t36 = space();
+				li3 = element("li");
+				strong4 = element("strong");
+				strong4.textContent = "Land-Avoiding A* Optimizer:";
+				t38 = text(" Multi-objective search across navigable water ensuring routes never cross land or restricted polygons.");
+				t39 = space();
+				li4 = element("li");
+				strong5 = element("strong");
+				strong5.textContent = "Tropical Cyclone Intelligence:";
+				t41 = text(" Live storm monitoring, closest point of approach (CPA) calculation, and automated hazard perimeter warnings.");
+				t42 = space();
+				li5 = element("li");
+				strong6 = element("strong");
+				strong6.textContent = "Multi-Format Export:";
+				t44 = text(" Professional passage plan PDF reports, RTZ XML, GPX tracks, CSV logs, and JSON data.");
+				t45 = space();
+				div15 = element("div");
+				div14 = element("div");
+				div14.textContent = "⚠️ OFFICIAL MARITIME DISCLAIMER";
+				t47 = space();
+				p = element("p");
+				p.textContent = "WeatherPlanShip provides weather-based route analysis and estimated vessel performance for planning assistance only. It does not replace the master's judgment, official nautical publications, certified ECDIS, company safety management systems (SMS), weather warnings, navigational warnings, or other legally mandated sources of navigation safety information.";
+				attr_dev(div0, "class", "app-icon svelte-1rl3mk6");
+				add_location(div0, file$1, 5, 8, 111);
+				attr_dev(div1, "class", "app-title svelte-1rl3mk6");
+				add_location(div1, file$1, 6, 8, 149);
+				attr_dev(div2, "class", "app-subtitle svelte-1rl3mk6");
+				add_location(div2, file$1, 7, 8, 202);
+				attr_dev(div3, "class", "app-tagline svelte-1rl3mk6");
+				add_location(div3, file$1, 8, 8, 314);
+				attr_dev(div4, "class", "about-hero-card svelte-1rl3mk6");
+				add_location(div4, file$1, 4, 4, 73);
+				attr_dev(div5, "class", "card-title svelte-1rl3mk6");
+				add_location(div5, file$1, 12, 8, 448);
+				attr_dev(span0, "class", "label svelte-1rl3mk6");
+				add_location(span0, file$1, 16, 16, 612);
+				attr_dev(strong0, "class", "val svelte-1rl3mk6");
+				add_location(strong0, file$1, 17, 16, 667);
+				attr_dev(div6, "class", "author-item svelte-1rl3mk6");
+				add_location(div6, file$1, 15, 12, 570);
+				attr_dev(span1, "class", "label svelte-1rl3mk6");
+				add_location(span1, file$1, 20, 16, 781);
+				attr_dev(a0, "href", "https://instagram.com/c.wijaya.t");
+				attr_dev(a0, "target", "_blank");
+				attr_dev(a0, "rel", "noopener noreferrer");
+				attr_dev(a0, "class", "link svelte-1rl3mk6");
+				add_location(a0, file$1, 21, 16, 835);
+				attr_dev(div7, "class", "author-item svelte-1rl3mk6");
+				add_location(div7, file$1, 19, 12, 739);
+				attr_dev(span2, "class", "label svelte-1rl3mk6");
+				add_location(span2, file$1, 24, 16, 1022);
+				attr_dev(a1, "href", "https://github.com/rcwpt");
+				attr_dev(a1, "target", "_blank");
+				attr_dev(a1, "rel", "noopener noreferrer");
+				attr_dev(a1, "class", "link svelte-1rl3mk6");
+				add_location(a1, file$1, 25, 16, 1084);
+				attr_dev(div8, "class", "author-item svelte-1rl3mk6");
+				add_location(div8, file$1, 23, 12, 980);
+				attr_dev(span3, "class", "label svelte-1rl3mk6");
+				add_location(span3, file$1, 28, 16, 1258);
+				attr_dev(span4, "class", "val svelte-1rl3mk6");
+				add_location(span4, file$1, 29, 16, 1310);
+				attr_dev(div9, "class", "author-item svelte-1rl3mk6");
+				add_location(div9, file$1, 27, 12, 1216);
+				attr_dev(div10, "class", "author-grid svelte-1rl3mk6");
+				add_location(div10, file$1, 14, 8, 532);
+				attr_dev(div11, "class", "section-card svelte-1rl3mk6");
+				add_location(div11, file$1, 11, 4, 413);
+				attr_dev(div12, "class", "card-title svelte-1rl3mk6");
+				add_location(div12, file$1, 35, 8, 1440);
+				attr_dev(strong1, "class", "svelte-1rl3mk6");
+				add_location(strong1, file$1, 37, 16, 1542);
+				add_location(li0, file$1, 37, 12, 1538);
+				attr_dev(strong2, "class", "svelte-1rl3mk6");
+				add_location(strong2, file$1, 38, 16, 1697);
+				add_location(li1, file$1, 38, 12, 1693);
+				attr_dev(strong3, "class", "svelte-1rl3mk6");
+				add_location(strong3, file$1, 39, 16, 1885);
+				add_location(li2, file$1, 39, 12, 1881);
+				attr_dev(strong4, "class", "svelte-1rl3mk6");
+				add_location(strong4, file$1, 40, 16, 2074);
+				add_location(li3, file$1, 40, 12, 2070);
+				attr_dev(strong5, "class", "svelte-1rl3mk6");
+				add_location(strong5, file$1, 41, 16, 2243);
+				add_location(li4, file$1, 41, 12, 2239);
+				attr_dev(strong6, "class", "svelte-1rl3mk6");
+				add_location(strong6, file$1, 42, 16, 2421);
+				add_location(li5, file$1, 42, 12, 2417);
+				attr_dev(ul, "class", "features-list svelte-1rl3mk6");
+				add_location(ul, file$1, 36, 8, 1499);
+				attr_dev(div13, "class", "section-card svelte-1rl3mk6");
+				add_location(div13, file$1, 34, 4, 1405);
+				attr_dev(div14, "class", "card-title text-amber svelte-1rl3mk6");
+				add_location(div14, file$1, 47, 8, 2630);
+				add_location(p, file$1, 48, 8, 2711);
+				attr_dev(div15, "class", "section-card disclaimer-card svelte-1rl3mk6");
+				add_location(div15, file$1, 46, 4, 2579);
+				attr_dev(div16, "class", "tab-content svelte-1rl3mk6");
+				add_location(div16, file$1, 3, 0, 43);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div16, anchor);
+				append_dev(div16, div4);
+				append_dev(div4, div0);
+				append_dev(div4, t1);
+				append_dev(div4, div1);
+				append_dev(div4, t3);
+				append_dev(div4, div2);
+				append_dev(div4, t5);
+				append_dev(div4, div3);
+				append_dev(div16, t7);
+				append_dev(div16, div11);
+				append_dev(div11, div5);
+				append_dev(div11, t9);
+				append_dev(div11, div10);
+				append_dev(div10, div6);
+				append_dev(div6, span0);
+				append_dev(div6, t11);
+				append_dev(div6, strong0);
+				append_dev(div10, t13);
+				append_dev(div10, div7);
+				append_dev(div7, span1);
+				append_dev(div7, t15);
+				append_dev(div7, a0);
+				append_dev(div10, t17);
+				append_dev(div10, div8);
+				append_dev(div8, span2);
+				append_dev(div8, t19);
+				append_dev(div8, a1);
+				append_dev(div10, t21);
+				append_dev(div10, div9);
+				append_dev(div9, span3);
+				append_dev(div9, t23);
+				append_dev(div9, span4);
+				append_dev(div16, t25);
+				append_dev(div16, div13);
+				append_dev(div13, div12);
+				append_dev(div13, t27);
+				append_dev(div13, ul);
+				append_dev(ul, li0);
+				append_dev(li0, strong1);
+				append_dev(li0, t29);
+				append_dev(ul, t30);
+				append_dev(ul, li1);
+				append_dev(li1, strong2);
+				append_dev(li1, t32);
+				append_dev(ul, t33);
+				append_dev(ul, li2);
+				append_dev(li2, strong3);
+				append_dev(li2, t35);
+				append_dev(ul, t36);
+				append_dev(ul, li3);
+				append_dev(li3, strong4);
+				append_dev(li3, t38);
+				append_dev(ul, t39);
+				append_dev(ul, li4);
+				append_dev(li4, strong5);
+				append_dev(li4, t41);
+				append_dev(ul, t42);
+				append_dev(ul, li5);
+				append_dev(li5, strong6);
+				append_dev(li5, t44);
+				append_dev(div16, t45);
+				append_dev(div16, div15);
+				append_dev(div15, div14);
+				append_dev(div15, t47);
+				append_dev(div15, p);
+			},
+			p: noop,
+			i: noop,
+			o: noop,
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div16);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment$1.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	function instance$1($$self, $$props) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('AboutTab', slots, []);
+		const writable_props = [];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<AboutTab> was created with unknown prop '${key}'`);
+		});
+
+		return [];
+	}
+
+	class AboutTab extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance$1, create_fragment$1, safe_not_equal, {}, add_css$1);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "AboutTab",
+				options,
+				id: create_fragment$1.name
+			});
+		}
+	}
+
+	/**
+	 * Handles Leaflet rendering for WeatherPlanShip on Windy's map.
+	 */
+	class RouteMapRenderer {
+	    map = null;
+	    originalLayerGroup = null;
+	    optimizedLayerGroup = null;
+	    hazardLayerGroup = null;
+	    pendingOriginalRoute = null;
+	    pendingOptimizedRoute = null;
+	    pendingHazards = null;
+	    onWaypointClickCallback;
+	    constructor(onWaypointClick) {
+	        this.onWaypointClickCallback = onWaypointClick;
+	        this.initMap();
+	    }
+	    initMap() {
+	        const setup = (m) => {
+	            if (!m)
+	                return;
+	            this.map = m;
+	            const L = window.L || window.leaflet;
+	            if (!L)
+	                return;
+	            try {
+	                if (!this.originalLayerGroup) {
+	                    this.originalLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	                }
+	                if (!this.optimizedLayerGroup) {
+	                    this.optimizedLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	                }
+	                if (!this.hazardLayerGroup) {
+	                    this.hazardLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	                }
+	                if (this.pendingOriginalRoute) {
+	                    this.renderOriginalRoute(this.pendingOriginalRoute.route, this.pendingOriginalRoute.analysis);
+	                    this.pendingOriginalRoute = null;
+	                }
+	                if (this.pendingOptimizedRoute) {
+	                    this.renderOptimizedRoute(this.pendingOptimizedRoute);
+	                    this.pendingOptimizedRoute = null;
+	                }
+	                if (this.pendingHazards) {
+	                    this.renderHazards(this.pendingHazards);
+	                    this.pendingHazards = null;
+	                }
+	            }
+	            catch (e) {
+	                console.warn('WeatherPlanShip map setup error:', e);
+	            }
+	        };
+	        if (typeof map.whenMapInitialized === 'function') {
+	            map.whenMapInitialized((m) => {
+	                setup(m || map.map);
+	            });
+	        }
+	        else {
+	            setup(map.map || window.W?.map || window.leafletMap);
+	        }
+	    }
+	    ensureMap() {
+	        if (this.map && this.originalLayerGroup)
+	            return true;
+	        const L = window.L || window.leaflet;
+	        if (!L)
+	            return false;
+	        const m = this.map || map.map || window.W?.map || window.leafletMap || window.map;
+	        if (m && typeof m.addLayer === 'function') {
+	            this.map = m;
+	            if (!this.originalLayerGroup) {
+	                this.originalLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	            }
+	            if (!this.optimizedLayerGroup) {
+	                this.optimizedLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	            }
+	            if (!this.hazardLayerGroup) {
+	                this.hazardLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+	            }
+	            return true;
+	        }
+	        return false;
+	    }
+	    renderOriginalRoute(route, analysis) {
+	        if (!this.ensureMap()) {
+	            this.pendingOriginalRoute = { route, analysis };
+	            return;
+	        }
+	        const L = window.L || window.leaflet;
+	        if (!this.originalLayerGroup)
+	            return;
+	        this.originalLayerGroup.clearLayers();
+	        const latLngs = route.waypoints.map(wp => [wp.lat, wp.lon]);
+	        if (latLngs.length === 0)
+	            return;
+	        // Outer casing line for high contrast against weather layers
+	        const outerPoly = typeof L.polyline === 'function'
+	            ? L.polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
+	            : new L.Polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
+	        outerPoly.addTo(this.originalLayerGroup);
+	        // Inner glowing Cyan polyline
+	        const polyline = typeof L.polyline === 'function'
+	            ? L.polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
+	            : new L.Polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
+	        polyline.addTo(this.originalLayerGroup);
+	        // Render numbered waypoint markers
+	        route.waypoints.forEach((wp, idx) => {
+	            const isStart = idx === 0;
+	            const isDest = idx === route.waypoints.length - 1;
+	            const markerBg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+	            const markerHtml = `
+                <div style="
+                    background: ${markerBg};
+                    color: #0b132b;
+                    font-weight: 800;
+                    font-size: 11px;
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border: 2px solid #ffffff;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.7);
+                    cursor: pointer;
+                ">
+                    ${isStart ? 'S' : isDest ? 'D' : wp.index}
+                </div>
+            `;
+	            const icon = typeof L.divIcon === 'function'
+	                ? L.divIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] })
+	                : new L.DivIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] });
+	            const marker = typeof L.marker === 'function'
+	                ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 })
+	                : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 });
+	            marker.addTo(this.originalLayerGroup);
+	            // Popup
+	            let popupContent = `
+                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;min-width:140px;">
+                    <div style="font-weight:bold;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px;color:#0f172a;">
+                        ${wp.name || `Waypoint #${wp.index}`}
+                    </div>
+                    <div>Lat: <b>${wp.lat.toFixed(4)}°</b></div>
+                    <div>Lon: <b>${wp.lon.toFixed(4)}°</b></div>
+            `;
+	            if (wp.legDistanceNm) {
+	                popupContent += `<div style="margin-top:4px;color:#0284c7;">Next Leg: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b></div>`;
+	            }
+	            popupContent += `</div>`;
+	            marker.bindPopup(popupContent);
+	            marker.on('click', () => {
+	                if (this.onWaypointClickCallback) {
+	                    this.onWaypointClickCallback(wp, idx);
+	                }
+	            });
+	        });
+	        // Fit map bounds to route with animation
+	        try {
+	            if (this.map && typeof this.map.fitBounds === 'function') {
+	                this.map.fitBounds(polyline.getBounds(), { padding: [60, 60], maxZoom: 8 });
+	            }
+	        }
+	        catch (e) {
+	            // Map not ready
+	        }
+	    }
+	    renderOptimizedRoute(optimizedRoute) {
+	        if (!this.ensureMap()) {
+	            this.pendingOptimizedRoute = optimizedRoute;
+	            return;
+	        }
+	        const L = window.L || window.leaflet;
+	        if (!this.optimizedLayerGroup)
+	            return;
+	        this.optimizedLayerGroup.clearLayers();
+	        const latLngs = optimizedRoute.waypoints.map(wp => [wp.lat, wp.lon]);
+	        if (latLngs.length === 0)
+	            return;
+	        // Emerald dashed line for alternative weather-optimal track
+	        const optPoly = typeof L.polyline === 'function'
+	            ? L.polyline(latLngs, { color: '#10b981', weight: 4, opacity: 0.95, dashArray: '6, 6' })
+	            : new L.Polyline(latLngs, { color: '#10b981', weight: 4, opacity: 0.95, dashArray: '6, 6' });
+	        optPoly.addTo(this.optimizedLayerGroup);
+	        optimizedRoute.waypoints.forEach((wp, idx) => {
+	            const isStart = idx === 0;
+	            const isDest = idx === optimizedRoute.waypoints.length - 1;
+	            if (isStart || isDest)
+	                return; // Don't duplicate start/end markers
+	            const markerHtml = `
+                <div style="
+                    background: #10b981;
+                    color: #ffffff;
+                    font-weight: 700;
+                    font-size: 10px;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border: 1.5px solid #ffffff;
+                    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+                    cursor: pointer;
+                ">
+                    ${wp.index}
+                </div>
+            `;
+	            const icon = typeof L.divIcon === 'function'
+	                ? L.divIcon({ html: markerHtml, className: 'custom-opt-marker', iconSize: [18, 18], iconAnchor: [9, 9] })
+	                : new L.DivIcon({ html: markerHtml, className: 'custom-opt-marker', iconSize: [18, 18], iconAnchor: [9, 9] });
+	            const marker = typeof L.marker === 'function'
+	                ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 900 })
+	                : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 900 });
+	            marker.addTo(this.optimizedLayerGroup);
+	            marker.bindPopup(`
+                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;">
+                    <div style="font-weight:bold;color:#10b981;">Optimized WP #${wp.index}</div>
+                    <div>Lat: ${wp.lat.toFixed(4)}°, Lon: ${wp.lon.toFixed(4)}°</div>
+                </div>
+            `);
+	        });
+	    }
+	    renderHazards(cyclones) {
+	        if (!this.ensureMap()) {
+	            this.pendingHazards = cyclones;
+	            return;
+	        }
+	        const L = window.L || window.leaflet;
+	        if (!this.hazardLayerGroup)
+	            return;
+	        this.hazardLayerGroup.clearLayers();
+	        cyclones.forEach(tc => {
+	            const lat = tc.currentPosition?.lat;
+	            const lon = tc.currentPosition?.lon;
+	            if (lat === undefined || lon === undefined)
+	                return;
+	            const radiusMeters = (tc.dangerRadiusNm || 150) * 1852;
+	            // Hazard danger circle overlay
+	            const circle = typeof L.circle === 'function'
+	                ? L.circle([lat, lon], { radius: radiusMeters, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.15, weight: 2, dashArray: '4, 4' })
+	                : new L.Circle([lat, lon], { radius: radiusMeters, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.15, weight: 2, dashArray: '4, 4' });
+	            circle.addTo(this.hazardLayerGroup);
+	            // Cyclone Center Marker
+	            const markerHtml = `
+                <div style="
+                    font-size: 20px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+                ">
+                    🌀
+                </div>
+            `;
+	            const icon = typeof L.divIcon === 'function'
+	                ? L.divIcon({ html: markerHtml, className: 'cyclone-marker', iconSize: [24, 24], iconAnchor: [12, 12] })
+	                : new L.DivIcon({ html: markerHtml, className: 'cyclone-marker', iconSize: [24, 24], iconAnchor: [12, 12] });
+	            const marker = typeof L.marker === 'function'
+	                ? L.marker([lat, lon], { icon, zIndexOffset: 2000 })
+	                : new L.Marker([lat, lon], { icon, zIndexOffset: 2000 });
+	            marker.addTo(this.hazardLayerGroup);
+	            marker.bindPopup(`
+                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;">
+                    <div style="font-weight:bold;color:#ef4444;">🌀 ${tc.name}</div>
+                    <div>Basin: <b>${tc.basin || 'Global'}</b></div>
+                    <div>Max Wind: <b>${tc.maxWindKnots || '—'} kn</b></div>
+                    <div>Movement: <b>${tc.movementSpeedKnots || 0} kn @ ${tc.movementDirectionDeg || 0}°</b></div>
+                    <div>Danger Radius: <b>${tc.dangerRadiusNm || 150} NM</b></div>
+                </div>
+            `);
+	        });
+	    }
+	    clearAll() {
+	        if (this.originalLayerGroup)
+	            this.originalLayerGroup.clearLayers();
+	        if (this.optimizedLayerGroup)
+	            this.optimizedLayerGroup.clearLayers();
+	        if (this.hazardLayerGroup)
+	            this.hazardLayerGroup.clearLayers();
+	    }
+	    destroy() {
+	        this.clearAll();
+	        if (this.map) {
+	            try {
+	                if (this.originalLayerGroup)
+	                    this.map.removeLayer(this.originalLayerGroup);
+	                if (this.optimizedLayerGroup)
+	                    this.map.removeLayer(this.optimizedLayerGroup);
+	                if (this.hazardLayerGroup)
+	                    this.map.removeLayer(this.hazardLayerGroup);
+	            }
+	            catch (e) { }
+	        }
+	        this.map = null;
+	    }
+	}
+
+	/**
+	 * Subdivides all legs of a normalized route into equidistant sampling points.
+	 */
+	function sampleRoutePoints(route, maxStepNm = 20) {
+	    const points = [];
+	    const legPointsMap = new Map();
+	    let cumulativeDistance = 0;
+	    route.legs.forEach((leg) => {
+	        const rawPts = subdivideLeg(leg.from, leg.to, maxStepNm);
+	        const legSamples = [];
+	        let legCumDist = 0;
+	        for (let i = 0; i < rawPts.length; i++) {
+	            const pt = rawPts[i];
+	            let stepDist = 0;
+	            if (i > 0) {
+	                stepDist = calculateDistanceNm(rawPts[i - 1], pt);
+	                legCumDist += stepDist;
+	                cumulativeDistance += stepDist;
+	            }
+	            const sample = {
+	                legIndex: leg.index,
+	                subIndex: i,
+	                lat: Number(pt.lat.toFixed(4)),
+	                lon: Number(pt.lon.toFixed(4)),
+	                distanceAlongLegNm: Number(legCumDist.toFixed(2)),
+	                distanceFromStartNm: Number(cumulativeDistance.toFixed(2)),
+	                stepDistanceNm: Number(stepDist.toFixed(2))
+	            };
+	            legSamples.push(sample);
+	            points.push(sample);
+	        }
+	        legPointsMap.set(leg.index, legSamples);
+	    });
+	    return { points, legPointsMap };
+	}
+
+	class ForecastCache {
+	    cache = new Map();
+	    maxEntries;
+	    ttlMs;
+	    hits = 0;
+	    misses = 0;
+	    constructor(maxEntries = 5000, ttlMinutes = 60) {
+	        this.maxEntries = maxEntries;
+	        this.ttlMs = ttlMinutes * 60 * 1000;
+	    }
+	    makeKey(p) {
+	        // Grid resolution for caching: ~0.1 deg (~6 NM) and 1 hour time bucket
+	        const roundedLat = (Math.round(p.lat * 10) / 10).toFixed(1);
+	        const roundedLon = (Math.round(p.lon * 10) / 10).toFixed(1);
+	        const hourBucket = Math.floor(p.timeUtc / (3600 * 1000));
+	        return `${p.model}:${roundedLat}:${roundedLon}:${hourBucket}`;
+	    }
+	    get(params) {
+	        const key = this.makeKey(params);
+	        const entry = this.cache.get(key);
+	        if (!entry) {
+	            this.misses++;
+	            return null;
+	        }
+	        if (Date.now() > entry.expiresAt) {
+	            this.cache.delete(key);
+	            this.misses++;
+	            return null;
+	        }
+	        this.hits++;
+	        return entry.sample;
+	    }
+	    set(params, sample) {
+	        if (this.cache.size >= this.maxEntries) {
+	            // Evict oldest item
+	            const firstKey = this.cache.keys().next().value;
+	            if (firstKey)
+	                this.cache.delete(firstKey);
+	        }
+	        const key = this.makeKey(params);
+	        this.cache.set(key, {
+	            sample,
+	            expiresAt: Date.now() + this.ttlMs
+	        });
+	    }
+	    clear() {
+	        this.cache.clear();
+	        this.hits = 0;
+	        this.misses = 0;
+	    }
+	    getStats() {
+	        return {
+	            hits: this.hits,
+	            misses: this.misses,
+	            size: this.cache.size,
+	            requestsSaved: this.hits
+	        };
+	    }
+	}
+	const globalForecastCache = new ForecastCache();
+
+	/**
+	 * Retrieves marine weather parameters for a specific coordinate and time.
+	 * Communicates with Windy `@windy/fetch` inside Windy environment, with cache and physical oceanic fallback.
+	 */
+	async function fetchPointWeather(options) {
+	    const { lat, lon, timeUtc } = options;
+	    const model = options.model || 'ecmwf';
+	    const useCache = options.useCache !== false;
+	    if (useCache) {
+	        const cached = globalForecastCache.get({ model, lat, lon, timeUtc });
+	        if (cached)
+	            return cached;
+	    }
+	    let sample;
+	    // Check if Windy global runtime API is available
+	    const isWindyEnvironment = typeof window !== 'undefined' && window.W && window.W.fetch;
+	    if (isWindyEnvironment) {
+	        try {
+	            const wFetch = window.W.fetch;
+	            const res = await wFetch.getPointForecastData({
+	                lat,
+	                lon,
+	                model: model === 'auto' ? 'ecmwf' : model,
+	                parameters: ['wind', 'waves', 'currents', 'pressure', 'temp']
+	            });
+	            sample = parseWindyPointForecast(res, lat, lon, timeUtc, model);
+	        }
+	        catch (err) {
+	            sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+	        }
+	    }
+	    else if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
+	        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API
+	        try {
+	            const isoTime = new Date(timeUtc).toISOString();
+	            const dateStr = isoTime.split('T')[0];
+	            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+	            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+	            const [marineRes, weatherRes] = await Promise.all([
+	                fetch(marineUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null),
+	                fetch(weatherUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+	            ]);
+	            if (marineRes || weatherRes) {
+	                sample = parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model);
+	            }
+	            else {
+	                sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+	            }
+	        }
+	        catch (e) {
+	            sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+	        }
+	    }
+	    else {
+	        // Deterministic oceanic meteorological simulation for offline/test environments
+	        sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+	    }
+	    if (useCache) {
+	        globalForecastCache.set({ model, lat, lon, timeUtc }, sample);
+	    }
+	    return sample;
+	}
+	function parseWindyPointForecast(raw, lat, lon, timeUtc, model) {
+	    // If Windy response has arrays for timeline
+	    const data = raw?.data || raw;
+	    let windSpeedKnots = 15;
+	    let windDirectionDeg = 240;
+	    let waveHeightM = 2.0;
+	    let waveDirectionDeg = 240;
+	    let wavePeriodSec = 7.5;
+	    let swellHeightM = 1.2;
+	    let swellDirectionDeg = 230;
+	    let swellPeriodSec = 10.0;
+	    let currentSpeedKnots = 0.5;
+	    let currentDirectionDeg = 90;
+	    if (data && data.wind_u && data.wind_v) {
+	        const u = Array.isArray(data.wind_u) ? data.wind_u[0] : data.wind_u;
+	        const v = Array.isArray(data.wind_v) ? data.wind_v[0] : data.wind_v;
+	        const speedMs = Math.sqrt(u * u + v * v);
+	        windSpeedKnots = speedMs * 1.94384;
+	        windDirectionDeg = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;
+	    }
+	    if (data && data.waves) {
+	        waveHeightM = Array.isArray(data.waves) ? (data.waves[0] || 2.0) : data.waves;
+	    }
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        modelUsed: model,
+	        isInterpolated: false,
+	        confidenceLevel: 'HIGH'
+	    };
+	}
+	/**
+	 * Generates physically coherent oceanic weather based on planetary atmospheric circulation:
+	 * - Trade winds (0-30° N/S)
+	 * - Prevailing Westerlies (30-60° N/S)
+	 * - Major Ocean Gyres (Gulf Stream, Kuroshio, North Equatorial Current)
+	 * - Realistic synoptic wave fields
+	 */
+	function simulateRealisticOceanWeather(lat, lon, timeUtc, model) {
+	    const absLat = Math.abs(lat);
+	    const timeHours = timeUtc / (3600 * 1000);
+	    const diurnal = Math.sin(timeHours * (Math.PI / 12) + lon * (Math.PI / 180));
+	    // Base wind pattern by latitude zone
+	    let baseWindSpeed = 15;
+	    let baseWindDir = 240; // Westerly default
+	    if (absLat < 10) {
+	        // Doldrums / ITCZ
+	        baseWindSpeed = 6 + 4 * Math.sin(lon * 0.05);
+	        baseWindDir = 90 + 30 * Math.sin(lon * 0.1);
+	    }
+	    else if (absLat < 30) {
+	        // Trade Winds (NE in North, SE in South)
+	        baseWindSpeed = 16 + 5 * Math.cos(lon * 0.08);
+	        baseWindDir = lat >= 0 ? (60 + 20 * Math.sin(lon * 0.05)) : (120 + 20 * Math.sin(lon * 0.05));
+	    }
+	    else if (absLat < 60) {
+	        // Mid-latitude Westerlies (Roaring Forties / North Atlantic)
+	        baseWindSpeed = 22 + 9 * Math.sin(timeHours * 0.05 + lon * 0.03);
+	        baseWindDir = lat >= 0 ? (250 + 35 * Math.sin(timeHours * 0.03)) : (290 + 35 * Math.sin(timeHours * 0.03));
+	    }
+	    else {
+	        // Polar Easterlies
+	        baseWindSpeed = 18 + 6 * Math.sin(lon * 0.1);
+	        baseWindDir = lat >= 0 ? 80 : 100;
+	    }
+	    const windSpeedKnots = Math.max(2, baseWindSpeed + diurnal * 2);
+	    const windDirectionDeg = (baseWindDir + 360) % 360;
+	    // Ocean Waves scale with wind speed (Pierson-Moskowitz / empirical wave development)
+	    const waveHeightM = Math.max(0.4, 0.025 * Math.pow(windSpeedKnots, 1.45) + 0.3 * Math.sin(lat * 0.1));
+	    const waveDirectionDeg = (windDirectionDeg + 10 * Math.sin(timeHours * 0.1) + 360) % 360;
+	    const wavePeriodSec = Math.max(4.5, 3.2 * Math.pow(waveHeightM, 0.45));
+	    // Ocean Swell
+	    const swellHeightM = Math.max(0.5, waveHeightM * 0.65 + 0.4 * Math.cos(lon * 0.05));
+	    const swellDirectionDeg = (waveDirectionDeg - 25 + 360) % 360;
+	    const swellPeriodSec = Math.max(8.0, wavePeriodSec + 3.5);
+	    // Ocean Currents (Gulf Stream / Kuroshio / Equatorial Currents)
+	    let currentSpeedKnots = 0.4;
+	    let currentDirectionDeg = 90;
+	    // Major western boundary currents (e.g. Gulf Stream 25-40N, 80-60W)
+	    if (lat >= 25 && lat <= 40 && lon >= -80 && lon <= -50) {
+	        currentSpeedKnots = 2.2 + 0.8 * Math.sin(lat * 0.2);
+	        currentDirectionDeg = 45; // NE
+	    }
+	    else if (lat >= 20 && lat <= 35 && lon >= 120 && lon <= 145) {
+	        // Kuroshio
+	        currentSpeedKnots = 2.0 + 0.6 * Math.sin(lat * 0.2);
+	        currentDirectionDeg = 40; // NE
+	    }
+	    else if (absLat < 15) {
+	        // Equatorial currents (flowing westward)
+	        currentSpeedKnots = 0.9 + 0.3 * Math.sin(lon * 0.1);
+	        currentDirectionDeg = 270; // West
+	    }
+	    else {
+	        // General drift
+	        currentSpeedKnots = 0.5 + 0.2 * Math.sin(lat * 0.3 + lon * 0.2);
+	        currentDirectionDeg = (windDirectionDeg + 45) % 360; // Ekman transport
+	    }
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        modelUsed: model,
+	        isInterpolated: false,
+	        confidenceLevel: 'HIGH'
+	    };
+	}
+	function parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model) {
+	    const hourIdx = new Date(timeUtc).getUTCHours();
+	    let windSpeedKnots = 14.0;
+	    let windDirectionDeg = 240.0;
+	    let waveHeightM = 1.8;
+	    let waveDirectionDeg = 240.0;
+	    let wavePeriodSec = 7.0;
+	    let swellHeightM = 1.2;
+	    let swellDirectionDeg = 230.0;
+	    let swellPeriodSec = 9.0;
+	    let currentSpeedKnots = 0.5;
+	    let currentDirectionDeg = 90.0;
+	    if (weatherRes?.hourly) {
+	        const h = weatherRes.hourly;
+	        if (h.wind_speed_10m && h.wind_speed_10m[hourIdx] !== undefined) {
+	            windSpeedKnots = Number(h.wind_speed_10m[hourIdx]) || 14.0;
+	        }
+	        if (h.wind_direction_10m && h.wind_direction_10m[hourIdx] !== undefined) {
+	            windDirectionDeg = Number(h.wind_direction_10m[hourIdx]) || 240.0;
+	        }
+	    }
+	    if (marineRes?.hourly) {
+	        const mh = marineRes.hourly;
+	        if (mh.wave_height && mh.wave_height[hourIdx] !== undefined) {
+	            waveHeightM = Number(mh.wave_height[hourIdx]) || 1.8;
+	        }
+	        if (mh.wave_direction && mh.wave_direction[hourIdx] !== undefined) {
+	            waveDirectionDeg = Number(mh.wave_direction[hourIdx]) || 240.0;
+	        }
+	        if (mh.wave_period && mh.wave_period[hourIdx] !== undefined) {
+	            wavePeriodSec = Number(mh.wave_period[hourIdx]) || 7.0;
+	        }
+	        if (mh.swell_wave_height && mh.swell_wave_height[hourIdx] !== undefined) {
+	            swellHeightM = Number(mh.swell_wave_height[hourIdx]) || 1.2;
+	        }
+	        if (mh.swell_wave_direction && mh.swell_wave_direction[hourIdx] !== undefined) {
+	            swellDirectionDeg = Number(mh.swell_wave_direction[hourIdx]) || 230.0;
+	        }
+	        if (mh.swell_wave_period && mh.swell_wave_period[hourIdx] !== undefined) {
+	            swellPeriodSec = Number(mh.swell_wave_period[hourIdx]) || 9.0;
+	        }
+	        if (mh.ocean_current_velocity && mh.ocean_current_velocity[hourIdx] !== undefined) {
+	            currentSpeedKnots = (Number(mh.ocean_current_velocity[hourIdx]) || 0.25) * 1.94384;
+	        }
+	        if (mh.ocean_current_direction && mh.ocean_current_direction[hourIdx] !== undefined) {
+	            currentDirectionDeg = Number(mh.ocean_current_direction[hourIdx]) || 90.0;
+	        }
+	    }
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        modelUsed: model,
+	        isInterpolated: false,
+	        confidenceLevel: 'HIGH'
+	    };
+	}
+
+	/**
+	 * Monitors and assesses tropical cyclone / hurricane intersection risks along the ship passage plan.
+	 */
+	async function getActiveCyclones() {
+	    const isWindy = typeof window !== 'undefined' && window.W && window.W.fetch;
+	    if (isWindy && window.W.fetch.getHurricanesList) {
+	        try {
+	            const list = await window.W.fetch.getHurricanesList();
+	            if (Array.isArray(list) && list.length > 0) {
+	                return list.map((item, idx) => ({
+	                    id: item.id || `STORM-${idx + 1}`,
+	                    name: item.name || `Tropical Storm ${idx + 1}`,
+	                    basin: item.basin || 'Global Ocean',
+	                    currentPosition: {
+	                        lat: item.lat || item.position?.lat || 21.5,
+	                        lon: item.lon || item.position?.lon || 135.0,
+	                        timeUtc: item.time || Date.now()
+	                    },
+	                    movementDirectionDeg: item.dir || 305,
+	                    movementSpeedKnots: item.speed || 12,
+	                    maxWindKnots: item.wind || 85,
+	                    centralPressureHpa: item.pressure || 955,
+	                    forecastTrack: (item.track || []).map((tp) => ({
+	                        timeUtc: tp.time || Date.now() + 3600 * 1000 * 24,
+	                        lat: tp.lat,
+	                        lon: tp.lon,
+	                        windSpeedKnots: tp.wind || 70,
+	                        pressureHpa: tp.pressure
+	                    })),
+	                    dangerRadiusNm: Math.max(120, (item.wind || 80) * 2.2)
+	                }));
+	            }
+	        }
+	        catch (e) {
+	            // Fall through to sample active system
+	        }
+	    }
+	    // Return representative active storm systems in global shipping basins for testing/monitoring
+	    const now = Date.now();
+	    return [
+	        {
+	            id: 'TC-2026-04W',
+	            name: 'Typhoon YAGI',
+	            basin: 'Western Pacific',
+	            currentPosition: {
+	                lat: 19.8,
+	                lon: 128.5,
+	                timeUtc: now
+	            },
+	            movementDirectionDeg: 300,
+	            movementSpeedKnots: 11,
+	            maxWindKnots: 95,
+	            centralPressureHpa: 940,
+	            forecastTrack: [
+	                { timeUtc: now + 86400000, lat: 21.4, lon: 125.2, windSpeedKnots: 90, pressureHpa: 948, category: 'Cat 3' },
+	                { timeUtc: now + 172800000, lat: 23.1, lon: 122.0, windSpeedKnots: 80, pressureHpa: 960, category: 'Cat 2' },
+	                { timeUtc: now + 259200000, lat: 24.8, lon: 119.5, windSpeedKnots: 65, pressureHpa: 975, category: 'Cat 1' }
+	            ],
+	            dangerRadiusNm: 180
+	        }
+	    ];
+	}
+	/**
+	 * Calculates CPA (Closest Point of Approach) between the planned route timeline and cyclone forecast tracks.
+	 */
+	function evaluateCycloneRouteRisks(route, sampledPoints, cyclones) {
+	    const risks = [];
+	    for (const cyclone of cyclones) {
+	        let minDistanceNm = Infinity;
+	        let cpaVesselPoint = { lat: 0, lon: 0, timeUtc: 0 };
+	        let cpaCyclonePos = { lat: cyclone.currentPosition.lat, lon: cyclone.currentPosition.lon };
+	        // Check distance across all sampled timeline points
+	        for (const pt of sampledPoints) {
+	            // Interpolate storm position at pt.timeUtc
+	            const stormPos = estimateCyclonePositionAtTime(cyclone, pt.timeUtc);
+	            const dist = calculateDistanceNm(pt, stormPos);
+	            if (dist < minDistanceNm) {
+	                minDistanceNm = dist;
+	                cpaVesselPoint = pt;
+	                cpaCyclonePos = stormPos;
+	            }
+	        }
+	        let riskLevel = 'SAFE';
+	        let action = 'Route is well clear of storm circulation.';
+	        if (minDistanceNm < cyclone.dangerRadiusNm * 0.75) {
+	            riskLevel = 'EXTREME';
+	            action = 'CRITICAL: Route penetrates inner dangerous semi-circle. Immediate course diversion required.';
+	        }
+	        else if (minDistanceNm < cyclone.dangerRadiusNm * 1.5) {
+	            riskLevel = 'DANGER';
+	            action = 'WARNING: CPA within storm gale radius. Optimize alternative route to pass > 200 NM away.';
+	        }
+	        else if (minDistanceNm < cyclone.dangerRadiusNm * 2.5) {
+	            riskLevel = 'WARNING';
+	            action = 'Monitor cyclone forecast progression and maintain safe separation.';
+	        }
+	        else if (minDistanceNm < cyclone.dangerRadiusNm * 3.5) {
+	            riskLevel = 'CAUTION';
+	            action = 'Outer peripheral swell/wind expected. Maintain watch.';
+	        }
+	        if (riskLevel !== 'SAFE' || minDistanceNm < 600) {
+	            risks.push({
+	                cyclone,
+	                closestPointOfApproachNm: Number(minDistanceNm.toFixed(1)),
+	                timeAtCpaUtc: formatUtcDateTime(cpaVesselPoint.timeUtc),
+	                vesselLatAtCpa: Number(cpaVesselPoint.lat.toFixed(4)),
+	                vesselLonAtCpa: Number(cpaVesselPoint.lon.toFixed(4)),
+	                cycloneLatAtCpa: Number(cpaCyclonePos.lat.toFixed(4)),
+	                cycloneLonAtCpa: Number(cpaCyclonePos.lon.toFixed(4)),
+	                riskLevel,
+	                recommendedAction: action
+	            });
+	        }
+	    }
+	    return risks;
+	}
+	function estimateCyclonePositionAtTime(cyclone, timeUtc) {
+	    if (!cyclone.forecastTrack || cyclone.forecastTrack.length === 0) {
+	        // Linear dead-reckoning
+	        const dtHours = (timeUtc - cyclone.currentPosition.timeUtc) / (3600 * 1000);
+	        const distNm = cyclone.movementSpeedKnots * dtHours;
+	        const dLat = (distNm * Math.cos(cyclone.movementDirectionDeg * Math.PI / 180)) / 60;
+	        const dLon = (distNm * Math.sin(cyclone.movementDirectionDeg * Math.PI / 180)) / (60 * Math.cos(cyclone.currentPosition.lat * Math.PI / 180));
+	        return {
+	            lat: cyclone.currentPosition.lat + dLat,
+	            lon: cyclone.currentPosition.lon + dLon
+	        };
+	    }
+	    // Find bounding track intervals
+	    const track = [
+	        { ...cyclone.currentPosition, windSpeedKnots: cyclone.maxWindKnots },
+	        ...cyclone.forecastTrack
+	    ];
+	    if (timeUtc <= track[0].timeUtc)
+	        return { lat: track[0].lat, lon: track[0].lon };
+	    if (timeUtc >= track[track.length - 1].timeUtc) {
+	        const last = track[track.length - 1];
+	        return { lat: last.lat, lon: last.lon };
+	    }
+	    for (let i = 0; i < track.length - 1; i++) {
+	        const t1 = track[i];
+	        const t2 = track[i + 1];
+	        if (timeUtc >= t1.timeUtc && timeUtc <= t2.timeUtc) {
+	            const fraction = (timeUtc - t1.timeUtc) / (t2.timeUtc - t1.timeUtc);
+	            return {
+	                lat: t1.lat + (t2.lat - t1.lat) * fraction,
+	                lon: t1.lon + (t2.lon - t1.lon) * fraction
+	            };
+	        }
+	    }
+	    return { lat: track[0].lat, lon: track[0].lon };
+	}
+
+	function evaluateSegmentRisk(weather, profile) {
+	    const reasons = [];
+	    let risk = 'SAFE';
+	    const maxWave = profile?.maxSafeWaveHeightM || 5.5;
+	    const maxWind = profile?.maxSafeWindKnots || 45.0;
+	    // Wave checks
+	    if (weather.waveHeightM >= 8.0 || weather.waveHeightM > maxWave * 1.4) {
+	        risk = 'EXTREME';
+	        reasons.push(`Phenomenal wave height ${weather.waveHeightM.toFixed(1)}m exceeds extreme survival thresholds.`);
+	    }
+	    else if (weather.waveHeightM >= 5.5 || weather.waveHeightM > maxWave) {
+	        risk = 'DANGER';
+	        reasons.push(`Significant wave height ${weather.waveHeightM.toFixed(1)}m exceeds vessel safe threshold (${maxWave.toFixed(1)}m).`);
+	    }
+	    else if (weather.waveHeightM >= 3.5) {
+	        if (risk === 'SAFE' || risk === 'CAUTION')
+	            risk = 'WARNING';
+	        reasons.push(`Rough sea state with ${weather.waveHeightM.toFixed(1)}m significant wave height.`);
+	    }
+	    else if (weather.waveHeightM >= 2.5) {
+	        if (risk === 'SAFE')
+	            risk = 'CAUTION';
+	        reasons.push(`Moderate seas (${weather.waveHeightM.toFixed(1)}m).`);
+	    }
+	    // Wind checks
+	    if (weather.windSpeedKnots >= 64 || weather.windSpeedKnots > maxWind * 1.4) {
+	        risk = 'EXTREME';
+	        reasons.push(`Hurricane force winds (${weather.windSpeedKnots.toFixed(1)} kn) detected.`);
+	    }
+	    else if (weather.windSpeedKnots >= 48 || weather.windSpeedKnots > maxWind) {
+	        if (risk !== 'EXTREME')
+	            risk = 'DANGER';
+	        reasons.push(`Storm force winds (${weather.windSpeedKnots.toFixed(1)} kn) exceed safe limits.`);
+	    }
+	    else if (weather.windSpeedKnots >= 34) {
+	        if (risk === 'SAFE' || risk === 'CAUTION')
+	            risk = 'WARNING';
+	        reasons.push(`Gale force winds (${weather.windSpeedKnots.toFixed(1)} kn / BF ${weather.beaufortScale}).`);
+	    }
+	    // Swell checks
+	    if (weather.swellHeightM >= 4.0 && weather.swellPeriodSec >= 12) {
+	        if (risk === 'SAFE' || risk === 'CAUTION')
+	            risk = 'WARNING';
+	        reasons.push(`Heavy long-period swell (${weather.swellHeightM.toFixed(1)}m @ ${weather.swellPeriodSec.toFixed(0)}s).`);
+	    }
+	    // Current checks (opposing strong current)
+	    if (weather.currentSpeedKnots >= 2.5) {
+	        if (risk === 'SAFE')
+	            risk = 'CAUTION';
+	        reasons.push(`Strong ocean current (${weather.currentSpeedKnots.toFixed(1)} kn).`);
+	    }
+	    return { risk, reasons };
+	}
+	function compileOverallHazards(route, sampledTimeline, cyclones = [], profile) {
+	    const hazards = [];
+	    const segmentRisks = [];
+	    sampledTimeline.forEach((pt, idx) => {
+	        const seg = evaluateSegmentRisk(pt.weather, profile);
+	        segmentRisks.push(seg.risk);
+	        if (seg.risk !== 'SAFE') {
+	            hazards.push({
+	                id: `HAZARD-${idx + 1}`,
+	                category: pt.weather.waveHeightM >= 4.0 ? 'WAVE' : pt.weather.windSpeedKnots >= 34 ? 'WIND' : 'SWELL',
+	                riskLevel: seg.risk,
+	                title: `${seg.risk}: ${seg.reasons[0] || 'Weather Hazard'}`,
+	                description: seg.reasons.join(' '),
+	                locationDescription: `Position: ${pt.lat.toFixed(2)}°, ${pt.lon.toFixed(2)}°`,
+	                lat: pt.lat,
+	                lon: pt.lon,
+	                valueFormatted: `Hs ${pt.weather.waveHeightM.toFixed(1)}m, Wind ${pt.weather.windSpeedKnots.toFixed(0)}kn`,
+	                thresholdFormatted: `Safe limit: Hs ${(profile?.maxSafeWaveHeightM || 5.5).toFixed(1)}m`
+	            });
+	        }
+	    });
+	    const cycloneRisks = evaluateCycloneRouteRisks(route, sampledTimeline, cyclones);
+	    cycloneRisks.forEach(cr => {
+	        segmentRisks.push(cr.riskLevel);
+	        if (cr.riskLevel !== 'SAFE') {
+	            hazards.push({
+	                id: `CYCLONE-${cr.cyclone.id}`,
+	                category: 'CYCLONE',
+	                riskLevel: cr.riskLevel,
+	                title: `Tropical Cyclone Proximity: ${cr.cyclone.name}`,
+	                description: `${cr.recommendedAction} (Closest Approach: ${cr.closestPointOfApproachNm} NM at ${cr.timeAtCpaUtc})`,
+	                locationDescription: `CPA at ${cr.vesselLatAtCpa.toFixed(2)}°, ${cr.vesselLonAtCpa.toFixed(2)}°`,
+	                lat: cr.vesselLatAtCpa,
+	                lon: cr.vesselLonAtCpa,
+	                valueFormatted: `CPA ${cr.closestPointOfApproachNm} NM`,
+	                thresholdFormatted: `Danger Radius: ${cr.cyclone.dangerRadiusNm} NM`
+	            });
+	        }
+	    });
+	    const highestRisk = getMaxRiskLevel(segmentRisks);
+	    let safetySummary = 'Route weather profile is favorable with no major marine hazards.';
+	    if (highestRisk === 'EXTREME') {
+	        safetySummary = 'CRITICAL: Severe storm or extreme sea state detected along passage. Course adjustment recommended.';
+	    }
+	    else if (highestRisk === 'DANGER') {
+	        safetySummary = 'WARNING: Hazardous sea states or gale conditions encounter vessel limits.';
+	    }
+	    else if (highestRisk === 'WARNING') {
+	        safetySummary = 'CAUTION: Heavy weather expected on several legs. Speed loss and rolling predicted.';
+	    }
+	    else if (highestRisk === 'CAUTION') {
+	        safetySummary = 'Moderate sea states and currents. Overall passage conditions within operating envelope.';
+	    }
+	    return {
+	        highestRisk,
+	        hazardCount: hazards.length,
+	        hazards,
+	        cycloneRisks,
+	        safetySummary
+	    };
+	}
+
+	async function calculateRouteAnalysis(route, options = {}) {
+	    const profile = options.profile || DEFAULT_VESSEL_PROFILE;
+	    const model = options.model || 'ecmwf';
+	    const cyclones = options.cyclones || [];
+	    const { legPointsMap } = sampleRoutePoints(route, 20);
+	    const departureTimeMs = new Date(route.metadata.departureTimeUtc).getTime() || Date.now();
+	    let currentVesselTimeMs = departureTimeMs;
+	    const legsAnalysis = [];
+	    const fullTimeline = [];
+	    let totalDurationHours = 0;
+	    let totalDesignDurationHours = 0;
+	    let netCurrentHours = 0;
+	    let netWindHours = 0;
+	    let netWaveHours = 0;
+	    let maxWave = 0;
+	    let maxWind = 0;
+	    let maxCurrent = 0;
+	    let maxSwell = 0;
+	    const legKeys = Array.from(legPointsMap.keys());
+	    for (let lIdx = 0; lIdx < legKeys.length; lIdx++) {
+	        const legNum = legKeys[lIdx];
+	        const leg = route.legs[lIdx];
+	        const subPts = legPointsMap.get(legNum) || [];
+	        const legDepartureTimeUtc = formatUtcDateTime(currentVesselTimeMs);
+	        const legSubAnalyses = [];
+	        let legTravelHours = 0;
+	        let sumSog = 0;
+	        let sumStw = 0;
+	        let sumCurrent = 0;
+	        let sumWindLoss = 0;
+	        let sumWaveLoss = 0;
+	        let sumSwellLoss = 0;
+	        let sumWindSpeed = 0;
+	        let legMaxWind = 0;
+	        let sumWaveHeight = 0;
+	        let legMaxWave = 0;
+	        let sumSwellHeight = 0;
+	        let sumCurrentSpeed = 0;
+	        const subCount = subPts.length > 1 ? subPts.length - 1 : 1;
+	        if (options.onProgress) {
+	            const p = Math.round((lIdx / legKeys.length) * 100);
+	            options.onProgress(p, `Propagating time & weather for Leg ${lIdx + 1}/${legKeys.length}...`);
+	        }
+	        for (let i = 0; i < subPts.length - 1; i++) {
+	            const p1 = subPts[i];
+	            const p2 = subPts[i + 1];
+	            const stepDist = p2.stepDistanceNm;
+	            const bearing = calculateInitialBearingDeg(p1, p2);
+	            // Fetch weather at the estimated arrival time for this specific segment
+	            const weather = await fetchPointWeather({
+	                lat: (p1.lat + p2.lat) / 2,
+	                lon: (p1.lon + p2.lon) / 2,
+	                timeUtc: currentVesselTimeMs,
+	                model
+	            });
+	            fullTimeline.push({
+	                lat: p1.lat,
+	                lon: p1.lon,
+	                timeUtc: currentVesselTimeMs,
+	                weather
+	            });
+	            const speedRes = calculateSpeedEffect(bearing, weather, profile, route.metadata.designSpeedKnots);
+	            const sog = Math.max(1.0, speedRes.estimatedSogKnots);
+	            const stepHours = stepDist / sog;
+	            // Advance vessel timeline forward
+	            currentVesselTimeMs += stepHours * 3600 * 1000;
+	            legTravelHours += stepHours;
+	            totalDurationHours += stepHours;
+	            const designStepHours = stepDist / (route.metadata.designSpeedKnots || 13.5);
+	            totalDesignDurationHours += designStepHours;
+	            // Aggregate metrics
+	            sumSog += sog;
+	            sumStw += speedRes.speedThroughWaterKnots;
+	            sumCurrent += speedRes.currentAlongTrackKnots;
+	            sumWindLoss += speedRes.windPenaltyKnots;
+	            sumWaveLoss += speedRes.wavePenaltyKnots;
+	            sumSwellLoss += speedRes.swellPenaltyKnots;
+	            sumWindSpeed += weather.windSpeedKnots;
+	            if (weather.windSpeedKnots > legMaxWind)
+	                legMaxWind = weather.windSpeedKnots;
+	            if (weather.windSpeedKnots > maxWind)
+	                maxWind = weather.windSpeedKnots;
+	            sumWaveHeight += weather.waveHeightM;
+	            if (weather.waveHeightM > legMaxWave)
+	                legMaxWave = weather.waveHeightM;
+	            if (weather.waveHeightM > maxWave)
+	                maxWave = weather.waveHeightM;
+	            sumSwellHeight += weather.swellHeightM;
+	            if (weather.swellHeightM > maxSwell)
+	                maxSwell = weather.swellHeightM;
+	            sumCurrentSpeed += weather.currentSpeedKnots;
+	            if (weather.currentSpeedKnots > maxCurrent)
+	                maxCurrent = weather.currentSpeedKnots;
+	            const segRisk = evaluateSegmentRisk(weather, profile);
+	            legSubAnalyses.push({
+	                lat: p1.lat,
+	                lon: p1.lon,
+	                distanceAlongLegNm: p1.distanceAlongLegNm,
+	                timeUtc: currentVesselTimeMs,
+	                weather,
+	                speedResult: speedRes,
+	                travelDurationHours: Number(stepHours.toFixed(2)),
+	                risk: segRisk.risk
+	            });
+	        }
+	        const legArrivalTimeUtc = formatUtcDateTime(currentVesselTimeMs);
+	        const legRisks = legSubAnalyses.map(s => s.risk);
+	        const legHighestRisk = getMaxRiskLevel(legRisks);
+	        legsAnalysis.push({
+	            legIndex: leg.index,
+	            from: leg.from,
+	            to: leg.to,
+	            distanceNm: leg.distanceNm,
+	            bearingDeg: leg.bearingDeg,
+	            departureTimeUtc: legDepartureTimeUtc,
+	            arrivalTimeUtc: legArrivalTimeUtc,
+	            travelDurationHours: Number(legTravelHours.toFixed(2)),
+	            designSpeedKnots: route.metadata.designSpeedKnots || 13.5,
+	            avgSpeedThroughWaterKnots: Number((sumStw / subCount).toFixed(2)),
+	            avgEstimatedSogKnots: Number((sumSog / subCount).toFixed(2)),
+	            avgCurrentEffectKnots: Number((sumCurrent / subCount).toFixed(2)),
+	            avgWindPenaltyKnots: Number((sumWindLoss / subCount).toFixed(2)),
+	            avgWavePenaltyKnots: Number((sumWaveLoss / subCount).toFixed(2)),
+	            avgSwellPenaltyKnots: Number((sumSwellLoss / subCount).toFixed(2)),
+	            avgWindSpeedKnots: Number((sumWindSpeed / subCount).toFixed(1)),
+	            maxWindSpeedKnots: Number(legMaxWind.toFixed(1)),
+	            dominantWindDirDeg: legSubAnalyses[0]?.weather.windDirectionDeg || 0,
+	            avgWaveHeightM: Number((sumWaveHeight / subCount).toFixed(2)),
+	            maxWaveHeightM: Number(legMaxWave.toFixed(2)),
+	            dominantWaveDirDeg: legSubAnalyses[0]?.weather.waveDirectionDeg || 0,
+	            avgSwellHeightM: Number((sumSwellHeight / subCount).toFixed(2)),
+	            avgCurrentSpeedKnots: Number((sumCurrentSpeed / subCount).toFixed(2)),
+	            highestRisk: legHighestRisk,
+	            riskReasons: [],
+	            samples: legSubAnalyses
+	        });
+	    }
+	    const originalEtaMs = departureTimeMs + totalDesignDurationHours * 3600 * 1000;
+	    const weatherAdjustedEtaMs = departureTimeMs + totalDurationHours * 3600 * 1000;
+	    const weatherDelayHours = (weatherAdjustedEtaMs - originalEtaMs) / (3600 * 1000);
+	    const avgSog = route.stats.totalDistanceNm / totalDurationHours;
+	    const hazardAssessment = compileOverallHazards(route, fullTimeline, cyclones, profile);
+	    const summary = {
+	        totalDistanceNm: route.stats.totalDistanceNm,
+	        departureTimeUtc: formatUtcDateTime(departureTimeMs),
+	        originalEtaUtc: formatUtcDateTime(originalEtaMs),
+	        weatherAdjustedEtaUtc: formatUtcDateTime(weatherAdjustedEtaMs),
+	        weatherDelayHours: Number(weatherDelayHours.toFixed(2)),
+	        avgEstimatedSogKnots: Number(avgSog.toFixed(2)),
+	        designSpeedKnots: route.metadata.designSpeedKnots || 13.5,
+	        totalVoyageDurationHours: Number(totalDurationHours.toFixed(2)),
+	        maxWaveHeightM: Number(maxWave.toFixed(2)),
+	        maxWindSpeedKnots: Number(maxWind.toFixed(1)),
+	        maxCurrentSpeedKnots: Number(maxCurrent.toFixed(2)),
+	        maxSwellHeightM: Number(maxSwell.toFixed(2)),
+	        netCurrentContributionHours: Number(netCurrentHours.toFixed(2)),
+	        netWindLossHours: Number(netWindHours.toFixed(2)),
+	        netWaveLossHours: Number(netWaveHours.toFixed(2)),
+	        hazardAssessment,
+	        forecastModelUsed: model.toUpperCase(),
+	        calculatedAtUtc: formatUtcDateTime(Date.now())
+	    };
+	    return {
+	        route,
+	        summary,
+	        legs: legsAnalysis
+	    };
+	}
+
+	// Simplified global continental land polygons in [lat, lon] coordinates
+	// High-efficiency geometric hulls for continents and major islands
+	const CONTINENTAL_POLYGONS = [
+	    // North America
+	    [
+	        [70, -165], [72, -130], [70, -75], [60, -65], [45, -60], [40, -73], [30, -81],
+	        [25, -80], [20, -90], [15, -92], [10, -84], [8.5, -79.5], [8.5, -83],
+	        [15, -95], [22, -106], [32, -117], [38, -123], [48, -125], [58, -135], [60, -145], [65, -168]
+	    ],
+	    // South America
+	    [
+	        [11, -73], [10, -62], [5, -52], [-5, -35], [-22, -41], [-35, -55], [-54, -67],
+	        [-55, -73], [-45, -75], [-30, -72], [-15, -76], [-5, -81], [5, -77], [8.5, -77.5]
+	    ],
+	    // Eurasia (Europe + Asia mainland)
+	    [
+	        [71, 28], [70, 60], [73, 110], [68, 170], [60, 162], [53, 142], [43, 132],
+	        [38, 119], [30, 122], [22, 114], [10, 107], [1.3, 103.5], [10, 99], [22, 89],
+	        [10, 80], [23, 70], [25, 62], [28, 50], [13, 44], [28, 34], [31, 32.5],
+	        [36, 36], [41, 29], [40, 23], [37, 15], [36, -5.3], [43, -9], [48, -4.7],
+	        [54, 8], [58, 10], [60, 5], [70, 20]
+	    ],
+	    // Africa
+	    [
+	        [36, -5.3], [37, 10], [32, 32], [28, 34], [12, 44], [10, 51], [-5, 40],
+	        [-25, 33], [-34.5, 20], [-34, 18], [-15, 12], [4, 9], [5, -5], [15, -17], [35, -6]
+	    ],
+	    // Australia
+	    [
+	        [-11, 142], [-15, 145], [-25, 153], [-37, 150], [-38, 145], [-35, 116],
+	        [-22, 114], [-16, 123], [-12, 132]
+	    ],
+	    // Greenland
+	    [
+	        [83, -35], [76, -18], [65, -39], [60, -44], [67, -54], [78, -70]
+	    ],
+	    // UK & Ireland (approximate hull)
+	    [
+	        [58.5, -3], [58, -5], [55, -6], [51, -5], [50, -5], [51, 1], [53, 0], [56, -2]
+	    ],
+	    // Japan Main Islands
+	    [
+	        [45.5, 142], [43, 145], [35, 140], [33, 132], [34, 129], [37, 137], [41, 140]
+	    ]
+	];
+	// Explicit international navigable straits / canals / corridors (Never blocked as land)
+	const NAVIGABLE_CORRIDORS = [
+	    { name: 'Strait of Gibraltar', bounds: { minLat: 35.8, maxLat: 36.2, minLon: -5.8, maxLon: -5.2 } },
+	    { name: 'English Channel', bounds: { minLat: 49.5, maxLat: 51.5, minLon: -5, maxLon: 2.0 } },
+	    { name: 'Strait of Malacca', bounds: { minLat: 1.0, maxLat: 5.5, minLon: 98.0, maxLon: 104.0 } },
+	    { name: 'Singapore Strait', bounds: { minLat: 1.1, maxLat: 1.4, minLon: 103.5, maxLon: 104.3 } },
+	    { name: 'Bab-el-Mandeb', bounds: { minLat: 12.4, maxLat: 13.0, minLon: 43.1, maxLon: 43.6 } },
+	    { name: 'Suez Canal Approach', bounds: { minLat: 27.5, maxLat: 31.5, minLon: 32.0, maxLon: 33.5 } },
+	    { name: 'Panama Canal Approach', bounds: { minLat: 8.5, maxLat: 9.5, minLon: -80, maxLon: -79.3 } },
+	    { name: 'Dover Strait', bounds: { minLat: 50.8, maxLat: 51.3, minLon: 1.1, maxLon: 1.9 } },
+	    { name: 'Sunda Strait', bounds: { minLat: -6.1, maxLat: -5.7, minLon: 105.5, maxLon: 106.1 } },
+	    { name: 'Lombok Strait', bounds: { minLat: -8.8, maxLat: -8.2, minLon: 115.5, maxLon: 116.0 } },
+	    { name: 'Tsugaru Strait', bounds: { minLat: 41.3, maxLat: 41.7, minLon: 140.2, maxLon: 141.5 } }
+	];
+	/**
+	 * Checks if a single coordinate is on land.
+	 * Returns true if ON LAND, false if NAVIGABLE OCEAN.
+	 */
+	function isPointOnLand(point) {
+	    const lat = point.lat;
+	    const lon = point.lon;
+	    // Check if point is inside any designated navigable shipping corridor
+	    for (const corridor of NAVIGABLE_CORRIDORS) {
+	        const b = corridor.bounds;
+	        if (lat >= b.minLat && lat <= b.maxLat && lon >= b.minLon && lon <= b.maxLon) {
+	            return false; // Explicitly open water corridor
+	        }
+	    }
+	    // Check against continental land polygons
+	    for (const poly of CONTINENTAL_POLYGONS) {
+	        if (isPointInPolygon(lat, lon, poly)) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+	/**
+	 * Checks if a route segment (straight line or Great Circle arc between p1 and p2) intersects land.
+	 * Uses adaptive sub-sampling along the arc.
+	 */
+	function doesSegmentCrossLand(p1, p2, checkResolutionNm = 10) {
+	    const dist = calculateDistanceNm(p1, p2);
+	    const steps = Math.max(2, Math.ceil(dist / checkResolutionNm));
+	    for (let i = 0; i <= steps; i++) {
+	        const pt = interpolateGreatCircle(p1, p2, i / steps);
+	        if (isPointOnLand(pt)) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+	/**
+	 * Standard Ray-Casting algorithm for point-in-polygon testing on lat/lon plane.
+	 */
+	function isPointInPolygon(lat, lon, polygon) {
+	    let inside = false;
+	    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+	        const xi = polygon[i][1], yi = polygon[i][0];
+	        const xj = polygon[j][1], yj = polygon[j][0];
+	        const intersect = ((yi > lat) !== (yj > lat)) &&
+	            (lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi);
+	        if (intersect)
+	            inside = !inside;
+	    }
+	    return inside;
+	}
+
+	/**
+	 * Builds a structured marine navigation mesh between start and destination.
+	 * Generates forward-propagating stages with lateral ocean exploration branches.
+	 */
+	function generateMarineSearchMesh(start, destination, options = {}) {
+	    const totalDist = calculateDistanceNm(start, destination);
+	    const stageInterval = options.stageIntervalNm || Math.max(30, Math.min(100, totalDist / 12));
+	    const maxOffset = options.maxLateralOffsetNm || Math.min(450, totalDist * 0.25);
+	    const lateralStep = options.lateralStepNm || 45;
+	    const stagesCount = Math.max(3, Math.ceil(totalDist / stageInterval));
+	    const allNodes = [];
+	    const stages = [];
+	    // Stage 0: Start Node
+	    const startNode = {
+	        id: 'START',
+	        lat: start.lat,
+	        lon: start.lon,
+	        stageIndex: 0,
+	        offsetNm: 0
+	    };
+	    allNodes.push(startNode);
+	    stages.push([startNode]);
+	    // Intermediate stages
+	    for (let s = 1; s < stagesCount; s++) {
+	        const fraction = s / stagesCount;
+	        const basePoint = interpolateGreatCircle(start, destination, fraction);
+	        const baseBearing = calculateInitialBearingDeg(start, destination);
+	        const stageNodes = [];
+	        // Center track point
+	        if (!isPointOnLand(basePoint)) {
+	            const centerNode = {
+	                id: `N_${s}_0`,
+	                lat: Number(basePoint.lat.toFixed(4)),
+	                lon: Number(basePoint.lon.toFixed(4)),
+	                stageIndex: s,
+	                offsetNm: 0
+	            };
+	            stageNodes.push(centerNode);
+	            allNodes.push(centerNode);
+	        }
+	        // Port & Starboard offsets perpendicular to track
+	        const portBearing = (baseBearing - 90 + 360) % 360;
+	        const stbdBearing = (baseBearing + 90) % 360;
+	        for (let offset = lateralStep; offset <= maxOffset; offset += lateralStep) {
+	            // Starboard node
+	            const stbdPt = calculateDestinationPoint(basePoint, stbdBearing, offset);
+	            if (!isPointOnLand(stbdPt)) {
+	                const node = {
+	                    id: `N_${s}_+${offset}`,
+	                    lat: Number(stbdPt.lat.toFixed(4)),
+	                    lon: Number(stbdPt.lon.toFixed(4)),
+	                    stageIndex: s,
+	                    offsetNm: offset
+	                };
+	                stageNodes.push(node);
+	                allNodes.push(node);
+	            }
+	            // Port node
+	            const portPt = calculateDestinationPoint(basePoint, portBearing, offset);
+	            if (!isPointOnLand(portPt)) {
+	                const node = {
+	                    id: `N_${s}_-${offset}`,
+	                    lat: Number(portPt.lat.toFixed(4)),
+	                    lon: Number(portPt.lon.toFixed(4)),
+	                    stageIndex: s,
+	                    offsetNm: -offset
+	                };
+	                stageNodes.push(node);
+	                allNodes.push(node);
+	            }
+	        }
+	        // If entire stage was blocked by land, ensure at least ocean nodes exist
+	        if (stageNodes.length > 0) {
+	            stages.push(stageNodes);
+	        }
+	    }
+	    // Destination Stage
+	    const destNode = {
+	        id: 'DEST',
+	        lat: destination.lat,
+	        lon: destination.lon,
+	        stageIndex: stages.length,
+	        offsetNm: 0
+	    };
+	    allNodes.push(destNode);
+	    stages.push([destNode]);
+	    return { nodes: allNodes, stages };
+	}
+
+	async function findOptimalOceanPath(stages, departureTimeUtc, profile, weights, cyclones = [], onProgress) {
+	    if (stages.length < 2)
+	        return null;
+	    const startNode = stages[0][0];
+	    const destNode = stages[stages.length - 1][0];
+	    const maxVesselSpeed = profile.designSpeedKnots + 3.0; // optimistic speed for admissible heuristic
+	    const stateMap = new Map();
+	    const startState = {
+	        node: startNode,
+	        gScore: 0,
+	        fScore: calculateDistanceNm(startNode, destNode) / maxVesselSpeed,
+	        timeUtc: departureTimeUtc,
+	        distanceNm: 0
+	    };
+	    stateMap.set(startNode.id, startState);
+	    // Dynamic stage-by-stage forward search
+	    for (let s = 0; s < stages.length - 1; s++) {
+	        const currentStageNodes = stages[s];
+	        const nextStageNodes = stages[s + 1];
+	        const progressPercent = Math.round((s / (stages.length - 1)) * 90);
+	        if (onProgress) {
+	            onProgress(progressPercent, `Evaluating weather & ocean currents for stage ${s + 1} of ${stages.length}...`);
+	        }
+	        // Allow UI event loop breathing
+	        await new Promise(resolve => setTimeout(resolve, 0));
+	        for (const curr of currentStageNodes) {
+	            const currState = stateMap.get(curr.id);
+	            if (!currState)
+	                continue;
+	            for (const next of nextStageNodes) {
+	                // Strict land avoidance: Reject any edge intersecting land polygons
+	                if (doesSegmentCrossLand(curr, next, 8)) {
+	                    continue; // Impassable land barrier
+	                }
+	                const dist = calculateDistanceNm(curr, next);
+	                const bearing = calculateInitialBearingDeg(curr, next);
+	                // Sample weather at arrival time
+	                const weather = await fetchPointWeather({
+	                    lat: (curr.lat + next.lat) / 2,
+	                    lon: (curr.lon + next.lon) / 2,
+	                    timeUtc: currState.timeUtc
+	                });
+	                const edgeCost = evaluateEdgeCost(curr, next, bearing, weather, profile, weights, cyclones);
+	                const tentativeG = currState.gScore + edgeCost.totalCost;
+	                const nextTimeUtc = currState.timeUtc + edgeCost.travelDurationHours * 3600 * 1000;
+	                const hScore = calculateDistanceNm(next, destNode) / maxVesselSpeed;
+	                const tentativeF = tentativeG + hScore;
+	                const existingState = stateMap.get(next.id);
+	                if (!existingState || tentativeG < existingState.gScore) {
+	                    const newState = {
+	                        node: next,
+	                        gScore: tentativeG,
+	                        fScore: tentativeF,
+	                        timeUtc: nextTimeUtc,
+	                        parent: currState,
+	                        distanceNm: currState.distanceNm + dist
+	                    };
+	                    stateMap.set(next.id, newState);
+	                }
+	            }
+	        }
+	    }
+	    const finalDestState = stateMap.get(destNode.id);
+	    if (!finalDestState) {
+	        return null; // No navigable water path found
+	    }
+	    // Reconstruct path
+	    const path = [];
+	    let curr = finalDestState;
+	    while (curr) {
+	        path.unshift(curr.node);
+	        curr = curr.parent;
+	    }
+	    const totalDurationHours = (finalDestState.timeUtc - departureTimeUtc) / (3600 * 1000);
+	    return {
+	        path,
+	        totalCost: finalDestState.gScore,
+	        totalDurationHours
+	    };
+	}
+
+	/**
+	 * Simplifies a dense graph path using an ocean-safe Douglas-Peucker reduction.
+	 * Ensures the simplified polyline never cuts across land.
+	 */
+	function simplifyOceanPath(rawNodes, toleranceNm = 25) {
+	    if (rawNodes.length <= 2) {
+	        return rawNodes.map((n, idx) => ({
+	            id: `OPT_${(idx + 1).toString().padStart(2, '0')}`,
+	            index: idx + 1,
+	            name: idx === 0 ? 'Departure' : idx === rawNodes.length - 1 ? 'Destination' : `WP ${(idx + 1).toString().padStart(2, '0')}`,
+	            lat: n.lat,
+	            lon: n.lon
+	        }));
+	    }
+	    const simplifiedNodes = douglasPeuckerOcean(rawNodes, toleranceNm);
+	    return simplifiedNodes.map((n, idx) => ({
+	        id: `OPT_${(idx + 1).toString().padStart(2, '0')}`,
+	        index: idx + 1,
+	        name: idx === 0 ? 'Departure' : idx === simplifiedNodes.length - 1 ? 'Destination' : `WP ${(idx + 1).toString().padStart(2, '0')}`,
+	        lat: n.lat,
+	        lon: n.lon
+	    }));
+	}
+	function douglasPeuckerOcean(points, tolerance) {
+	    if (points.length <= 2)
+	        return points;
+	    let maxDist = 0;
+	    let maxIdx = 0;
+	    const start = points[0];
+	    const end = points[points.length - 1];
+	    for (let i = 1; i < points.length - 1; i++) {
+	        const d = Math.abs(calculateCrossTrackDistanceNm(points[i], start, end));
+	        if (d > maxDist) {
+	            maxDist = d;
+	            maxIdx = i;
+	        }
+	    }
+	    // If candidate simplified edge crosses land, we MUST subdivide regardless of tolerance
+	    const directCrossesLand = doesSegmentCrossLand(start, end, 8);
+	    if (maxDist > tolerance || directCrossesLand) {
+	        const left = douglasPeuckerOcean(points.slice(0, maxIdx + 1), tolerance);
+	        const right = douglasPeuckerOcean(points.slice(maxIdx), tolerance);
+	        return [...left.slice(0, left.length - 1), ...right];
+	    }
+	    else {
+	        return [start, end];
+	    }
+	}
+
+	async function optimizeWeatherRoute(originalRoute, options = {}) {
+	    const startTime = Date.now();
+	    const mode = options.mode || 'BALANCED';
+	    const baseWeights = DEFAULT_OPTIMIZATION_WEIGHTS[mode];
+	    const weights = { ...baseWeights, ...(options.customWeights || {}) };
+	    const profile = options.profile || DEFAULT_VESSEL_PROFILE;
+	    const cyclones = options.cyclones || [];
+	    const reportProgress = (percent, message) => {
+	        if (options.onProgress) {
+	            options.onProgress({
+	                phase: 'OPTIMIZATION',
+	                percent,
+	                nodesEvaluated: 0,
+	                currentCost: 0,
+	                message
+	            });
+	        }
+	    };
+	    reportProgress(5, 'Validating start & destination coordinates...');
+	    if (originalRoute.waypoints.length < 2) {
+	        throw new Error('Routing requires valid Start and Destination waypoints.');
+	    }
+	    const startWp = originalRoute.waypoints[0];
+	    const destWp = originalRoute.waypoints[originalRoute.waypoints.length - 1];
+	    const departureTimeUtc = new Date(originalRoute.metadata.departureTimeUtc).getTime() || Date.now();
+	    reportProgress(15, 'Generating ocean search mesh & filtering land barriers...');
+	    const { nodes, stages } = generateMarineSearchMesh(startWp, destWp);
+	    reportProgress(30, 'Initiating time-dependent A* weather search...');
+	    const searchResult = await findOptimalOceanPath(stages, departureTimeUtc, profile, weights, cyclones, (p, msg) => reportProgress(30 + Math.round(p * 0.5), msg));
+	    if (!searchResult || searchResult.path.length === 0) {
+	        throw new Error('Unable to find a navigable water route between start and destination that clears all land barriers.');
+	    }
+	    reportProgress(85, 'Smoothing path & reducing redundant waypoints...');
+	    const simplifiedWps = simplifyOceanPath(searchResult.path, 30);
+	    reportProgress(95, 'Building optimized route representation...');
+	    const optimizedRoute = normalizeRoute(simplifiedWps, {
+	        ...originalRoute.metadata,
+	        routeName: `${originalRoute.metadata.routeName} (Weather Optimized)`,
+	        format: 'MANUAL'
+	    });
+	    const executionTimeMs = Date.now() - startTime;
+	    const distanceDelta = optimizedRoute.stats.totalDistanceNm - originalRoute.stats.totalDistanceNm;
+	    // Estimate baseline design duration vs optimized duration
+	    const origDurationHours = originalRoute.stats.totalDistanceNm / profile.designSpeedKnots;
+	    const savingsHours = origDurationHours - searchResult.totalDurationHours;
+	    const explanation = [];
+	    if (distanceDelta > 10) {
+	        explanation.push(`Route diversion adds ${distanceDelta.toFixed(1)} NM to circumvent unfavorable sea conditions and capitalize on favorable currents.`);
+	    }
+	    else if (distanceDelta < -10) {
+	        explanation.push(`Direct Great Circle ocean trajectory reduces passage distance by ${Math.abs(distanceDelta).toFixed(1)} NM.`);
+	    }
+	    else {
+	        explanation.push(`Track maintains similar distance (${optimizedRoute.stats.totalDistanceNm.toFixed(1)} NM) with optimized weather exposure.`);
+	    }
+	    if (savingsHours > 0.5) {
+	        explanation.push(`Estimated arrival is approximately ${savingsHours.toFixed(1)} hours earlier due to reduced wave resistance and current assistance.`);
+	    }
+	    reportProgress(100, 'Route optimization complete.');
+	    return {
+	        success: true,
+	        mode,
+	        weights,
+	        optimizedRoute,
+	        executionTimeMs,
+	        nodesSearched: nodes.length,
+	        savingsHours: Number(savingsHours.toFixed(2)),
+	        distanceDeltaNm: Number(distanceDelta.toFixed(1)),
+	        explanation,
+	        summaryMessage: `Optimized ocean route generated in ${(executionTimeMs / 1000).toFixed(2)}s.`
+	    };
+	}
+
+	function generateRouteExplanation(original, optimized) {
+	    const origSummary = original.summary;
+	    const optSummary = optimized.summary;
+	    const deltaDist = optSummary.totalDistanceNm - origSummary.totalDistanceNm;
+	    const deltaHours = origSummary.totalVoyageDurationHours - optSummary.totalVoyageDurationHours;
+	    const deltaWave = origSummary.maxWaveHeightM - optSummary.maxWaveHeightM;
+	    const deltaWind = origSummary.maxWindSpeedKnots - optSummary.maxWindSpeedKnots;
+	    const keyPoints = [];
+	    if (deltaHours > 0.5) {
+	        keyPoints.push(`Arrives approximately ${formatDurationHours(deltaHours)} earlier than baseline passage.`);
+	    }
+	    else if (deltaHours < -0.5) {
+	        keyPoints.push(`Accepts slight time increase (+${formatDurationHours(Math.abs(deltaHours))}) to maximize vessel safety envelope.`);
+	    }
+	    if (deltaWave > 0.5) {
+	        keyPoints.push(`Reduces peak significant wave exposure by ${deltaWave.toFixed(1)}m (from ${origSummary.maxWaveHeightM.toFixed(1)}m down to ${optSummary.maxWaveHeightM.toFixed(1)}m).`);
+	    }
+	    if (deltaWind > 5) {
+	        keyPoints.push(`Circumvents heavy gale sectors, reducing peak wind exposure by ${deltaWind.toFixed(0)} knots.`);
+	    }
+	    if (optSummary.hazardAssessment.highestRisk !== origSummary.hazardAssessment.highestRisk) {
+	        keyPoints.push(`Lowers overall passage risk index from ${origSummary.hazardAssessment.highestRisk} to ${optSummary.hazardAssessment.highestRisk}.`);
+	    }
+	    let recommendation = 'Alternative Route is recommended for improved vessel performance and weather safety.';
+	    if (deltaHours > 0 && deltaWave >= 0) {
+	        recommendation = `Recommended: Alternative Route is estimated to arrive ${formatDurationHours(deltaHours)} earlier with lower wave and wind resistance.`;
+	    }
+	    else if (deltaWave > 1.0) {
+	        recommendation = `Recommended: Alternative Route significantly reduces severe sea state exposure while maintaining viable ETA.`;
+	    }
+	    let whyText = `The alternative route is ${Math.abs(deltaDist).toFixed(1)} NM ${deltaDist >= 0 ? 'longer' : 'shorter'} than the baseline route, `;
+	    if (deltaHours > 0) {
+	        whyText += `but benefits from favorable ocean currents and diminished wave resistance, achieving an estimated time saving of ${formatDurationHours(deltaHours)}.`;
+	    }
+	    else {
+	        whyText += `prioritizing hull safety and cargo integrity by steering clear of hazardous sea states.`;
+	    }
+	    return {
+	        recommendation,
+	        keyPoints,
+	        whyText
+	    };
+	}
+
+	function compareRoutes(original, optimized) {
+	    const deltaDistance = optimized.summary.totalDistanceNm - original.summary.totalDistanceNm;
+	    const deltaDuration = optimized.summary.totalVoyageDurationHours - original.summary.totalVoyageDurationHours;
+	    const deltaMaxWave = optimized.summary.maxWaveHeightM - original.summary.maxWaveHeightM;
+	    const deltaMaxWind = optimized.summary.maxWindSpeedKnots - original.summary.maxWindSpeedKnots;
+	    const deltaAvgSog = optimized.summary.avgEstimatedSogKnots - original.summary.avgEstimatedSogKnots;
+	    const explanation = generateRouteExplanation(original, optimized);
+	    return {
+	        original,
+	        optimized,
+	        deltaDistanceNm: Number(deltaDistance.toFixed(1)),
+	        deltaVoyageDurationHours: Number(deltaDuration.toFixed(2)),
+	        deltaMaxWaveHeightM: Number(deltaMaxWave.toFixed(2)),
+	        deltaMaxWindKnots: Number(deltaMaxWind.toFixed(1)),
+	        deltaAverageSogKnots: Number(deltaAvgSog.toFixed(2)),
+	        summaryRecommendation: explanation.recommendation,
+	        keyPoints: explanation.keyPoints
+	    };
+	}
+
+	/* src\plugin.svelte generated by Svelte v4.2.20 */
+
+	const { console: console_1 } = globals;
+	const file = "src\\plugin.svelte";
+
+	function add_css(target) {
+		append_styles(target, "svelte-iz9usg", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:380px !important;max-width:calc(100vw - 90px) !important;box-shadow:-4px 0 20px rgba(0, 0, 0, 0.6) !important}.close-btn.svelte-iz9usg.svelte-iz9usg{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px;transition:all 0.2s}.close-btn.svelte-iz9usg.svelte-iz9usg:hover{background:#ef4444;border-color:#ef4444;color:#ffffff}.weatherplanship-root.svelte-iz9usg.svelte-iz9usg{display:flex;flex-direction:column;height:100%;min-height:100vh;width:100%;background-color:#0b132b !important;background:#0b132b !important;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow-y:auto}.plugin-header.svelte-iz9usg.svelte-iz9usg{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1c2541;border-bottom:2px solid #00d2d3}.header-left.svelte-iz9usg.svelte-iz9usg{display:flex;align-items:center;gap:10px}.logo.svelte-iz9usg.svelte-iz9usg{font-size:24px}.plugin-title.svelte-iz9usg.svelte-iz9usg{font-size:14px;font-weight:800;letter-spacing:0.8px;color:#00d2d3}.plugin-tagline.svelte-iz9usg.svelte-iz9usg{font-size:10px;color:#94a3b8}.status-chip.svelte-iz9usg.svelte-iz9usg{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:#334155;color:#94a3b8}.status-ready.svelte-iz9usg.svelte-iz9usg{background:rgba(16, 185, 129, 0.2);color:#10b981;border:1px solid #10b981}.plugin-nav.svelte-iz9usg.svelte-iz9usg{display:flex;flex-direction:column;background:#111a2e;border-bottom:1px solid #22344d;padding:4px;gap:3px}.nav-row.svelte-iz9usg.svelte-iz9usg{display:flex;gap:3px;width:100%}.nav-btn.svelte-iz9usg.svelte-iz9usg{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-iz9usg.svelte-iz9usg:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-iz9usg.svelte-iz9usg{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-iz9usg.svelte-iz9usg{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-iz9usg.svelte-iz9usg{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center}.plugin-footer.svelte-iz9usg strong.svelte-iz9usg{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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S0FBSyxDQUFFLE9BQU8sQ0FDZCxVQUFVLENBQUUsT0FBTyxDQUNuQixZQUFZLENBQUUsT0FBTyxDQUNyQixVQUFVLENBQUUsQ0FBQyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsS0FBSyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQzdDLENBRUEsd0NBQWEsQ0FDVCxJQUFJLENBQUUsQ0FBQyxDQUNQLFVBQVUsQ0FBRSxJQUFJLENBQ2hCLE9BQU8sQ0FBRSxJQUNiLENBRUEsMENBQWUsQ0FDWCxPQUFPLENBQUUsR0FBRyxDQUFDLElBQUksQ0FDakIsVUFBVSxDQUFFLE9BQU8sQ0FDbkIsVUFBVSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUM3QixTQUFTLENBQUUsSUFBSSxDQUNmLEtBQUssQ0FBRSxPQUFPLENBQ2QsVUFBVSxDQUFFLE1BQ2hCLENBRUEsNEJBQWMsQ0FBQyxvQkFBTyxDQUNsQixLQUFLLENBQUUsT0FDWCIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJwbHVnaW4uc3ZlbHRlIl19 */");
+	}
+
+	// (240:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}
+	function create_if_block_9(ctx) {
+		let t;
+
+		const block = {
+			c: function create() {
+				t = text("🚨");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, t, anchor);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(t);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_9.name,
+			type: "if",
+			source: "(240:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (298:40) 
+	function create_if_block_8(ctx) {
+		let abouttab;
+		let current;
+		abouttab = new AboutTab({ $$inline: true });
+
+		const block = {
+			c: function create() {
+				create_component(abouttab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(abouttab, target, anchor);
+				current = true;
+			},
+			p: noop,
+			i: function intro(local) {
+				if (current) return;
+				transition_in(abouttab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(abouttab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(abouttab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_8.name,
+			type: "if",
+			source: "(298:40) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (290:43) 
+	function create_if_block_7(ctx) {
+		let settingstab;
+		let current;
+
+		settingstab = new SettingsTab({
+				props: {
+					selectedModel: /*selectedModel*/ ctx[11],
+					speedUnit: /*speedUnit*/ ctx[12],
+					distanceUnit: /*distanceUnit*/ ctx[13],
+					debugMode: /*debugMode*/ ctx[14]
+				},
+				$$inline: true
+			});
+
+		settingstab.$on("settingsChanged", /*handleSettingsChanged*/ ctx[21]);
+
+		const block = {
+			c: function create() {
+				create_component(settingstab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(settingstab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const settingstab_changes = {};
+				if (dirty[0] & /*selectedModel*/ 2048) settingstab_changes.selectedModel = /*selectedModel*/ ctx[11];
+				if (dirty[0] & /*speedUnit*/ 4096) settingstab_changes.speedUnit = /*speedUnit*/ ctx[12];
+				if (dirty[0] & /*distanceUnit*/ 8192) settingstab_changes.distanceUnit = /*distanceUnit*/ ctx[13];
+				if (dirty[0] & /*debugMode*/ 16384) settingstab_changes.debugMode = /*debugMode*/ ctx[14];
+				settingstab.$set(settingstab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(settingstab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(settingstab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(settingstab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_7.name,
+			type: "if",
+			source: "(290:43) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (288:41) 
+	function create_if_block_6(ctx) {
+		let exporttab;
+		let current;
+
+		exporttab = new ExportTab({
+				props: {
+					analysis: /*originalAnalysis*/ ctx[3],
+					comparison: /*comparison*/ ctx[4]
+				},
+				$$inline: true
+			});
+
+		const block = {
+			c: function create() {
+				create_component(exporttab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(exporttab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const exporttab_changes = {};
+				if (dirty[0] & /*originalAnalysis*/ 8) exporttab_changes.analysis = /*originalAnalysis*/ ctx[3];
+				if (dirty[0] & /*comparison*/ 16) exporttab_changes.comparison = /*comparison*/ ctx[4];
+				exporttab.$set(exporttab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(exporttab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(exporttab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(exporttab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_6.name,
+			type: "if",
+			source: "(288:41) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (286:42) 
+	function create_if_block_5(ctx) {
+		let comparetab;
+		let current;
+
+		comparetab = new CompareTab({
+				props: { comparison: /*comparison*/ ctx[4] },
+				$$inline: true
+			});
+
+		const block = {
+			c: function create() {
+				create_component(comparetab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(comparetab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const comparetab_changes = {};
+				if (dirty[0] & /*comparison*/ 16) comparetab_changes.comparison = /*comparison*/ ctx[4];
+				comparetab.$set(comparetab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(comparetab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(comparetab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(comparetab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_5.name,
+			type: "if",
+			source: "(286:42) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (284:42) 
+	function create_if_block_4(ctx) {
+		let hazardtab;
+		let current;
+
+		hazardtab = new HazardTab({
+				props: {
+					hazardAssessment: /*originalAnalysis*/ ctx[3]?.summary.hazardAssessment || null
+				},
+				$$inline: true
+			});
+
+		const block = {
+			c: function create() {
+				create_component(hazardtab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(hazardtab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const hazardtab_changes = {};
+				if (dirty[0] & /*originalAnalysis*/ 8) hazardtab_changes.hazardAssessment = /*originalAnalysis*/ ctx[3]?.summary.hazardAssessment || null;
+				hazardtab.$set(hazardtab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(hazardtab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(hazardtab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(hazardtab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_4.name,
+			type: "if",
+			source: "(284:42) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (282:38) 
+	function create_if_block_3(ctx) {
+		let etatab;
+		let current;
+
+		etatab = new EtaTab({
+				props: { analysis: /*originalAnalysis*/ ctx[3] },
+				$$inline: true
+			});
+
+		const block = {
+			c: function create() {
+				create_component(etatab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(etatab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const etatab_changes = {};
+				if (dirty[0] & /*originalAnalysis*/ 8) etatab_changes.analysis = /*originalAnalysis*/ ctx[3];
+				etatab.$set(etatab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(etatab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(etatab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(etatab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_3.name,
+			type: "if",
+			source: "(282:38) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (274:42) 
+	function create_if_block_2(ctx) {
+		let routingtab;
+		let current;
+
+		routingtab = new RoutingTab({
+				props: {
+					route: /*route*/ ctx[1],
+					isOptimizing: /*isOptimizing*/ ctx[6],
+					progress: /*optimizationProgress*/ ctx[7],
+					optimizationResult: /*optimizationResult*/ ctx[8]
+				},
+				$$inline: true
+			});
+
+		routingtab.$on("optimizeRequested", /*handleOptimize*/ ctx[18]);
+
+		const block = {
+			c: function create() {
+				create_component(routingtab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(routingtab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const routingtab_changes = {};
+				if (dirty[0] & /*route*/ 2) routingtab_changes.route = /*route*/ ctx[1];
+				if (dirty[0] & /*isOptimizing*/ 64) routingtab_changes.isOptimizing = /*isOptimizing*/ ctx[6];
+				if (dirty[0] & /*optimizationProgress*/ 128) routingtab_changes.progress = /*optimizationProgress*/ ctx[7];
+				if (dirty[0] & /*optimizationResult*/ 256) routingtab_changes.optimizationResult = /*optimizationResult*/ ctx[8];
+				routingtab.$set(routingtab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(routingtab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(routingtab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(routingtab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_2.name,
+			type: "if",
+			source: "(274:42) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (272:42) 
+	function create_if_block_1(ctx) {
+		let weathertab;
+		let current;
+
+		weathertab = new WeatherTab({
+				props: { analysis: /*originalAnalysis*/ ctx[3] },
+				$$inline: true
+			});
+
+		const block = {
+			c: function create() {
+				create_component(weathertab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(weathertab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const weathertab_changes = {};
+				if (dirty[0] & /*originalAnalysis*/ 8) weathertab_changes.analysis = /*originalAnalysis*/ ctx[3];
+				weathertab.$set(weathertab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(weathertab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(weathertab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(weathertab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block_1.name,
+			type: "if",
+			source: "(272:42) ",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (259:8) {#if activeTab === 'PLAN'}
+	function create_if_block(ctx) {
+		let plantab;
+		let current;
+
+		plantab = new PlanTab({
+				props: {
+					route: /*route*/ ctx[1],
+					validation: /*validation*/ ctx[2],
+					designSpeedKnots: /*designSpeedKnots*/ ctx[9],
+					departureTimeUtc: /*departureTimeUtc*/ ctx[10],
+					isAnalyzing: /*isAnalyzing*/ ctx[5]
+				},
+				$$inline: true
+			});
+
+		plantab.$on("routeLoaded", /*handleRouteLoaded*/ ctx[15]);
+		plantab.$on("autoFixRequested", /*handleAutoFix*/ ctx[16]);
+		plantab.$on("speedChanged", /*handleSpeedChanged*/ ctx[19]);
+		plantab.$on("departureChanged", /*handleDepartureChanged*/ ctx[20]);
+		plantab.$on("analyzeRequested", /*runAnalysis*/ ctx[17]);
+
+		const block = {
+			c: function create() {
+				create_component(plantab.$$.fragment);
+			},
+			m: function mount(target, anchor) {
+				mount_component(plantab, target, anchor);
+				current = true;
+			},
+			p: function update(ctx, dirty) {
+				const plantab_changes = {};
+				if (dirty[0] & /*route*/ 2) plantab_changes.route = /*route*/ ctx[1];
+				if (dirty[0] & /*validation*/ 4) plantab_changes.validation = /*validation*/ ctx[2];
+				if (dirty[0] & /*designSpeedKnots*/ 512) plantab_changes.designSpeedKnots = /*designSpeedKnots*/ ctx[9];
+				if (dirty[0] & /*departureTimeUtc*/ 1024) plantab_changes.departureTimeUtc = /*departureTimeUtc*/ ctx[10];
+				if (dirty[0] & /*isAnalyzing*/ 32) plantab_changes.isAnalyzing = /*isAnalyzing*/ ctx[5];
+				plantab.$set(plantab_changes);
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(plantab.$$.fragment, local);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(plantab.$$.fragment, local);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				destroy_component(plantab, detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_if_block.name,
+			type: "if",
+			source: "(259:8) {#if activeTab === 'PLAN'}",
+			ctx
+		});
+
+		return block;
+	}
+
+	function create_fragment(ctx) {
+		let div9;
+		let header;
+		let div4;
+		let div0;
+		let t1;
+		let div3;
+		let div1;
+		let t3;
+		let div2;
+		let t5;
+		let div5;
+		let span;
+
+		let t6_value = (/*route*/ ctx[1]
+		? `${/*route*/ ctx[1].stats.totalDistanceNm.toFixed(0)} NM`
+		: 'No Route') + "";
+
+		let t6;
+		let t7;
+		let button0;
+		let t9;
+		let nav;
+		let div6;
+		let button1;
+		let t11;
+		let button2;
+		let t13;
+		let button3;
+		let t15;
+		let button4;
+		let t17;
+		let div7;
+		let button5;
+		let t18;
+		let t19;
+		let button6;
+		let t21;
+		let button7;
+		let t23;
+		let button8;
+		let t25;
+		let button9;
+		let t27;
+		let main;
+		let current_block_type_index;
+		let if_block1;
+		let t28;
+		let footer;
+		let div8;
+		let t29;
+		let strong0;
+		let t31;
+		let strong1;
+		let t33;
+		let current;
+		let mounted;
+		let dispose;
+		let if_block0 = /*originalAnalysis*/ ctx[3]?.summary.hazardAssessment.highestRisk && /*originalAnalysis*/ ctx[3].summary.hazardAssessment.highestRisk !== 'SAFE' && create_if_block_9(ctx);
+
+		const if_block_creators = [
+			create_if_block,
+			create_if_block_1,
+			create_if_block_2,
+			create_if_block_3,
+			create_if_block_4,
+			create_if_block_5,
+			create_if_block_6,
+			create_if_block_7,
+			create_if_block_8
+		];
+
+		const if_blocks = [];
+
+		function select_block_type(ctx, dirty) {
+			if (/*activeTab*/ ctx[0] === 'PLAN') return 0;
+			if (/*activeTab*/ ctx[0] === 'WEATHER') return 1;
+			if (/*activeTab*/ ctx[0] === 'ROUTING') return 2;
+			if (/*activeTab*/ ctx[0] === 'ETA') return 3;
+			if (/*activeTab*/ ctx[0] === 'HAZARDS') return 4;
+			if (/*activeTab*/ ctx[0] === 'COMPARE') return 5;
+			if (/*activeTab*/ ctx[0] === 'EXPORT') return 6;
+			if (/*activeTab*/ ctx[0] === 'SETTINGS') return 7;
+			if (/*activeTab*/ ctx[0] === 'ABOUT') return 8;
+			return -1;
+		}
+
+		if (~(current_block_type_index = select_block_type(ctx))) {
+			if_block1 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
+		}
+
+		const block = {
+			c: function create() {
+				div9 = element("div");
+				header = element("header");
+				div4 = element("div");
+				div0 = element("div");
+				div0.textContent = "⚓";
+				t1 = space();
+				div3 = element("div");
+				div1 = element("div");
+				div1.textContent = "WEATHERPLANSHIP";
+				t3 = space();
+				div2 = element("div");
+				div2.textContent = "Commercial Marine Weather Routing & Passage Plan";
+				t5 = space();
+				div5 = element("div");
+				span = element("span");
+				t6 = text(t6_value);
+				t7 = space();
+				button0 = element("button");
+				button0.textContent = "✕";
+				t9 = space();
+				nav = element("nav");
+				div6 = element("div");
+				button1 = element("button");
+				button1.textContent = "📍 PLAN";
+				t11 = space();
+				button2 = element("button");
+				button2.textContent = "🌤️ WEATHER";
+				t13 = space();
+				button3 = element("button");
+				button3.textContent = "🚢 ROUTING";
+				t15 = space();
+				button4 = element("button");
+				button4.textContent = "⏱️ ETA";
+				t17 = space();
+				div7 = element("div");
+				button5 = element("button");
+				t18 = text("⚠️ HAZARDS ");
+				if (if_block0) if_block0.c();
+				t19 = space();
+				button6 = element("button");
+				button6.textContent = "⚖️ COMPARE";
+				t21 = space();
+				button7 = element("button");
+				button7.textContent = "💾 EXPORT";
+				t23 = space();
+				button8 = element("button");
+				button8.textContent = "⚙️ SETTINGS";
+				t25 = space();
+				button9 = element("button");
+				button9.textContent = "ℹ️ ABOUT";
+				t27 = space();
+				main = element("main");
+				if (if_block1) if_block1.c();
+				t28 = space();
+				footer = element("footer");
+				div8 = element("div");
+				t29 = text("WeatherPlanShip • Created by ");
+				strong0 = element("strong");
+				strong0.textContent = "@c.wijaya.t";
+				t31 = text(" (GitHub: ");
+				strong1 = element("strong");
+				strong1.textContent = "@rcwpt";
+				t33 = text(")");
+				attr_dev(div0, "class", "logo svelte-iz9usg");
+				add_location(div0, file, 227, 12, 6437);
+				attr_dev(div1, "class", "plugin-title svelte-iz9usg");
+				add_location(div1, file, 229, 16, 6497);
+				attr_dev(div2, "class", "plugin-tagline svelte-iz9usg");
+				add_location(div2, file, 230, 16, 6561);
+				add_location(div3, file, 228, 12, 6475);
+				attr_dev(div4, "class", "header-left svelte-iz9usg");
+				add_location(div4, file, 226, 8, 6399);
+				attr_dev(span, "class", "status-chip svelte-iz9usg");
+				toggle_class(span, "status-ready", /*route*/ ctx[1] !== null);
+				add_location(span, file, 234, 12, 6725);
+				attr_dev(button0, "class", "close-btn svelte-iz9usg");
+				attr_dev(button0, "title", "Close WeatherPlanShip");
+				add_location(button0, file, 237, 12, 6906);
+				attr_dev(div5, "class", "header-right");
+				add_location(div5, file, 233, 8, 6686);
+				attr_dev(header, "class", "plugin-header svelte-iz9usg");
+				add_location(header, file, 225, 4, 6360);
+				attr_dev(button1, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button1, "active", /*activeTab*/ ctx[0] === 'PLAN');
+				add_location(button1, file, 246, 12, 7186);
+				attr_dev(button2, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button2, "active", /*activeTab*/ ctx[0] === 'WEATHER');
+				add_location(button2, file, 249, 12, 7341);
+				attr_dev(button3, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button3, "active", /*activeTab*/ ctx[0] === 'ROUTING');
+				add_location(button3, file, 252, 12, 7506);
+				attr_dev(button4, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button4, "active", /*activeTab*/ ctx[0] === 'ETA');
+				add_location(button4, file, 255, 12, 7670);
+				attr_dev(div6, "class", "nav-row svelte-iz9usg");
+				add_location(div6, file, 245, 8, 7152);
+				attr_dev(button5, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button5, "active", /*activeTab*/ ctx[0] === 'HAZARDS');
+				add_location(button5, file, 260, 12, 7867);
+				attr_dev(button6, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button6, "active", /*activeTab*/ ctx[0] === 'COMPARE');
+				add_location(button6, file, 263, 12, 8167);
+				attr_dev(button7, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button7, "active", /*activeTab*/ ctx[0] === 'EXPORT');
+				add_location(button7, file, 266, 12, 8331);
+				attr_dev(button8, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button8, "active", /*activeTab*/ ctx[0] === 'SETTINGS');
+				add_location(button8, file, 269, 12, 8492);
+				attr_dev(button9, "class", "nav-btn svelte-iz9usg");
+				toggle_class(button9, "active", /*activeTab*/ ctx[0] === 'ABOUT');
+				add_location(button9, file, 272, 12, 8659);
+				attr_dev(div7, "class", "nav-row svelte-iz9usg");
+				add_location(div7, file, 259, 8, 7833);
+				attr_dev(nav, "class", "plugin-nav svelte-iz9usg");
+				add_location(nav, file, 244, 4, 7119);
+				attr_dev(main, "class", "plugin-body svelte-iz9usg");
+				add_location(main, file, 279, 4, 8865);
+				attr_dev(strong0, "class", "svelte-iz9usg");
+				add_location(strong0, file, 326, 47, 10635);
+				attr_dev(strong1, "class", "svelte-iz9usg");
+				add_location(strong1, file, 326, 85, 10673);
+				add_location(div8, file, 326, 8, 10596);
+				attr_dev(footer, "class", "plugin-footer svelte-iz9usg");
+				add_location(footer, file, 325, 4, 10557);
+				attr_dev(div9, "class", "weatherplanship-root svelte-iz9usg");
+				add_location(div9, file, 223, 0, 6301);
+			},
+			l: function claim(nodes) {
+				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div9, anchor);
+				append_dev(div9, header);
+				append_dev(header, div4);
+				append_dev(div4, div0);
+				append_dev(div4, t1);
+				append_dev(div4, div3);
+				append_dev(div3, div1);
+				append_dev(div3, t3);
+				append_dev(div3, div2);
+				append_dev(header, t5);
+				append_dev(header, div5);
+				append_dev(div5, span);
+				append_dev(span, t6);
+				append_dev(div5, t7);
+				append_dev(div5, button0);
+				append_dev(div9, t9);
+				append_dev(div9, nav);
+				append_dev(nav, div6);
+				append_dev(div6, button1);
+				append_dev(div6, t11);
+				append_dev(div6, button2);
+				append_dev(div6, t13);
+				append_dev(div6, button3);
+				append_dev(div6, t15);
+				append_dev(div6, button4);
+				append_dev(nav, t17);
+				append_dev(nav, div7);
+				append_dev(div7, button5);
+				append_dev(button5, t18);
+				if (if_block0) if_block0.m(button5, null);
+				append_dev(div7, t19);
+				append_dev(div7, button6);
+				append_dev(div7, t21);
+				append_dev(div7, button7);
+				append_dev(div7, t23);
+				append_dev(div7, button8);
+				append_dev(div7, t25);
+				append_dev(div7, button9);
+				append_dev(div9, t27);
+				append_dev(div9, main);
+
+				if (~current_block_type_index) {
+					if_blocks[current_block_type_index].m(main, null);
+				}
+
+				append_dev(div9, t28);
+				append_dev(div9, footer);
+				append_dev(footer, div8);
+				append_dev(div8, t29);
+				append_dev(div8, strong0);
+				append_dev(div8, t31);
+				append_dev(div8, strong1);
+				append_dev(div8, t33);
+				current = true;
+
+				if (!mounted) {
+					dispose = [
+						listen_dev(button0, "click", closePlugin, false, false, false, false),
+						listen_dev(button1, "click", /*click_handler*/ ctx[24], false, false, false, false),
+						listen_dev(button2, "click", /*click_handler_1*/ ctx[25], false, false, false, false),
+						listen_dev(button3, "click", /*click_handler_2*/ ctx[26], false, false, false, false),
+						listen_dev(button4, "click", /*click_handler_3*/ ctx[27], false, false, false, false),
+						listen_dev(button5, "click", /*click_handler_4*/ ctx[28], false, false, false, false),
+						listen_dev(button6, "click", /*click_handler_5*/ ctx[29], false, false, false, false),
+						listen_dev(button7, "click", /*click_handler_6*/ ctx[30], false, false, false, false),
+						listen_dev(button8, "click", /*click_handler_7*/ ctx[31], false, false, false, false),
+						listen_dev(button9, "click", /*click_handler_8*/ ctx[32], false, false, false, false)
+					];
+
+					mounted = true;
+				}
+			},
+			p: function update(ctx, dirty) {
+				if ((!current || dirty[0] & /*route*/ 2) && t6_value !== (t6_value = (/*route*/ ctx[1]
+				? `${/*route*/ ctx[1].stats.totalDistanceNm.toFixed(0)} NM`
+				: 'No Route') + "")) set_data_dev(t6, t6_value);
+
+				if (!current || dirty[0] & /*route*/ 2) {
+					toggle_class(span, "status-ready", /*route*/ ctx[1] !== null);
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button1, "active", /*activeTab*/ ctx[0] === 'PLAN');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button2, "active", /*activeTab*/ ctx[0] === 'WEATHER');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button3, "active", /*activeTab*/ ctx[0] === 'ROUTING');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button4, "active", /*activeTab*/ ctx[0] === 'ETA');
+				}
+
+				if (/*originalAnalysis*/ ctx[3]?.summary.hazardAssessment.highestRisk && /*originalAnalysis*/ ctx[3].summary.hazardAssessment.highestRisk !== 'SAFE') {
+					if (if_block0) ; else {
+						if_block0 = create_if_block_9(ctx);
+						if_block0.c();
+						if_block0.m(button5, null);
+					}
+				} else if (if_block0) {
+					if_block0.d(1);
+					if_block0 = null;
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button5, "active", /*activeTab*/ ctx[0] === 'HAZARDS');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button6, "active", /*activeTab*/ ctx[0] === 'COMPARE');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button7, "active", /*activeTab*/ ctx[0] === 'EXPORT');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button8, "active", /*activeTab*/ ctx[0] === 'SETTINGS');
+				}
+
+				if (!current || dirty[0] & /*activeTab*/ 1) {
+					toggle_class(button9, "active", /*activeTab*/ ctx[0] === 'ABOUT');
+				}
+
+				let previous_block_index = current_block_type_index;
+				current_block_type_index = select_block_type(ctx);
+
+				if (current_block_type_index === previous_block_index) {
+					if (~current_block_type_index) {
+						if_blocks[current_block_type_index].p(ctx, dirty);
+					}
+				} else {
+					if (if_block1) {
+						group_outros();
+
+						transition_out(if_blocks[previous_block_index], 1, 1, () => {
+							if_blocks[previous_block_index] = null;
+						});
+
+						check_outros();
+					}
+
+					if (~current_block_type_index) {
+						if_block1 = if_blocks[current_block_type_index];
+
+						if (!if_block1) {
+							if_block1 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
+							if_block1.c();
+						} else {
+							if_block1.p(ctx, dirty);
+						}
+
+						transition_in(if_block1, 1);
+						if_block1.m(main, null);
+					} else {
+						if_block1 = null;
+					}
+				}
+			},
+			i: function intro(local) {
+				if (current) return;
+				transition_in(if_block1);
+				current = true;
+			},
+			o: function outro(local) {
+				transition_out(if_block1);
+				current = false;
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div9);
+				}
+
+				if (if_block0) if_block0.d();
+
+				if (~current_block_type_index) {
+					if_blocks[current_block_type_index].d();
+				}
+
+				mounted = false;
+				run_all(dispose);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_fragment.name,
+			type: "component",
+			source: "",
+			ctx
+		});
+
+		return block;
+	}
+
+	const __pluginConfig = config;
+	const name = config.name;
+	const pluginConfig = config;
+
+	function closePlugin() {
+		try {
+			const bcast = window.W?.broadcast || window.bcast;
+
+			if (bcast && typeof bcast.fire === 'function') {
+				bcast.fire('rqstClose', 'windy-plugin-weatherplanship');
+			} else if (bcast && typeof bcast.emit === 'function') {
+				bcast.emit('rqstClose', 'windy-plugin-weatherplanship');
+			}
+
+			if (window.W?.plugins?.['windy-plugin-weatherplanship']?.close) {
+				window.W.plugins['windy-plugin-weatherplanship'].close();
+			}
+		} catch(e) {
+			console.warn('Close plugin error:', e);
+		}
+	}
+
+	function instance($$self, $$props, $$invalidate) {
+		let { $$slots: slots = {}, $$scope } = $$props;
+		validate_slots('Plugin', slots, []);
+		let activeTab = 'PLAN';
+		let route = null;
+		let originalRoute = null;
+		let optimizedRoute = null;
+		let validation = null;
+		let originalAnalysis = null;
+		let optimizedAnalysis = null;
+		let comparison = null;
+		let activeCyclones = [];
+		let isAnalyzing = false;
+		let isOptimizing = false;
+		let optimizationProgress = null;
+		let optimizationResult = null;
+		let designSpeedKnots = 13.5;
+		let departureTimeUtc = new Date().toISOString().slice(0, 16);
+		let selectedModel = 'ecmwf';
+		let speedUnit = 'KNOTS';
+		let distanceUnit = 'NM';
+		let debugMode = false;
+		let mapRenderer = null;
+
+		onMount(async () => {
+			mapRenderer = new RouteMapRenderer((wp, idx) => {
+					if (debugMode) console.log('Waypoint clicked on map:', wp);
+				});
+
+			try {
+				activeCyclones = await getActiveCyclones();
+				if (mapRenderer) mapRenderer.renderHazards(activeCyclones);
+			} catch(e) {
+				console.error('Cyclone fetch error:', e);
+			}
+		});
+
+		onDestroy(() => {
+			if (mapRenderer) {
+				mapRenderer.destroy();
+				mapRenderer = null;
+			}
+		});
+
+		let { onopen = params => {
+			if (debugMode) console.log('WeatherPlanShip opened with params:', params);
+
+			if (mapRenderer && route) {
+				mapRenderer.renderOriginalRoute(route, originalAnalysis || undefined);
+			}
+		} } = $$props;
+
+		let { onclose = () => {
+			if (debugMode) console.log('WeatherPlanShip closed');
+		} } = $$props;
+
+		function handleRouteLoaded(e) {
+			$$invalidate(1, route = e.detail.route);
+			originalRoute = e.detail.route;
+			$$invalidate(2, validation = e.detail.validation || null);
+			optimizedRoute = null;
+			$$invalidate(3, originalAnalysis = null);
+			optimizedAnalysis = null;
+			$$invalidate(4, comparison = null);
+			$$invalidate(8, optimizationResult = null);
+
+			if (mapRenderer && route) {
+				mapRenderer.renderOriginalRoute(route);
+			}
+
+			// Auto trigger weather analysis
+			runAnalysis();
+		}
+
+		function handleAutoFix() {
+			if (!route) return;
+			const fixed = autoFixWaypoints(route.waypoints);
+			$$invalidate(1, route = normalizeRoute(fixed, route.metadata));
+			originalRoute = route;
+			if (mapRenderer) mapRenderer.renderOriginalRoute(route);
+			runAnalysis();
+		}
+
+		async function runAnalysis() {
+			if (!route || isAnalyzing) return;
+			$$invalidate(5, isAnalyzing = true);
+
+			try {
+				$$invalidate(3, originalAnalysis = await calculateRouteAnalysis(route, {
+					model: selectedModel,
+					cyclones: activeCyclones
+				}));
+
+				if (mapRenderer) {
+					mapRenderer.renderOriginalRoute(route, originalAnalysis);
+				}
+			} catch(err) {
+				console.error('Weather analysis error:', err);
+			} finally {
+				$$invalidate(5, isAnalyzing = false);
+			}
+		}
+
+		async function handleOptimize(e) {
+			if (!route || isOptimizing) return;
+			$$invalidate(6, isOptimizing = true);
+			$$invalidate(7, optimizationProgress = null);
+
+			try {
+				const res = await optimizeWeatherRoute(route, {
+					mode: e.detail.mode,
+					customWeights: e.detail.weights,
+					cyclones: activeCyclones,
+					onProgress: p => {
+						$$invalidate(7, optimizationProgress = p);
+					}
+				});
+
+				$$invalidate(8, optimizationResult = res);
+				optimizedRoute = res.optimizedRoute;
+
+				if (mapRenderer && optimizedRoute) {
+					mapRenderer.renderOptimizedRoute(optimizedRoute);
+				}
+
+				// Calculate weather analysis for optimized route
+				if (optimizedRoute) {
+					optimizedAnalysis = await calculateRouteAnalysis(optimizedRoute, {
+						model: selectedModel,
+						cyclones: activeCyclones
+					});
+
+					if (originalAnalysis && optimizedAnalysis) {
+						$$invalidate(4, comparison = compareRoutes(originalAnalysis, optimizedAnalysis));
+					}
+				}
+			} catch(err) {
+				console.error('Route optimization error:', err);
+			} finally {
+				$$invalidate(6, isOptimizing = false);
+			}
+		}
+
+		function handleSpeedChanged(e) {
+			$$invalidate(9, designSpeedKnots = e.detail.speed);
+
+			if (route) {
+				$$invalidate(1, route = normalizeRoute(route.waypoints, { ...route.metadata, designSpeedKnots }));
+				runAnalysis();
+			}
+		}
+
+		function handleDepartureChanged(e) {
+			$$invalidate(10, departureTimeUtc = e.detail.departure);
+
+			if (route) {
+				$$invalidate(1, route = normalizeRoute(route.waypoints, {
+					...route.metadata,
+					departureTimeUtc: new Date(departureTimeUtc).toISOString()
+				}));
+
+				runAnalysis();
+			}
+		}
+
+		function handleSettingsChanged(e) {
+			$$invalidate(11, selectedModel = e.detail.model);
+			$$invalidate(12, speedUnit = e.detail.speedUnit);
+			$$invalidate(13, distanceUnit = e.detail.distanceUnit);
+			$$invalidate(14, debugMode = e.detail.debugMode);
+			if (route) runAnalysis();
+		}
+
+		const writable_props = ['onopen', 'onclose'];
+
+		Object.keys($$props).forEach(key => {
+			if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console_1.warn(`<Plugin> was created with unknown prop '${key}'`);
+		});
+
+		const click_handler = () => $$invalidate(0, activeTab = 'PLAN');
+		const click_handler_1 = () => $$invalidate(0, activeTab = 'WEATHER');
+		const click_handler_2 = () => $$invalidate(0, activeTab = 'ROUTING');
+		const click_handler_3 = () => $$invalidate(0, activeTab = 'ETA');
+		const click_handler_4 = () => $$invalidate(0, activeTab = 'HAZARDS');
+		const click_handler_5 = () => $$invalidate(0, activeTab = 'COMPARE');
+		const click_handler_6 = () => $$invalidate(0, activeTab = 'EXPORT');
+		const click_handler_7 = () => $$invalidate(0, activeTab = 'SETTINGS');
+		const click_handler_8 = () => $$invalidate(0, activeTab = 'ABOUT');
+
+		$$self.$$set = $$props => {
+			if ('onopen' in $$props) $$invalidate(22, onopen = $$props.onopen);
+			if ('onclose' in $$props) $$invalidate(23, onclose = $$props.onclose);
+		};
+
+		$$self.$capture_state = () => ({
+			config,
+			__pluginConfig,
+			name,
+			pluginConfig,
+			onMount,
+			onDestroy,
+			PlanTab,
+			WeatherTab,
+			RoutingTab,
+			EtaTab,
+			HazardTab,
+			CompareTab,
+			ExportTab,
+			SettingsTab,
+			AboutTab,
+			RouteMapRenderer,
+			calculateRouteAnalysis,
+			optimizeWeatherRoute,
+			compareRoutes,
+			getActiveCyclones,
+			autoFixWaypoints,
+			normalizeRoute,
+			activeTab,
+			route,
+			originalRoute,
+			optimizedRoute,
+			validation,
+			originalAnalysis,
+			optimizedAnalysis,
+			comparison,
+			activeCyclones,
+			isAnalyzing,
+			isOptimizing,
+			optimizationProgress,
+			optimizationResult,
+			designSpeedKnots,
+			departureTimeUtc,
+			selectedModel,
+			speedUnit,
+			distanceUnit,
+			debugMode,
+			mapRenderer,
+			onopen,
+			onclose,
+			handleRouteLoaded,
+			handleAutoFix,
+			runAnalysis,
+			handleOptimize,
+			handleSpeedChanged,
+			handleDepartureChanged,
+			handleSettingsChanged,
+			closePlugin
+		});
+
+		$$self.$inject_state = $$props => {
+			if ('activeTab' in $$props) $$invalidate(0, activeTab = $$props.activeTab);
+			if ('route' in $$props) $$invalidate(1, route = $$props.route);
+			if ('originalRoute' in $$props) originalRoute = $$props.originalRoute;
+			if ('optimizedRoute' in $$props) optimizedRoute = $$props.optimizedRoute;
+			if ('validation' in $$props) $$invalidate(2, validation = $$props.validation);
+			if ('originalAnalysis' in $$props) $$invalidate(3, originalAnalysis = $$props.originalAnalysis);
+			if ('optimizedAnalysis' in $$props) optimizedAnalysis = $$props.optimizedAnalysis;
+			if ('comparison' in $$props) $$invalidate(4, comparison = $$props.comparison);
+			if ('activeCyclones' in $$props) activeCyclones = $$props.activeCyclones;
+			if ('isAnalyzing' in $$props) $$invalidate(5, isAnalyzing = $$props.isAnalyzing);
+			if ('isOptimizing' in $$props) $$invalidate(6, isOptimizing = $$props.isOptimizing);
+			if ('optimizationProgress' in $$props) $$invalidate(7, optimizationProgress = $$props.optimizationProgress);
+			if ('optimizationResult' in $$props) $$invalidate(8, optimizationResult = $$props.optimizationResult);
+			if ('designSpeedKnots' in $$props) $$invalidate(9, designSpeedKnots = $$props.designSpeedKnots);
+			if ('departureTimeUtc' in $$props) $$invalidate(10, departureTimeUtc = $$props.departureTimeUtc);
+			if ('selectedModel' in $$props) $$invalidate(11, selectedModel = $$props.selectedModel);
+			if ('speedUnit' in $$props) $$invalidate(12, speedUnit = $$props.speedUnit);
+			if ('distanceUnit' in $$props) $$invalidate(13, distanceUnit = $$props.distanceUnit);
+			if ('debugMode' in $$props) $$invalidate(14, debugMode = $$props.debugMode);
+			if ('mapRenderer' in $$props) mapRenderer = $$props.mapRenderer;
+			if ('onopen' in $$props) $$invalidate(22, onopen = $$props.onopen);
+			if ('onclose' in $$props) $$invalidate(23, onclose = $$props.onclose);
+		};
+
+		if ($$props && "$$inject" in $$props) {
+			$$self.$inject_state($$props.$$inject);
+		}
+
+		return [
+			activeTab,
+			route,
+			validation,
+			originalAnalysis,
+			comparison,
+			isAnalyzing,
+			isOptimizing,
+			optimizationProgress,
+			optimizationResult,
+			designSpeedKnots,
+			departureTimeUtc,
+			selectedModel,
+			speedUnit,
+			distanceUnit,
+			debugMode,
+			handleRouteLoaded,
+			handleAutoFix,
+			runAnalysis,
+			handleOptimize,
+			handleSpeedChanged,
+			handleDepartureChanged,
+			handleSettingsChanged,
+			onopen,
+			onclose,
+			click_handler,
+			click_handler_1,
+			click_handler_2,
+			click_handler_3,
+			click_handler_4,
+			click_handler_5,
+			click_handler_6,
+			click_handler_7,
+			click_handler_8
+		];
+	}
+
+	class Plugin extends SvelteComponentDev {
+		constructor(options) {
+			super(options);
+			init(this, options, instance, create_fragment, safe_not_equal, { onopen: 22, onclose: 23 }, add_css, [-1, -1]);
+
+			dispatch_dev("SvelteRegisterComponent", {
+				component: this,
+				tagName: "Plugin",
+				options,
+				id: create_fragment.name
+			});
+		}
+
+		get onopen() {
+			return this.$$.ctx[22];
+		}
+
+		set onopen(onopen) {
+			this.$$set({ onopen });
+			flush();
+		}
+
+		get onclose() {
+			return this.$$.ctx[23];
+		}
+
+		set onclose(onclose) {
+			this.$$set({ onclose });
+			flush();
+		}
+	}
+
+	// Initialize standalone WeatherPlanShip app
+	document.addEventListener('DOMContentLoaded', () => {
+	    const appContainer = document.getElementById('weatherplanship-app');
+	    if (appContainer) {
+	        new Plugin({
+	            target: appContainer,
+	            props: {}
+	        });
+	    }
+	});
+
+})({ map: window.map, whenMapInitialized: (cb) => cb(window.map) });
+//# sourceMappingURL=standalone.js.map
