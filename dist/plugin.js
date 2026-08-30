@@ -5909,7 +5909,7 @@ function add_css$8(target) {
 	append_styles(target, "svelte-mbwn25", ".tab-content.svelte-mbwn25{display:flex;flex-direction:column;gap:14px}.empty-state.svelte-mbwn25{text-align:center;padding:40px 20px;background:#162032;border-radius:8px;border:1px dashed #334155}.empty-icon.svelte-mbwn25{font-size:36px;margin-bottom:8px}.empty-title.svelte-mbwn25{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:6px}.empty-desc.svelte-mbwn25{font-size:12px;color:#94a3b8;max-width:400px;margin:auto;line-height:1.4}.summary-cards.svelte-mbwn25{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px}.card.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:6px;padding:10px;text-align:center}.label.svelte-mbwn25{font-size:10px;color:#64748b;text-transform:uppercase}.val.svelte-mbwn25{font-size:15px;font-weight:800;color:#f8fafc;margin:2px 0}.sub.svelte-mbwn25{font-size:9.5px;color:#94a3b8}.section-card.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-mbwn25{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-mbwn25{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.legs-table-wrapper.svelte-mbwn25{font-size:11px;overflow-x:auto;max-height:220px;overflow-y:auto}table.svelte-mbwn25{width:100%;border-collapse:collapse;text-align:left}th.svelte-mbwn25{color:#64748b;border-bottom:1px solid #334155;padding:6px 8px;font-weight:600;font-size:10.5px;position:sticky;top:0;background:#162032}td.svelte-mbwn25{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:6px 8px}tr.svelte-mbwn25:hover{background:#1e293b;cursor:pointer}tr.selected.svelte-mbwn25{background:#1e3a5f}.wave-tag.svelte-mbwn25{background:#1e293b;padding:2px 6px;border-radius:4px;font-weight:700;color:#38bdf8}.risk-badge.svelte-mbwn25{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase}.text-amber.svelte-mbwn25{color:#fbbf24}.text-cyan.svelte-mbwn25{color:#00d2d3}.text-emerald.svelte-mbwn25{color:#10b981}.leg-detail-card.svelte-mbwn25{background:#111a28;border-color:#0284c7}.detail-header.svelte-mbwn25{border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:10px}.detail-title.svelte-mbwn25{font-size:12.5px;font-weight:700;color:#f8fafc}.detail-meta.svelte-mbwn25{font-size:11px;color:#94a3b8;margin-top:2px}.weather-breakdown-grid.svelte-mbwn25{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px}.breakdown-box.svelte-mbwn25{background:#162032;border:1px solid #22344d;border-radius:6px;padding:10px;font-size:11px}.b-title.svelte-mbwn25{font-weight:700;color:#38bdf8;margin-bottom:6px;border-bottom:1px solid #1e293b;padding-bottom:4px}.b-row.svelte-mbwn25{display:flex;justify-content:space-between;margin-bottom:4px;color:#cbd5e1}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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LENBQUUsT0FBTyxDQUFFLE1BQU0sQ0FBRSxPQUFTLENBQ2pELEVBQUUsdUJBQVUsQ0FBRSxVQUFVLENBQUUsT0FBUyxDQUNuQyx1QkFBVSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxHQUFHLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ3pHLHlCQUFZLENBQUUsU0FBUyxDQUFFLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLE9BQU8sQ0FBRSxHQUFHLENBQUMsR0FBRyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsY0FBYyxDQUFFLFNBQVcsQ0FDakgseUJBQVksQ0FBRSxLQUFLLENBQUUsT0FBUyxDQUM5Qix3QkFBVyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQzdCLDJCQUFjLENBQUUsS0FBSyxDQUFFLE9BQVMsQ0FDaEMsOEJBQWlCLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxZQUFZLENBQUUsT0FBUyxDQUMvRCw0QkFBZSxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxjQUFjLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxJQUFNLENBQzdGLDJCQUFjLENBQUUsU0FBUyxDQUFFLE1BQU0sQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ3JFLDBCQUFhLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFVBQVUsQ0FBRSxHQUFLLENBQ2pFLHFDQUF3QixDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUscUJBQXFCLENBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBRSxHQUFHLENBQUUsSUFBTSxDQUMzRiw0QkFBZSxDQUFFLFVBQVUsQ0FBRSxPQUFPLENBQUUsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUUsT0FBTyxDQUFFLElBQUksQ0FBRSxTQUFTLENBQUUsSUFBTSxDQUNySCxzQkFBUyxDQUFFLFdBQVcsQ0FBRSxHQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxjQUFjLENBQUUsR0FBSyxDQUN4SCxvQkFBTyxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUsZUFBZSxDQUFFLGFBQWEsQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFTIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIldlYXRoZXJUYWIuc3ZlbHRlIl19 */");
 }
 
-function get_if_ctx(ctx) {
+function get_if_ctx$1(ctx) {
 	const child_ctx = ctx.slice();
 	const constants_0 = /*analysis*/ child_ctx[0].legs[/*selectedLegIndex*/ child_ctx[1]];
 	child_ctx[3] = constants_0;
@@ -5924,7 +5924,7 @@ function get_each_context$5(ctx, list, i) {
 }
 
 // (13:4) {:else}
-function create_else_block$5(ctx) {
+function create_else_block$6(ctx) {
 	let div16;
 	let div3;
 	let div0;
@@ -5998,7 +5998,7 @@ function create_else_block$5(ctx) {
 		each_blocks[i] = create_each_block$5(get_each_context$5(ctx, each_value, i));
 	}
 
-	let if_block = /*analysis*/ ctx[0].legs[/*selectedLegIndex*/ ctx[1]] && create_if_block_1$3(get_if_ctx(ctx));
+	let if_block = /*analysis*/ ctx[0].legs[/*selectedLegIndex*/ ctx[1]] && create_if_block_1$3(get_if_ctx$1(ctx));
 
 	const block = {
 		c: function create() {
@@ -6253,9 +6253,9 @@ function create_else_block$5(ctx) {
 
 			if (/*analysis*/ ctx[0].legs[/*selectedLegIndex*/ ctx[1]]) {
 				if (if_block) {
-					if_block.p(get_if_ctx(ctx), dirty);
+					if_block.p(get_if_ctx$1(ctx), dirty);
 				} else {
-					if_block = create_if_block_1$3(get_if_ctx(ctx));
+					if_block = create_if_block_1$3(get_if_ctx$1(ctx));
 					if_block.c();
 					if_block.m(if_block_anchor.parentNode, if_block_anchor);
 				}
@@ -6280,7 +6280,7 @@ function create_else_block$5(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block$5.name,
+		id: create_else_block$6.name,
 		type: "else",
 		source: "(13:4) {:else}",
 		ctx
@@ -7087,7 +7087,7 @@ function create_fragment$8(ctx) {
 
 	function select_block_type(ctx, dirty) {
 		if (!/*analysis*/ ctx[0]) return create_if_block$6;
-		return create_else_block$5;
+		return create_else_block$6;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -7474,7 +7474,7 @@ function get_each_context$4(ctx, list, i) {
 }
 
 // (113:12) {:else}
-function create_else_block$4(ctx) {
+function create_else_block$5(ctx) {
 	let t;
 
 	const block = {
@@ -7493,7 +7493,7 @@ function create_else_block$4(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block$4.name,
+		id: create_else_block$5.name,
 		type: "else",
 		source: "(113:12) {:else}",
 		ctx
@@ -7910,7 +7910,7 @@ function create_fragment$7(ctx) {
 	function select_block_type(ctx, dirty) {
 		if (/*isOptimizing*/ ctx[1]) return create_if_block_2$2;
 		if (!/*route*/ ctx[0]) return create_if_block_3$1;
-		return create_else_block$4;
+		return create_else_block$5;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -8609,7 +8609,7 @@ function get_each_context$3(ctx, list, i) {
 }
 
 // (12:4) {:else}
-function create_else_block$3(ctx) {
+function create_else_block$4(ctx) {
 	let div13;
 	let div3;
 	let div0;
@@ -8978,7 +8978,7 @@ function create_else_block$3(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block$3.name,
+		id: create_else_block$4.name,
 		type: "else",
 		source: "(12:4) {:else}",
 		ctx
@@ -9266,7 +9266,7 @@ function create_fragment$6(ctx) {
 
 	function select_block_type(ctx, dirty) {
 		if (!/*analysis*/ ctx[0]) return create_if_block$4;
-		return create_else_block$3;
+		return create_else_block$4;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -9391,7 +9391,7 @@ function get_each_context_1(ctx, list, i) {
 }
 
 // (12:4) {:else}
-function create_else_block$2(ctx) {
+function create_else_block$3(ctx) {
 	let div4;
 	let div0;
 	let t0_value = RISK_LEVEL_CONFIG[/*hazardAssessment*/ ctx[0].highestRisk].icon + "";
@@ -9544,7 +9544,7 @@ function create_else_block$2(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block$2.name,
+		id: create_else_block$3.name,
 		type: "else",
 		source: "(12:4) {:else}",
 		ctx
@@ -10164,7 +10164,7 @@ function create_fragment$5(ctx) {
 
 	function select_block_type(ctx, dirty) {
 		if (!/*hazardAssessment*/ ctx[0]) return create_if_block$3;
-		return create_else_block$2;
+		return create_else_block$3;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -10283,7 +10283,7 @@ function get_each_context$1(ctx, list, i) {
 }
 
 // (11:4) {:else}
-function create_else_block$1(ctx) {
+function create_else_block$2(ctx) {
 	let div2;
 	let div0;
 	let t1;
@@ -10937,7 +10937,7 @@ function create_else_block$1(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block$1.name,
+		id: create_else_block$2.name,
 		type: "else",
 		source: "(11:4) {:else}",
 		ctx
@@ -11054,7 +11054,7 @@ function create_fragment$4(ctx) {
 
 	function select_block_type(ctx, dirty) {
 		if (!/*comparison*/ ctx[0]) return create_if_block$2;
-		return create_else_block$1;
+		return create_else_block$2;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -11323,109 +11323,12 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 /**
- * Generates an SVG vector map illustrating voyage track, waypoints, tropical cyclones, and hazard danger radii.
- */
-function generateHazardMapSvg(analysis) {
-    const wps = analysis.route.waypoints;
-    if (wps.length < 2)
-        return '';
-    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-    wps.forEach(wp => {
-        if (wp.lat < minLat)
-            minLat = wp.lat;
-        if (wp.lat > maxLat)
-            maxLat = wp.lat;
-        if (wp.lon < minLon)
-            minLon = wp.lon;
-        if (wp.lon > maxLon)
-            maxLon = wp.lon;
-    });
-    analysis.summary.hazardAssessment.hazards;
-    // Add padding to bounding box
-    const latPadding = Math.max(3, (maxLat - minLat) * 0.2);
-    const lonPadding = Math.max(4, (maxLon - minLon) * 0.2);
-    minLat -= latPadding;
-    maxLat += latPadding;
-    minLon -= lonPadding;
-    maxLon += lonPadding;
-    const width = 860;
-    const height = 320;
-    const toX = (lon) => {
-        return ((lon - minLon) / (maxLon - minLon || 1)) * (width - 80) + 40;
-    };
-    const toY = (lat) => {
-        return height - (((lat - minLat) / (maxLat - minLat || 1)) * (height - 60) + 30);
-    };
-    // Polyline points
-    const pointsStr = wps.map(wp => `${toX(wp.lon).toFixed(1)},${toY(wp.lat).toFixed(1)}`).join(' ');
-    // Waypoint nodes SVG
-    const wpNodesSvg = wps.map((wp, idx) => {
-        const x = toX(wp.lon);
-        const y = toY(wp.lat);
-        const isStart = idx === 0;
-        const isDest = idx === wps.length - 1;
-        const color = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
-        const label = isStart ? 'DEP' : isDest ? 'ARR' : `${wp.index}`;
-        return `
-            <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
-                <circle r="9" fill="${color}" stroke="#0b132b" stroke-width="2" />
-                <text text-anchor="middle" dy="3.5" font-size="8" font-weight="bold" fill="#0b132b">${label}</text>
-                <text x="12" y="3" font-size="8.5" fill="#e2e8f0" font-weight="bold">${escapeHtml(wp.name || `WP ${wp.index}`)}</text>
-            </g>
-        `;
-    }).join('');
-    // Cyclone and high sea markers SVG
-    let hazardSvg = '';
-    analysis.legs.forEach((leg, i) => {
-        if (leg.highestRisk === 'DANGER' || leg.highestRisk === 'WARNING' || leg.maxWaveHeightM >= 4.0) {
-            const midLat = (leg.from.lat + leg.to.lat) / 2;
-            const midLon = (leg.from.lon + leg.to.lon) / 2;
-            const hx = toX(midLon);
-            const hy = toY(midLat);
-            hazardSvg += `
-                <g transform="translate(${hx.toFixed(1)}, ${hy.toFixed(1)})">
-                    <circle r="22" fill="rgba(239, 68, 68, 0.18)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,3" />
-                    <circle r="4" fill="#ef4444" />
-                    <text text-anchor="middle" y="-12" font-size="8.5" fill="#fca5a5" font-weight="bold">⚠️ ${leg.maxWaveHeightM.toFixed(1)}m Seas</text>
-                </g>
-            `;
-        }
-    });
-    return `
-    <div class="vector-map-container">
-        <svg viewBox="0 0 ${width} ${height}" class="vector-map-svg" xmlns="http://www.w3.org/2000/svg">
-            <rect width="100%" height="100%" fill="#060a17" rx="8" />
-            
-            <!-- Grid Lines -->
-            <line x1="40" y1="80" x2="${width - 40}" y2="80" stroke="#1e293b" stroke-dasharray="4,4" />
-            <line x1="40" y1="160" x2="${width - 40}" y2="160" stroke="#1e293b" stroke-dasharray="4,4" />
-            <line x1="40" y1="240" x2="${width - 40}" y2="240" stroke="#1e293b" stroke-dasharray="4,4" />
-
-            <!-- Route Polyline Outer Glow -->
-            <polyline points="${pointsStr}" fill="none" stroke="#00d2d3" stroke-width="6" stroke-opacity="0.3" stroke-linecap="round" stroke-linejoin="round" />
-            
-            <!-- Route Polyline Core -->
-            <polyline points="${pointsStr}" fill="none" stroke="#00d2d3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-
-            <!-- Hazard Warning Overlays -->
-            ${hazardSvg}
-
-            <!-- Waypoint Nodes -->
-            ${wpNodesSvg}
-
-            <!-- Map Header & Coordinate Extents -->
-            <text x="14" y="20" font-size="10" fill="#38bdf8" font-weight="bold">⚓ PASSAGE HAZARD & CYCLONE SPATIAL MONITOR</text>
-            <text x="${width - 14}" y="20" text-anchor="end" font-size="9" fill="#94a3b8">BBox: ${minLat.toFixed(1)}° to ${maxLat.toFixed(1)}°N, ${minLon.toFixed(1)}° to ${maxLon.toFixed(1)}°E</text>
-        </svg>
-    </div>
-    `;
-}
-/**
- * Generates an SVG vector map color-coding voyage legs by realized vessel Speed Over Ground (SOG).
+ * Generates an SVG vector map color-coding voyage legs by realized vessel Speed Over Ground (SOG) vs Vessel Design Speed.
  */
 function generateSpeedTrackMapSvg(analysis) {
     const wps = analysis.route.waypoints;
     const legs = analysis.legs;
+    const designSpeed = analysis.summary.designSpeedKnots || 14.0;
     if (wps.length < 2 || legs.length === 0)
         return '';
     let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
@@ -11449,29 +11352,37 @@ function generateSpeedTrackMapSvg(analysis) {
     const height = 300;
     const toX = (lon) => ((lon - minLon) / (maxLon - minLon || 1)) * (width - 80) + 40;
     const toY = (lat) => height - (((lat - minLat) / (maxLat - minLat || 1)) * (height - 60) + 30);
-    // Color code each leg
-    const legSegmentsSvg = legs.map((leg, i) => {
+    // Color code each leg strictly against Design Speed:
+    // Green (>= Design Speed), Red (< Design Speed)
+    const legSegmentsSvg = legs.map((leg) => {
         const x1 = toX(leg.from.lon);
         const y1 = toY(leg.from.lat);
         const x2 = toX(leg.to.lon);
         const y2 = toY(leg.to.lat);
         const sog = leg.avgEstimatedSogKnots;
-        const color = sog >= 13.5 ? '#10b981' : sog >= 12.0 ? '#00d2d3' : sog >= 10.5 ? '#f59e0b' : '#ef4444';
+        const diff = sog - designSpeed;
+        const isAboveDesign = diff >= -0.1;
+        const color = isAboveDesign ? '#10b981' : '#ef4444'; // Green if >= Design Speed, Red if below
+        const sign = diff >= 0 ? '+' : '';
         const midX = (x1 + x2) / 2;
         const midY = (y1 + y2) / 2;
         return `
-            <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="4.5" stroke-linecap="round" />
+            <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="5" stroke-linecap="round" />
             <g transform="translate(${midX.toFixed(1)}, ${(midY - 8).toFixed(1)})">
-                <rect x="-24" y="-9" width="48" height="15" rx="3" fill="#0b132b" stroke="${color}" stroke-width="1" />
-                <text text-anchor="middle" y="2.5" font-size="8.5" font-weight="bold" fill="${color}">${sog.toFixed(1)} kn</text>
+                <rect x="-32" y="-10" width="64" height="17" rx="4" fill="#0b132b" stroke="${color}" stroke-width="1.5" />
+                <text text-anchor="middle" y="2.5" font-size="8.5" font-weight="bold" fill="${color}">${sog.toFixed(1)} kn (${sign}${diff.toFixed(1)})</text>
             </g>
         `;
     }).join('');
     const wpNodesSvg = wps.map((wp, idx) => {
         const x = toX(wp.lon);
         const y = toY(wp.lat);
+        const isStart = idx === 0;
+        const isDest = idx === wps.length - 1;
+        const bg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
         return `
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#0b132b" stroke-width="1.5" />
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${bg}" stroke="#ffffff" stroke-width="1.5" />
+            <text x="${x.toFixed(1)}" y="${(y + 14).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="#cbd5e1" font-weight="bold">${escapeHtml(wp.name || `WP ${wp.index}`)}</text>
         `;
     }).join('');
     return `
@@ -11484,41 +11395,37 @@ function generateSpeedTrackMapSvg(analysis) {
             <line x1="40" y1="150" x2="${width - 40}" y2="150" stroke="#1e293b" stroke-dasharray="4,4" />
             <line x1="40" y1="225" x2="${width - 40}" y2="225" stroke="#1e293b" stroke-dasharray="4,4" />
 
-            <!-- Colored Leg Segments with SOG Badges -->
+            <!-- Colored Leg Segments with SOG vs Design Speed Badges -->
             ${legSegmentsSvg}
 
             <!-- Waypoint Nodes -->
             ${wpNodesSvg}
 
             <!-- Header & Legend -->
-            <text x="14" y="20" font-size="10" fill="#38bdf8" font-weight="bold">🚢 REALIZED SOG SPEED PROFILE MAP</text>
-            <g transform="translate(${width - 290}, 14)">
+            <text x="14" y="20" font-size="10" fill="#38bdf8" font-weight="bold">🚢 REALIZED SOG SPEED TRACK MAP (STANDAR ACUAN: DESIGN SPEED ${designSpeed.toFixed(1)} KN)</text>
+            <g transform="translate(${width - 340}, 14)">
                 <rect x="0" y="0" width="12" height="6" fill="#10b981" rx="2" />
-                <text x="16" y="6" font-size="8" fill="#94a3b8">&ge;13.5 kn</text>
-                <rect x="65" y="0" width="12" height="6" fill="#00d2d3" rx="2" />
-                <text x="81" y="6" font-size="8" fill="#94a3b8">12-13.5</text>
-                <rect x="130" y="0" width="12" height="6" fill="#f59e0b" rx="2" />
-                <text x="146" y="6" font-size="8" fill="#94a3b8">10.5-12</text>
-                <rect x="195" y="0" width="12" height="6" fill="#ef4444" rx="2" />
-                <text x="211" y="6" font-size="8" fill="#94a3b8">&lt;10.5 kn</text>
+                <text x="16" y="6" font-size="8" fill="#10b981" font-weight="bold">&ge; ${designSpeed.toFixed(1)} kn (Di Atas / Sesuai Desain)</text>
+                <rect x="180" y="0" width="12" height="6" fill="#ef4444" rx="2" />
+                <text x="196" y="6" font-size="8" fill="#ef4444" font-weight="bold">&lt; ${designSpeed.toFixed(1)} kn (Penurunan Kecepatan)</text>
             </g>
         </svg>
     </div>
     `;
 }
 /**
- * Generates an SVG Bar/Area chart showing Significant Wave Height ($H_s$) across passage legs.
+ * Generates an SVG Bar chart showing Significant Wave Height ($H_s$) across passage legs with educational explanation.
  */
 function generateWaveProfileSvg(analysis) {
     const legs = analysis.legs;
     if (legs.length === 0)
         return '';
     const width = 860;
-    const height = 150;
+    const height = 170;
     const paddingLeft = 45;
     const paddingRight = 20;
-    const paddingTop = 25;
-    const paddingBottom = 25;
+    const paddingTop = 30;
+    const paddingBottom = 30;
     const chartWidth = width - paddingLeft - paddingRight;
     const chartHeight = height - paddingTop - paddingBottom;
     const maxWave = Math.max(5.0, ...legs.map(l => Math.max(l.maxWaveHeightM, l.avgWaveHeightM)));
@@ -11531,21 +11438,24 @@ function generateWaveProfileSvg(analysis) {
         const color = leg.avgWaveHeightM >= 4.0 ? '#ef4444' : leg.avgWaveHeightM >= 2.5 ? '#f59e0b' : '#0284c7';
         return `
             <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${avgH.toFixed(1)}" fill="${color}" rx="3" />
-            <text x="${(x + barWidth / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8" fill="#f1f5f9" font-weight="bold">${leg.avgWaveHeightM.toFixed(1)}m</text>
-            <text x="${(x + barWidth / 2).toFixed(1)}" y="${(height - 10).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="#94a3b8">L${leg.legIndex}</text>
+            <text x="${(x + barWidth / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="#f1f5f9" font-weight="bold">${leg.avgWaveHeightM.toFixed(1)}m</text>
+            <text x="${(x + barWidth / 2).toFixed(1)}" y="${(height - 12).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="#94a3b8">Leg ${leg.legIndex}</text>
         `;
     }).join('');
     // Safe threshold line at 3.0m
     const threshY = height - paddingBottom - (3.0 / maxWave) * chartHeight;
     return `
     <div class="infographic-chart-box">
-        <div class="chart-title">🌊 VOYAGE SIGNIFICANT WAVE SPECTRUM ($H_s$) PROFILE</div>
+        <div class="chart-title">🌊 PROFIL TINGGI GELOMBANG LAUT (SIGNIFICANT WAVE HEIGHT / Hs)</div>
+        <div class="chart-desc">
+            ℹ️ <strong>Penjelasan Istilah:</strong> <em>Significant Wave Height (Hs)</em> adalah nilai rata-rata dari sepertiga (33%) gelombang tertinggi yang diobservasi kapal di laut (standar resmi WMO/IMO). Batas aman pelayaran kapal niaga umumnya berada di bawah 3.0 meter.
+        </div>
         <svg viewBox="0 0 ${width} ${height}" class="chart-svg" xmlns="http://www.w3.org/2000/svg">
             <rect width="100%" height="100%" fill="#0b132b" rx="6" />
             
-            <!-- Safe Threshold Line -->
+            <!-- Safe Threshold Line (3.0m) -->
             <line x1="${paddingLeft}" y1="${threshY.toFixed(1)}" x2="${width - paddingRight}" y2="${threshY.toFixed(1)}" stroke="#f59e0b" stroke-dasharray="4,4" stroke-width="1.2" />
-            <text x="${width - paddingRight}" y="${(threshY - 4).toFixed(1)}" text-anchor="end" font-size="7.5" fill="#f59e0b">3.0m Sea State Threshold</text>
+            <text x="${width - paddingRight}" y="${(threshY - 4).toFixed(1)}" text-anchor="end" font-size="8" fill="#f59e0b" font-weight="bold">Batas Aman Gelombang Laut: 3.0 m</text>
 
             <!-- Bars -->
             ${barsSvg}
@@ -11568,8 +11478,13 @@ function generatePrintableReportHtml(analysis, comparison) {
     const delayPercent = s.totalVoyageDurationHours > 0 ? (s.weatherDelayHours / s.totalVoyageDurationHours) * 100 : 0;
     const avgSpeedLoss = Math.max(0, s.designSpeedKnots - s.avgEstimatedSogKnots);
     const speedEfficiency = ((s.avgEstimatedSogKnots / s.designSpeedKnots) * 100).toFixed(1);
-    // Vector Map SVGs
-    const hazardMapSvg = generateHazardMapSvg(analysis);
+    // Coordinates array for real embedded Leaflet Map
+    const routeCoordsJson = JSON.stringify(analysis.route.waypoints.map(wp => ({
+        lat: wp.lat,
+        lon: wp.lon,
+        name: wp.name || `Waypoint #${wp.index}`,
+        index: wp.index
+    })));
     const speedTrackMapSvg = generateSpeedTrackMapSvg(analysis);
     const waveProfileSvg = generateWaveProfileSvg(analysis);
     // Leg rows
@@ -11577,6 +11492,9 @@ function generatePrintableReportHtml(analysis, comparison) {
         const currentSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
         const currentClass = leg.avgCurrentEffectKnots >= 0 ? 'text-emerald' : 'text-rose';
         const riskClass = `badge-${leg.highestRisk.toLowerCase()}`;
+        const sogDiff = leg.avgEstimatedSogKnots - s.designSpeedKnots;
+        const sogColor = sogDiff >= -0.1 ? '#10b981' : '#ef4444';
+        const sogSign = sogDiff >= 0 ? '+' : '';
         return `
         <tr>
             <td class="text-center font-mono">${leg.legIndex}</td>
@@ -11603,8 +11521,8 @@ function generatePrintableReportHtml(analysis, comparison) {
             <td class="text-right font-mono ${currentClass}">
                 ${currentSign}${leg.avgCurrentEffectKnots.toFixed(1)} kn
             </td>
-            <td class="text-right font-mono font-bold text-navy">
-                ${leg.avgEstimatedSogKnots.toFixed(2)} kn
+            <td class="text-right font-mono font-bold" style="color: ${sogColor};">
+                ${leg.avgEstimatedSogKnots.toFixed(2)} kn <span style="font-size:9px;">(${sogSign}${sogDiff.toFixed(1)})</span>
             </td>
             <td class="text-center font-mono font-bold">
                 ${leg.travelDurationHours.toFixed(1)} hrs
@@ -11689,6 +11607,11 @@ function generatePrintableReportHtml(analysis, comparison) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WeatherPlanShip - Marine Passage Weather Report</title>
+    
+    <!-- Real Leaflet Map CSS & JS for Embedded Real Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
     <style>
         @page {
             size: auto;
@@ -11703,28 +11626,35 @@ function generatePrintableReportHtml(analysis, comparison) {
             margin: 0;
             padding: 16px;
             font-size: 11.5px;
+            width: 100%;
         }
 
         .report-toolbar {
             display: flex;
-            justify-content: flex-end;
-            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 14px;
+            background: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .print-hint {
+            font-size: 11px;
+            color: #64748b;
         }
         .btn-tool {
             background: #0284c7;
             color: #ffffff;
             border: none;
-            padding: 6px 14px;
+            padding: 8px 18px;
             border-radius: 6px;
             font-weight: 700;
-            font-size: 11.5px;
+            font-size: 12px;
             cursor: pointer;
             transition: all 0.2s;
         }
         .btn-tool:hover { background: #0369a1; }
-        .btn-tool-sec { background: #334155; }
-        .btn-tool-sec:hover { background: #1e293b; }
 
         .report-header {
             display: flex;
@@ -11815,6 +11745,20 @@ function generatePrintableReportHtml(analysis, comparison) {
             color: #64748b;
         }
 
+        /* Real Interactive Embedded Leaflet Map */
+        .real-map-box {
+            margin-bottom: 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #060a17;
+        }
+        #report-real-map {
+            width: 100%;
+            height: 340px;
+            background: #060a17;
+        }
+
         /* Infographics Box */
         .infographics-container {
             display: grid;
@@ -11864,7 +11808,13 @@ function generatePrintableReportHtml(analysis, comparison) {
             font-weight: 800;
             color: #0b132b;
             text-transform: uppercase;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
+        }
+        .chart-desc {
+            font-size: 9.5px;
+            color: #475569;
+            margin-bottom: 6px;
+            line-height: 1.35;
         }
         .chart-svg {
             width: 100%;
@@ -11992,9 +11942,11 @@ function generatePrintableReportHtml(analysis, comparison) {
 </head>
 <body>
 
-    <!-- Toolbar for Interactive Print / Orientation Toggle -->
+    <!-- Toolbar -->
     <div class="report-toolbar">
-        <button class="btn-tool btn-tool-sec" onclick="toggleOrientation()">📄 Switch Orientation (Landscape / Portrait)</button>
+        <div class="print-hint">
+            💡 <strong>Petunjuk Cetak:</strong> Anda dapat bebas memilih orientasi <em>Portrait</em> atau <em>Landscape</em> langsung di dialog cetak browser Anda.
+        </div>
         <button class="btn-tool" onclick="window.print()">🖨️ Print / Save to PDF</button>
     </div>
 
@@ -12048,55 +12000,22 @@ function generatePrintableReportHtml(analysis, comparison) {
         </div>
     </div>
 
-    <!-- Interactive Visual Infographics Box -->
-    <div class="infographics-container">
-        <div class="infographic-box">
-            <div class="infographic-title">📊 Hydrodynamic Speed Breakdown (Kwon Empirical Model)</div>
-            <div class="waterfall-bar">
-                <div class="wf-segment wf-sog">SOG: ${s.avgEstimatedSogKnots.toFixed(1)} kn</div>
-                <div class="wf-segment wf-wave">Wave: -${(avgSpeedLoss * 0.6).toFixed(1)}</div>
-                <div class="wf-segment wf-wind">Wind: -${(avgSpeedLoss * 0.4).toFixed(1)}</div>
-            </div>
-            <div style="font-size:8.5px;color:#64748b;display:flex;justify-content:space-between;">
-                <span>🟦 Realized SOG</span>
-                <span>🟥 Wave Induced Drag</span>
-                <span>🟧 Wind Resistance</span>
-            </div>
-        </div>
-
-        <div class="infographic-box">
-            <div class="infographic-title">🛡️ Passage Risk & Weather Efficiency Index</div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-                <div>
-                    <div style="font-size:16px;font-weight:800;color:#10b981;">${speedEfficiency}%</div>
-                    <div style="font-size:8.5px;color:#64748b;">Propulsion Efficiency</div>
-                </div>
-                <div>
-                    <div style="font-size:16px;font-weight:800;color:#0284c7;">${analysis.legs.length}</div>
-                    <div style="font-size:8.5px;color:#64748b;">Waypoints Analyzed</div>
-                </div>
-                <div>
-                    <div style="font-size:16px;font-weight:800;color:${s.hazardAssessment.highestRisk === 'SAFE' ? '#10b981' : '#ef4444'};">${s.hazardAssessment.highestRisk || 'SAFE'}</div>
-                    <div style="font-size:8.5px;color:#64748b;">Route Threat Index</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 1. Spatial Hazard & Cyclone Map Overlay -->
+    <!-- 1. Real Interactive Embedded Leaflet Map -->
     <div class="report-section">
         <div class="section-header">
-            <h2>🗺️ OCEANOGRAPHIC HAZARDS & CYCLONE SPATIAL ADVISORY MAP</h2>
-            <span class="section-tag">${s.hazardAssessment.hazards.length} Active Hazard Zone(s)</span>
+            <h2>🗺️ GEOGRAPHIC NAUTICAL PASSAGE MAP</h2>
+            <span class="section-tag">${analysis.route.waypoints.length} Waypoints Plotted</span>
         </div>
-        ${hazardMapSvg}
+        <div class="real-map-box">
+            <div id="report-real-map"></div>
+        </div>
     </div>
 
-    <!-- 2. Realized SOG Speed Profile Map -->
+    <!-- 2. Realized SOG Speed Profile Map (Visualized against Design Speed) -->
     <div class="report-section">
         <div class="section-header">
             <h2>🚢 REALIZED VESSEL SPEED OVER GROUND (SOG) TRACK MAP</h2>
-            <span class="section-tag">Hydrodynamic Performance Along Track</span>
+            <span class="section-tag">Acuan Standar: Vessel Design Speed (${s.designSpeedKnots.toFixed(1)} kn)</span>
         </div>
         ${speedTrackMapSvg}
     </div>
@@ -12122,7 +12041,7 @@ function generatePrintableReportHtml(analysis, comparison) {
                     <th style="text-align:right;">Dist</th>
                     <th style="text-align:center;">Course</th>
                     <th style="text-align:right;">Wind (Kn/Dir)</th>
-                    <th style="text-align:right;">Waves ($H_s$)</th>
+                    <th style="text-align:right;">Waves (Hs)</th>
                     <th style="text-align:right;">Current</th>
                     <th style="text-align:right;">Realized SOG</th>
                     <th style="text-align:center;">Duration</th>
@@ -12141,14 +12060,60 @@ function generatePrintableReportHtml(analysis, comparison) {
         <strong>MARITIME SAFETY & REGULATORY DISCLAIMER:</strong> This passage weather evaluation and speed performance model was generated by <em>WeatherPlanShip</em> (@c.wijaya.t, GitHub: @rcwpt) for commercial navigational guidance only. All numerical weather predictions (ECMWF IFS, GFS, ICON) are subject to atmospheric variance. This document is intended to assist in passage planning compliance under IMO Resolution A.893(21) and SOLAS Chapter V Regulation 34, but does not supersede certified Electronic Chart Display and Information Systems (ECDIS), official Notices to Mariners, NAVAREA meteorological warnings, or the Master's overriding authority and professional nautical judgment.
     </div>
 
+    <!-- Real Leaflet Map Render Script -->
     <script>
-        let isLandscape = true;
-        function toggleOrientation() {
-            isLandscape = !isLandscape;
-            const style = document.createElement('style');
-            style.innerHTML = '@page { size: ' + (isLandscape ? 'landscape' : 'portrait') + '; margin: 10mm; }';
-            document.head.appendChild(style);
-        }
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const waypoints = ${routeCoordsJson};
+                if (!waypoints || waypoints.length === 0) return;
+
+                const mapEl = document.getElementById('report-real-map');
+                if (!mapEl) return;
+
+                const latLngs = waypoints.map(w => [w.lat, w.lon]);
+                const map = L.map('report-real-map', {
+                    zoomControl: true,
+                    attributionControl: false
+                });
+
+                // Carto Dark Matter / Mapcn Tile Layer
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    subdomains: 'abcd',
+                    maxZoom: 18
+                }).addTo(map);
+
+                // Outer Casing
+                L.polyline(latLngs, {
+                    color: '#060a17',
+                    weight: 7,
+                    opacity: 0.9
+                }).addTo(map);
+
+                // Cyan Core Polyline
+                const polyline = L.polyline(latLngs, {
+                    color: '#00d2d3',
+                    weight: 3.5,
+                    opacity: 1.0
+                }).addTo(map);
+
+                // Waypoints markers
+                waypoints.forEach((wp, idx) => {
+                    const isStart = idx === 0;
+                    const isDest = idx === waypoints.length - 1;
+                    const color = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+                    const label = isStart ? 'S' : isDest ? 'D' : wp.index;
+
+                    const iconHtml = '<div style="background:' + color + ';color:#0b132b;font-weight:800;font-size:10px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.8);">' + label + '</div>';
+                    const icon = L.divIcon({ html: iconHtml, className: 'report-wp-icon', iconSize: [20, 20], iconAnchor: [10, 10] });
+
+                    L.marker([wp.lat, wp.lon], { icon }).addTo(map).bindPopup('<b>' + wp.name + '</b><br>Lat: ' + wp.lat.toFixed(3) + '°, Lon: ' + wp.lon.toFixed(3) + '°');
+                });
+
+                map.fitBounds(polyline.getBounds(), { padding: [40, 40] });
+            } catch(e) {
+                console.error('Report map error:', e);
+            }
+        });
     </script>
 </body>
 </html>`;
@@ -12162,7 +12127,7 @@ function add_css$3(target) {
 }
 
 // (69:4) {:else}
-function create_else_block(ctx) {
+function create_else_block$1(ctx) {
 	let div2;
 	let div0;
 	let t1;
@@ -12436,7 +12401,7 @@ function create_else_block(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_else_block.name,
+		id: create_else_block$1.name,
 		type: "else",
 		source: "(69:4) {:else}",
 		ctx
@@ -12506,7 +12471,7 @@ function create_fragment$3(ctx) {
 
 	function select_block_type(ctx, dirty) {
 		if (!/*analysis*/ ctx[0]) return create_if_block$1;
-		return create_else_block;
+		return create_else_block$1;
 	}
 
 	let current_block_type = select_block_type(ctx);
@@ -13689,7 +13654,7 @@ class AboutTab extends SvelteComponentDev {
 }
 
 /**
- * Handles Leaflet rendering for WeatherPlanShip on Windy's map.
+ * Handles Leaflet rendering for WeatherPlanShip on Windy's map and Standalone maps.
  */
 class RouteMapRenderer {
     map = null;
@@ -13782,71 +13747,141 @@ class RouteMapRenderer {
         const latLngs = route.waypoints.map(wp => [wp.lat, wp.lon]);
         if (latLngs.length === 0)
             return;
-        // Outer casing line for high contrast against weather layers
-        const outerPoly = typeof L.polyline === 'function'
-            ? L.polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
-            : new L.Polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
-        outerPoly.addTo(this.originalLayerGroup);
-        // Inner glowing Cyan polyline
-        const polyline = typeof L.polyline === 'function'
-            ? L.polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
-            : new L.Polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
-        polyline.addTo(this.originalLayerGroup);
-        // Render numbered waypoint markers
+        const designSpeed = analysis?.summary.designSpeedKnots || route.stats?.designSpeedKnots || route.metadata?.designSpeedKnots || 14.0;
+        // If analysis is present, draw multi-colored legs according to SOG vs Design Speed
+        if (analysis && analysis.legs && analysis.legs.length > 0) {
+            analysis.legs.forEach((leg, i) => {
+                const segLatLngs = [
+                    [leg.from.lat, leg.from.lon],
+                    [leg.to.lat, leg.to.lon]
+                ];
+                const isFasterOrEqual = leg.avgEstimatedSogKnots >= (designSpeed - 0.1);
+                const segColor = isFasterOrEqual ? '#10b981' : '#ef4444'; // Green if >= Design Speed, Red if below
+                // Outer casing for contrast
+                const casing = typeof L.polyline === 'function'
+                    ? L.polyline(segLatLngs, { color: '#060a17', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
+                    : new L.Polyline(segLatLngs, { color: '#060a17', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
+                casing.addTo(this.originalLayerGroup);
+                // Core Colored Segment
+                const segLine = typeof L.polyline === 'function'
+                    ? L.polyline(segLatLngs, { color: segColor, weight: 4.5, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
+                    : new L.Polyline(segLatLngs, { color: segColor, weight: 4.5, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
+                segLine.addTo(this.originalLayerGroup);
+            });
+        }
+        else {
+            // Default High-Contrast Cyan Track before analysis
+            const outerPoly = typeof L.polyline === 'function'
+                ? L.polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
+                : new L.Polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
+            outerPoly.addTo(this.originalLayerGroup);
+            const polyline = typeof L.polyline === 'function'
+                ? L.polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
+                : new L.Polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
+            polyline.addTo(this.originalLayerGroup);
+        }
+        // Render numbered waypoint markers with live hover tooltips & click handlers
         route.waypoints.forEach((wp, idx) => {
             const isStart = idx === 0;
             const isDest = idx === route.waypoints.length - 1;
-            const markerBg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+            const legData = analysis?.legs[idx];
+            let markerBg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+            if (legData) {
+                if (legData.highestRisk === 'DANGER')
+                    markerBg = '#ef4444';
+                else if (legData.highestRisk === 'WARNING')
+                    markerBg = '#f97316';
+                else if (legData.highestRisk === 'CAUTION')
+                    markerBg = '#f59e0b';
+                else
+                    markerBg = '#10b981';
+            }
             const markerHtml = `
-                <div style="
+                <div class="custom-wp-pin" style="
                     background: ${markerBg};
                     color: #0b132b;
                     font-weight: 800;
                     font-size: 11px;
-                    width: 22px;
-                    height: 22px;
+                    width: 24px;
+                    height: 24px;
                     border-radius: 50%;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     border: 2px solid #ffffff;
-                    box-shadow: 0 2px 8px rgba(0,0,0,0.7);
+                    box-shadow: 0 3px 10px rgba(0,0,0,0.8);
                     cursor: pointer;
+                    transition: transform 0.15s ease;
                 ">
                     ${isStart ? 'S' : isDest ? 'D' : wp.index}
                 </div>
             `;
             const icon = typeof L.divIcon === 'function'
-                ? L.divIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] })
-                : new L.DivIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] });
+                ? L.divIcon({ html: markerHtml, className: 'custom-wp-marker-wrapper', iconSize: [24, 24], iconAnchor: [12, 12] })
+                : new L.DivIcon({ html: markerHtml, className: 'custom-wp-marker-wrapper', iconSize: [24, 24], iconAnchor: [12, 12] });
             const marker = typeof L.marker === 'function'
                 ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 })
                 : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 });
             marker.addTo(this.originalLayerGroup);
-            // Popup
-            let popupContent = `
-                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;min-width:140px;">
-                    <div style="font-weight:bold;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px;color:#0f172a;">
-                        ${wp.name || `Waypoint #${wp.index}`}
+            // Detailed Interactive Tooltip on Hover
+            let tooltipContent = `
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #f1f5f9; min-width: 190px;">
+                    <div style="font-weight: 800; font-size: 12px; color: #00d2d3; border-bottom: 1px solid #334155; padding-bottom: 3px; margin-bottom: 4px; display: flex; justify-content: space-between;">
+                        <span>${wp.name || `Waypoint #${wp.index}`}</span>
+                        <span style="color: ${markerBg}; font-size: 10px;">${isStart ? 'START' : isDest ? 'DEST' : `WP ${wp.index}`}</span>
                     </div>
-                    <div>Lat: <b>${wp.lat.toFixed(4)}°</b></div>
-                    <div>Lon: <b>${wp.lon.toFixed(4)}°</b></div>
+                    <div>🌐 Pos: <b>${wp.lat.toFixed(3)}°, ${wp.lon.toFixed(3)}°</b></div>
             `;
-            if (wp.legDistanceNm) {
-                popupContent += `<div style="margin-top:4px;color:#0284c7;">Next Leg: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b></div>`;
+            if (legData) {
+                const sogDiff = legData.avgEstimatedSogKnots - designSpeed;
+                const sogSign = sogDiff >= 0 ? '+' : '';
+                const sogColor = sogDiff >= 0 ? '#10b981' : '#ef4444';
+                const currentSign = legData.avgCurrentEffectKnots >= 0 ? '+' : '';
+                tooltipContent += `
+                    <div style="margin-top: 4px; padding: 4px; background: rgba(0,0,0,0.3); border-radius: 4px;">
+                        <div>🚢 SOG: <b style="color:${sogColor}; font-size: 12px;">${legData.avgEstimatedSogKnots.toFixed(1)} kn</b> <span style="font-size: 10px; color:${sogColor};">(${sogSign}${sogDiff.toFixed(1)} kn vs design)</span></div>
+                        <div>💨 Wind: <b>${legData.avgWindSpeedKnots.toFixed(0)} kn</b> @ <b>${legData.dominantWindDirDeg.toFixed(0)}°</b></div>
+                        <div>🌊 Waves: <b>${legData.avgWaveHeightM.toFixed(1)} m</b> (Max: ${legData.maxWaveHeightM.toFixed(1)}m)</div>
+                        <div>🌊 Current: <b>${currentSign}${legData.avgCurrentEffectKnots.toFixed(1)} kn</b></div>
+                        <div>⏱️ ETA: <b>${legData.arrivalTimeUtc}</b></div>
+                    </div>
+                    <div style="margin-top: 4px; text-align: right;">
+                        <span style="background:${markerBg}; color:#0b132b; font-weight:bold; font-size:9px; padding:2px 6px; border-radius:3px;">
+                            ${legData.highestRisk}
+                        </span>
+                    </div>
+                `;
             }
-            popupContent += `</div>`;
-            marker.bindPopup(popupContent);
+            else if (wp.legDistanceNm) {
+                tooltipContent += `
+                    <div style="margin-top: 3px; color: #38bdf8;">
+                        Next: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b>
+                    </div>
+                    <div style="font-size: 9.5px; color: #94a3b8; margin-top: 3px; font-style: italic;">
+                        Click 'Analyze' in sidebar for live weather
+                    </div>
+                `;
+            }
+            tooltipContent += `</div>`;
+            marker.bindTooltip(tooltipContent, {
+                direction: 'top',
+                offset: [0, -14],
+                className: 'custom-leaflet-tooltip',
+                opacity: 0.95
+            });
             marker.on('click', () => {
                 if (this.onWaypointClickCallback) {
-                    this.onWaypointClickCallback(wp, idx);
+                    this.onWaypointClickCallback(wp, idx, legData);
                 }
             });
         });
         // Fit map bounds to route with animation
         try {
             if (this.map && typeof this.map.fitBounds === 'function') {
-                this.map.fitBounds(polyline.getBounds(), { padding: [60, 60], maxZoom: 8 });
+                const b = typeof L.latLngBounds === 'function'
+                    ? L.latLngBounds(latLngs)
+                    : new L.LatLngBounds(latLngs);
+                this.map.fitBounds(b, { padding: [60, 60], maxZoom: 8 });
             }
         }
         catch (e) {
@@ -13959,6 +13994,11 @@ class RouteMapRenderer {
                 </div>
             `);
         });
+    }
+    focusWaypoint(lat, lon, zoom = 7) {
+        if (this.map && typeof this.map.setView === 'function') {
+            this.map.setView([lat, lon], zoom, { animate: true });
+        }
     }
     clearAll() {
         if (this.originalLayerGroup)
@@ -15263,11 +15303,20 @@ const { console: console_1 } = globals;
 const file = "src\\plugin.svelte";
 
 function add_css(target) {
-	append_styles(target, "svelte-iz9usg", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:380px !important;max-width:calc(100vw - 90px) !important;box-shadow:-4px 0 20px rgba(0, 0, 0, 0.6) !important}.close-btn.svelte-iz9usg.svelte-iz9usg{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px;transition:all 0.2s}.close-btn.svelte-iz9usg.svelte-iz9usg:hover{background:#ef4444;border-color:#ef4444;color:#ffffff}.weatherplanship-root.svelte-iz9usg.svelte-iz9usg{display:flex;flex-direction:column;height:100%;min-height:100vh;width:100%;background-color:#0b132b !important;background:#0b132b !important;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow-y:auto}.plugin-header.svelte-iz9usg.svelte-iz9usg{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1c2541;border-bottom:2px solid #00d2d3}.header-left.svelte-iz9usg.svelte-iz9usg{display:flex;align-items:center;gap:10px}.logo.svelte-iz9usg.svelte-iz9usg{font-size:24px}.plugin-title.svelte-iz9usg.svelte-iz9usg{font-size:14px;font-weight:800;letter-spacing:0.8px;color:#00d2d3}.plugin-tagline.svelte-iz9usg.svelte-iz9usg{font-size:10px;color:#94a3b8}.status-chip.svelte-iz9usg.svelte-iz9usg{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:#334155;color:#94a3b8}.status-ready.svelte-iz9usg.svelte-iz9usg{background:rgba(16, 185, 129, 0.2);color:#10b981;border:1px solid #10b981}.plugin-nav.svelte-iz9usg.svelte-iz9usg{display:flex;flex-direction:column;background:#111a2e;border-bottom:1px solid #22344d;padding:4px;gap:3px}.nav-row.svelte-iz9usg.svelte-iz9usg{display:flex;gap:3px;width:100%}.nav-btn.svelte-iz9usg.svelte-iz9usg{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-iz9usg.svelte-iz9usg:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-iz9usg.svelte-iz9usg{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-iz9usg.svelte-iz9usg{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-iz9usg.svelte-iz9usg{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center}.plugin-footer.svelte-iz9usg strong.svelte-iz9usg{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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S0FBSyxDQUFFLE9BQU8sQ0FDZCxVQUFVLENBQUUsT0FBTyxDQUNuQixZQUFZLENBQUUsT0FBTyxDQUNyQixVQUFVLENBQUUsQ0FBQyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsS0FBSyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQzdDLENBRUEsd0NBQWEsQ0FDVCxJQUFJLENBQUUsQ0FBQyxDQUNQLFVBQVUsQ0FBRSxJQUFJLENBQ2hCLE9BQU8sQ0FBRSxJQUNiLENBRUEsMENBQWUsQ0FDWCxPQUFPLENBQUUsR0FBRyxDQUFDLElBQUksQ0FDakIsVUFBVSxDQUFFLE9BQU8sQ0FDbkIsVUFBVSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUM3QixTQUFTLENBQUUsSUFBSSxDQUNmLEtBQUssQ0FBRSxPQUFPLENBQ2QsVUFBVSxDQUFFLE1BQ2hCLENBRUEsNEJBQWMsQ0FBQyxvQkFBTyxDQUNsQixLQUFLLENBQUUsT0FDWCIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJwbHVnaW4uc3ZlbHRlIl19 */");
+	append_styles(target, "svelte-1ts8pa", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:380px !important;max-width:calc(100vw - 90px) !important;box-shadow:-4px 0 20px rgba(0, 0, 0, 0.6) !important}.close-btn.svelte-1ts8pa.svelte-1ts8pa{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px;transition:all 0.2s}.close-btn.svelte-1ts8pa.svelte-1ts8pa:hover{background:#ef4444;border-color:#ef4444;color:#ffffff}.weatherplanship-root.svelte-1ts8pa.svelte-1ts8pa{display:flex;flex-direction:column;height:100%;min-height:100vh;width:100%;background-color:#0b132b !important;background:#0b132b !important;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow-y:auto}.plugin-header.svelte-1ts8pa.svelte-1ts8pa{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1c2541;border-bottom:2px solid #00d2d3}.header-left.svelte-1ts8pa.svelte-1ts8pa{display:flex;align-items:center;gap:10px}.logo.svelte-1ts8pa.svelte-1ts8pa{font-size:24px}.plugin-title.svelte-1ts8pa.svelte-1ts8pa{font-size:14px;font-weight:800;letter-spacing:0.8px;color:#00d2d3}.plugin-tagline.svelte-1ts8pa.svelte-1ts8pa{font-size:10px;color:#94a3b8}.status-chip.svelte-1ts8pa.svelte-1ts8pa{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:#334155;color:#94a3b8}.status-ready.svelte-1ts8pa.svelte-1ts8pa{background:rgba(16, 185, 129, 0.2);color:#10b981;border:1px solid #10b981}.plugin-nav.svelte-1ts8pa.svelte-1ts8pa{display:flex;flex-direction:column;background:#111a2e;border-bottom:1px solid #22344d;padding:4px;gap:3px}.nav-row.svelte-1ts8pa.svelte-1ts8pa{display:flex;gap:3px;width:100%}.nav-btn.svelte-1ts8pa.svelte-1ts8pa{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-1ts8pa.svelte-1ts8pa:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-1ts8pa.svelte-1ts8pa{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-1ts8pa.svelte-1ts8pa{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-1ts8pa.svelte-1ts8pa{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center}.plugin-footer.svelte-1ts8pa strong.svelte-1ts8pa{color:#94a3b8}.live-wp-drawer.svelte-1ts8pa.svelte-1ts8pa{background:#0f172a;border-top:2px solid #00d2d3;padding:10px 12px;box-shadow:0 -4px 16px rgba(0, 0, 0, 0.6);animation:svelte-1ts8pa-slideUp 0.2s ease-out}@keyframes svelte-1ts8pa-slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}.drawer-header.svelte-1ts8pa.svelte-1ts8pa{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.drawer-title-group.svelte-1ts8pa.svelte-1ts8pa{display:flex;align-items:center;gap:6px}.wp-badge.svelte-1ts8pa.svelte-1ts8pa{background:#00d2d3;color:#0b132b;font-weight:800;font-size:9px;padding:1px 5px;border-radius:3px}.drawer-name.svelte-1ts8pa.svelte-1ts8pa{font-size:12px;color:#f8fafc}.drawer-close-btn.svelte-1ts8pa.svelte-1ts8pa{background:transparent;border:1px solid #475569;color:#94a3b8;border-radius:3px;width:20px;height:20px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}.drawer-close-btn.svelte-1ts8pa.svelte-1ts8pa:hover{background:#ef4444;color:#fff;border-color:#ef4444}.drawer-coords.svelte-1ts8pa.svelte-1ts8pa{font-size:10px;color:#94a3b8;font-family:monospace;margin-bottom:8px}.drawer-metrics-grid.svelte-1ts8pa.svelte-1ts8pa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.drawer-metric-box.svelte-1ts8pa.svelte-1ts8pa{background:#1e293b;border:1px solid #334155;border-radius:4px;padding:6px 8px;display:flex;flex-direction:column}.m-lbl.svelte-1ts8pa.svelte-1ts8pa{font-size:9px;color:#94a3b8;font-weight:700;text-transform:uppercase}.m-val.svelte-1ts8pa.svelte-1ts8pa{font-size:13px;margin:1px 0}.m-sub.svelte-1ts8pa.svelte-1ts8pa{font-size:8.5px;color:#64748b}.drawer-footer.svelte-1ts8pa.svelte-1ts8pa{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1e293b;padding-top:6px;font-size:10px;color:#cbd5e1}.drawer-empty-hint.svelte-1ts8pa.svelte-1ts8pa{background:rgba(2, 132, 199, 0.1);border:1px dashed #0284c7;padding:8px 10px;border-radius:4px;font-size:10.5px;color:#38bdf8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
 }
 
-// (240:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}
-function create_if_block_9(ctx) {
+function get_if_ctx(ctx) {
+	const child_ctx = ctx.slice();
+	const constants_0 = /*selectedWaypoint*/ child_ctx[15].wp;
+	child_ctx[40] = constants_0;
+	const constants_1 = /*selectedWaypoint*/ child_ctx[15].leg || /*originalAnalysis*/ child_ctx[3]?.legs[/*selectedWaypoint*/ child_ctx[15].idx];
+	child_ctx[41] = constants_1;
+	return child_ctx;
+}
+
+// (244:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}
+function create_if_block_12(ctx) {
 	let t;
 
 	const block = {
@@ -15286,17 +15335,17 @@ function create_if_block_9(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_9.name,
+		id: create_if_block_12.name,
 		type: "if",
-		source: "(240:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}",
+		source: "(244:27) {#if originalAnalysis?.summary.hazardAssessment.highestRisk && originalAnalysis.summary.hazardAssessment.highestRisk !== 'SAFE'}",
 		ctx
 	});
 
 	return block;
 }
 
-// (298:40) 
-function create_if_block_8(ctx) {
+// (302:40) 
+function create_if_block_11(ctx) {
 	let abouttab;
 	let current;
 	abouttab = new AboutTab({ $$inline: true });
@@ -15326,17 +15375,17 @@ function create_if_block_8(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_8.name,
+		id: create_if_block_11.name,
 		type: "if",
-		source: "(298:40) ",
+		source: "(302:40) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (290:43) 
-function create_if_block_7(ctx) {
+// (294:43) 
+function create_if_block_10(ctx) {
 	let settingstab;
 	let current;
 
@@ -15350,7 +15399,7 @@ function create_if_block_7(ctx) {
 			$$inline: true
 		});
 
-	settingstab.$on("settingsChanged", /*handleSettingsChanged*/ ctx[21]);
+	settingstab.$on("settingsChanged", /*handleSettingsChanged*/ ctx[22]);
 
 	const block = {
 		c: function create() {
@@ -15384,17 +15433,17 @@ function create_if_block_7(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_7.name,
+		id: create_if_block_10.name,
 		type: "if",
-		source: "(290:43) ",
+		source: "(294:43) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (288:41) 
-function create_if_block_6(ctx) {
+// (292:41) 
+function create_if_block_9(ctx) {
 	let exporttab;
 	let current;
 
@@ -15436,17 +15485,17 @@ function create_if_block_6(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_6.name,
+		id: create_if_block_9.name,
 		type: "if",
-		source: "(288:41) ",
+		source: "(292:41) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (286:42) 
-function create_if_block_5(ctx) {
+// (290:42) 
+function create_if_block_8(ctx) {
 	let comparetab;
 	let current;
 
@@ -15484,17 +15533,17 @@ function create_if_block_5(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_5.name,
+		id: create_if_block_8.name,
 		type: "if",
-		source: "(286:42) ",
+		source: "(290:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (284:42) 
-function create_if_block_4(ctx) {
+// (288:42) 
+function create_if_block_7(ctx) {
 	let hazardtab;
 	let current;
 
@@ -15534,17 +15583,17 @@ function create_if_block_4(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_4.name,
+		id: create_if_block_7.name,
 		type: "if",
-		source: "(284:42) ",
+		source: "(288:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (282:38) 
-function create_if_block_3(ctx) {
+// (286:38) 
+function create_if_block_6(ctx) {
 	let etatab;
 	let current;
 
@@ -15582,17 +15631,17 @@ function create_if_block_3(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_3.name,
+		id: create_if_block_6.name,
 		type: "if",
-		source: "(282:38) ",
+		source: "(286:38) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (274:42) 
-function create_if_block_2(ctx) {
+// (278:42) 
+function create_if_block_5(ctx) {
 	let routingtab;
 	let current;
 
@@ -15606,7 +15655,7 @@ function create_if_block_2(ctx) {
 			$$inline: true
 		});
 
-	routingtab.$on("optimizeRequested", /*handleOptimize*/ ctx[18]);
+	routingtab.$on("optimizeRequested", /*handleOptimize*/ ctx[19]);
 
 	const block = {
 		c: function create() {
@@ -15640,17 +15689,17 @@ function create_if_block_2(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_2.name,
+		id: create_if_block_5.name,
 		type: "if",
-		source: "(274:42) ",
+		source: "(278:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (272:42) 
-function create_if_block_1(ctx) {
+// (276:42) 
+function create_if_block_4(ctx) {
 	let weathertab;
 	let current;
 
@@ -15688,17 +15737,17 @@ function create_if_block_1(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
-		id: create_if_block_1.name,
+		id: create_if_block_4.name,
 		type: "if",
-		source: "(272:42) ",
+		source: "(276:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (259:8) {#if activeTab === 'PLAN'}
-function create_if_block(ctx) {
+// (263:8) {#if activeTab === 'PLAN'}
+function create_if_block_3(ctx) {
 	let plantab;
 	let current;
 
@@ -15713,11 +15762,11 @@ function create_if_block(ctx) {
 			$$inline: true
 		});
 
-	plantab.$on("routeLoaded", /*handleRouteLoaded*/ ctx[15]);
-	plantab.$on("autoFixRequested", /*handleAutoFix*/ ctx[16]);
-	plantab.$on("speedChanged", /*handleSpeedChanged*/ ctx[19]);
-	plantab.$on("departureChanged", /*handleDepartureChanged*/ ctx[20]);
-	plantab.$on("analyzeRequested", /*runAnalysis*/ ctx[17]);
+	plantab.$on("routeLoaded", /*handleRouteLoaded*/ ctx[16]);
+	plantab.$on("autoFixRequested", /*handleAutoFix*/ ctx[17]);
+	plantab.$on("speedChanged", /*handleSpeedChanged*/ ctx[20]);
+	plantab.$on("departureChanged", /*handleDepartureChanged*/ ctx[21]);
+	plantab.$on("analyzeRequested", /*runAnalysis*/ ctx[18]);
 
 	const block = {
 		c: function create() {
@@ -15752,9 +15801,600 @@ function create_if_block(ctx) {
 
 	dispatch_dev("SvelteRegisterBlock", {
 		block,
+		id: create_if_block_3.name,
+		type: "if",
+		source: "(263:8) {#if activeTab === 'PLAN'}",
+		ctx
+	});
+
+	return block;
+}
+
+// (308:4) {#if selectedWaypoint}
+function create_if_block(ctx) {
+	let div3;
+	let div1;
+	let div0;
+	let span;
+
+	let t0_value = (/*selectedWaypoint*/ ctx[15].idx === 0
+	? 'START'
+	: /*selectedWaypoint*/ ctx[15].idx === (/*route*/ ctx[1]?.waypoints.length || 0) - 1
+		? 'DEST'
+		: `WP ${/*wp*/ ctx[40].index}`) + "";
+
+	let t0;
+	let t1;
+	let strong;
+	let t2_value = (/*wp*/ ctx[40].name || `Waypoint #${/*wp*/ ctx[40].index}`) + "";
+	let t2;
+	let t3;
+	let button;
+	let t5;
+	let div2;
+	let t6;
+	let b;
+	let t7_value = /*wp*/ ctx[40].lat.toFixed(4) + "";
+	let t7;
+	let t8;
+	let t9_value = /*wp*/ ctx[40].lon.toFixed(4) + "";
+	let t9;
+	let t10;
+	let t11;
+	let t12;
+	let mounted;
+	let dispose;
+	let if_block0 = /*wp*/ ctx[40].legDistanceNm && create_if_block_2(ctx);
+
+	function select_block_type_1(ctx, dirty) {
+		if (/*leg*/ ctx[41]) return create_if_block_1;
+		return create_else_block;
+	}
+
+	let current_block_type = select_block_type_1(ctx);
+	let if_block1 = current_block_type(ctx);
+
+	const block = {
+		c: function create() {
+			div3 = element("div");
+			div1 = element("div");
+			div0 = element("div");
+			span = element("span");
+			t0 = text(t0_value);
+			t1 = space();
+			strong = element("strong");
+			t2 = text(t2_value);
+			t3 = space();
+			button = element("button");
+			button.textContent = "✕";
+			t5 = space();
+			div2 = element("div");
+			t6 = text("🌐 ");
+			b = element("b");
+			t7 = text(t7_value);
+			t8 = text("°, ");
+			t9 = text(t9_value);
+			t10 = text("°");
+			t11 = space();
+			if (if_block0) if_block0.c();
+			t12 = space();
+			if_block1.c();
+			attr_dev(span, "class", "wp-badge svelte-1ts8pa");
+			add_location(span, file, 336, 20, 11113);
+			attr_dev(strong, "class", "drawer-name svelte-1ts8pa");
+			add_location(strong, file, 337, 20, 11292);
+			attr_dev(div0, "class", "drawer-title-group svelte-1ts8pa");
+			add_location(div0, file, 335, 16, 11060);
+			attr_dev(button, "class", "drawer-close-btn svelte-1ts8pa");
+			attr_dev(button, "title", "Close Inspector");
+			add_location(button, file, 339, 16, 11405);
+			attr_dev(div1, "class", "drawer-header svelte-1ts8pa");
+			add_location(div1, file, 334, 12, 11016);
+			add_location(b, file, 343, 19, 11593);
+			attr_dev(div2, "class", "drawer-coords svelte-1ts8pa");
+			add_location(div2, file, 342, 12, 11546);
+			attr_dev(div3, "class", "live-wp-drawer svelte-1ts8pa");
+			add_location(div3, file, 333, 8, 10975);
+		},
+		m: function mount(target, anchor) {
+			insert_dev(target, div3, anchor);
+			append_dev(div3, div1);
+			append_dev(div1, div0);
+			append_dev(div0, span);
+			append_dev(span, t0);
+			append_dev(div0, t1);
+			append_dev(div0, strong);
+			append_dev(strong, t2);
+			append_dev(div1, t3);
+			append_dev(div1, button);
+			append_dev(div3, t5);
+			append_dev(div3, div2);
+			append_dev(div2, t6);
+			append_dev(div2, b);
+			append_dev(b, t7);
+			append_dev(b, t8);
+			append_dev(b, t9);
+			append_dev(b, t10);
+			append_dev(div2, t11);
+			if (if_block0) if_block0.m(div2, null);
+			append_dev(div3, t12);
+			if_block1.m(div3, null);
+
+			if (!mounted) {
+				dispose = listen_dev(button, "click", /*click_handler_9*/ ctx[34], false, false, false, false);
+				mounted = true;
+			}
+		},
+		p: function update(ctx, dirty) {
+			if (dirty[0] & /*selectedWaypoint, route*/ 32770 && t0_value !== (t0_value = (/*selectedWaypoint*/ ctx[15].idx === 0
+			? 'START'
+			: /*selectedWaypoint*/ ctx[15].idx === (/*route*/ ctx[1]?.waypoints.length || 0) - 1
+				? 'DEST'
+				: `WP ${/*wp*/ ctx[40].index}`) + "")) set_data_dev(t0, t0_value);
+
+			if (dirty[0] & /*selectedWaypoint*/ 32768 && t2_value !== (t2_value = (/*wp*/ ctx[40].name || `Waypoint #${/*wp*/ ctx[40].index}`) + "")) set_data_dev(t2, t2_value);
+			if (dirty[0] & /*selectedWaypoint*/ 32768 && t7_value !== (t7_value = /*wp*/ ctx[40].lat.toFixed(4) + "")) set_data_dev(t7, t7_value);
+			if (dirty[0] & /*selectedWaypoint*/ 32768 && t9_value !== (t9_value = /*wp*/ ctx[40].lon.toFixed(4) + "")) set_data_dev(t9, t9_value);
+
+			if (/*wp*/ ctx[40].legDistanceNm) {
+				if (if_block0) {
+					if_block0.p(ctx, dirty);
+				} else {
+					if_block0 = create_if_block_2(ctx);
+					if_block0.c();
+					if_block0.m(div2, null);
+				}
+			} else if (if_block0) {
+				if_block0.d(1);
+				if_block0 = null;
+			}
+
+			if (current_block_type === (current_block_type = select_block_type_1(ctx)) && if_block1) {
+				if_block1.p(ctx, dirty);
+			} else {
+				if_block1.d(1);
+				if_block1 = current_block_type(ctx);
+
+				if (if_block1) {
+					if_block1.c();
+					if_block1.m(div3, null);
+				}
+			}
+		},
+		d: function destroy(detaching) {
+			if (detaching) {
+				detach_dev(div3);
+			}
+
+			if (if_block0) if_block0.d();
+			if_block1.d();
+			mounted = false;
+			dispose();
+		}
+	};
+
+	dispatch_dev("SvelteRegisterBlock", {
+		block,
 		id: create_if_block.name,
 		type: "if",
-		source: "(259:8) {#if activeTab === 'PLAN'}",
+		source: "(308:4) {#if selectedWaypoint}",
+		ctx
+	});
+
+	return block;
+}
+
+// (322:16) {#if wp.legDistanceNm}
+function create_if_block_2(ctx) {
+	let t0;
+	let b0;
+	let t1_value = /*wp*/ ctx[40].legDistanceNm.toFixed(1) + "";
+	let t1;
+	let t2;
+	let t3;
+	let b1;
+	let t4_value = /*wp*/ ctx[40].legBearingDeg?.toFixed(1) + "";
+	let t4;
+	let t5;
+
+	const block = {
+		c: function create() {
+			t0 = text("• Next: ");
+			b0 = element("b");
+			t1 = text(t1_value);
+			t2 = text(" NM");
+			t3 = text(" @ ");
+			b1 = element("b");
+			t4 = text(t4_value);
+			t5 = text("°");
+			add_location(b0, file, 345, 33, 11715);
+			add_location(b1, file, 345, 75, 11757);
+		},
+		m: function mount(target, anchor) {
+			insert_dev(target, t0, anchor);
+			insert_dev(target, b0, anchor);
+			append_dev(b0, t1);
+			append_dev(b0, t2);
+			insert_dev(target, t3, anchor);
+			insert_dev(target, b1, anchor);
+			append_dev(b1, t4);
+			append_dev(b1, t5);
+		},
+		p: function update(ctx, dirty) {
+			if (dirty[0] & /*selectedWaypoint*/ 32768 && t1_value !== (t1_value = /*wp*/ ctx[40].legDistanceNm.toFixed(1) + "")) set_data_dev(t1, t1_value);
+			if (dirty[0] & /*selectedWaypoint*/ 32768 && t4_value !== (t4_value = /*wp*/ ctx[40].legBearingDeg?.toFixed(1) + "")) set_data_dev(t4, t4_value);
+		},
+		d: function destroy(detaching) {
+			if (detaching) {
+				detach_dev(t0);
+				detach_dev(b0);
+				detach_dev(t3);
+				detach_dev(b1);
+			}
+		}
+	};
+
+	dispatch_dev("SvelteRegisterBlock", {
+		block,
+		id: create_if_block_2.name,
+		type: "if",
+		source: "(322:16) {#if wp.legDistanceNm}",
+		ctx
+	});
+
+	return block;
+}
+
+// (362:12) {:else}
+function create_else_block(ctx) {
+	let div;
+	let t0;
+	let strong;
+	let t2;
+
+	const block = {
+		c: function create() {
+			div = element("div");
+			t0 = text("💡 Click ");
+			strong = element("strong");
+			strong.textContent = "\"ANALYZE ROUTE WEATHER & ETA\"";
+			t2 = text(" in the PLAN tab to compute live weather & speed for this waypoint.");
+			add_location(strong, file, 386, 29, 14010);
+			attr_dev(div, "class", "drawer-empty-hint svelte-1ts8pa");
+			add_location(div, file, 385, 16, 13949);
+		},
+		m: function mount(target, anchor) {
+			insert_dev(target, div, anchor);
+			append_dev(div, t0);
+			append_dev(div, strong);
+			append_dev(div, t2);
+		},
+		p: noop,
+		d: function destroy(detaching) {
+			if (detaching) {
+				detach_dev(div);
+			}
+		}
+	};
+
+	dispatch_dev("SvelteRegisterBlock", {
+		block,
+		id: create_else_block.name,
+		type: "else",
+		source: "(362:12) {:else}",
+		ctx
+	});
+
+	return block;
+}
+
+// (327:12) {#if leg}
+function create_if_block_1(ctx) {
+	let div4;
+	let div0;
+	let span0;
+	let t1;
+	let b0;
+	let t2_value = /*leg*/ ctx[41].avgEstimatedSogKnots.toFixed(1) + "";
+	let t2;
+	let t3;
+	let t4;
+	let span1;
+	let t5;
+
+	let t6_value = (/*leg*/ ctx[41].avgEstimatedSogKnots >= /*designSpeedKnots*/ ctx[9]
+	? '+'
+	: '') + "";
+
+	let t6;
+	let t7_value = (/*leg*/ ctx[41].avgEstimatedSogKnots - /*designSpeedKnots*/ ctx[9]).toFixed(1) + "";
+	let t7;
+	let t8;
+	let t9;
+	let div1;
+	let span2;
+	let t11;
+	let b1;
+	let t12_value = /*leg*/ ctx[41].avgWindSpeedKnots.toFixed(0) + "";
+	let t12;
+	let t13;
+	let t14;
+	let span3;
+	let t15;
+	let t16_value = /*leg*/ ctx[41].dominantWindDirDeg.toFixed(0) + "";
+	let t16;
+	let t17;
+	let t18;
+	let div2;
+	let span4;
+	let t20;
+	let b2;
+	let t21_value = /*leg*/ ctx[41].avgWaveHeightM.toFixed(1) + "";
+	let t21;
+	let t22;
+	let t23;
+	let span5;
+	let t24;
+	let t25_value = /*leg*/ ctx[41].maxWaveHeightM.toFixed(1) + "";
+	let t25;
+	let t26;
+	let t27;
+	let div3;
+	let span6;
+	let t29;
+	let b3;
+	let t30_value = (/*leg*/ ctx[41].avgCurrentEffectKnots >= 0 ? '+' : '') + "";
+	let t30;
+	let t31_value = /*leg*/ ctx[41].avgCurrentEffectKnots.toFixed(1) + "";
+	let t31;
+	let t32;
+	let t33;
+	let span7;
+
+	let t34_value = (/*leg*/ ctx[41].avgCurrentEffectKnots >= 0
+	? 'Assistance'
+	: 'Resistance') + "";
+
+	let t34;
+	let t35;
+	let div5;
+	let span8;
+	let t36;
+	let b4;
+	let t37_value = /*leg*/ ctx[41].arrivalTimeUtc + "";
+	let t37;
+	let t38;
+	let span9;
+	let t39_value = /*leg*/ ctx[41].highestRisk + "";
+	let t39;
+	let span9_class_value;
+
+	const block = {
+		c: function create() {
+			div4 = element("div");
+			div0 = element("div");
+			span0 = element("span");
+			span0.textContent = "SOG Realized";
+			t1 = space();
+			b0 = element("b");
+			t2 = text(t2_value);
+			t3 = text(" kn");
+			t4 = space();
+			span1 = element("span");
+			t5 = text("(");
+			t6 = text(t6_value);
+			t7 = text(t7_value);
+			t8 = text(" kn)");
+			t9 = space();
+			div1 = element("div");
+			span2 = element("span");
+			span2.textContent = "Wind System";
+			t11 = space();
+			b1 = element("b");
+			t12 = text(t12_value);
+			t13 = text(" kn");
+			t14 = space();
+			span3 = element("span");
+			t15 = text("Dir: ");
+			t16 = text(t16_value);
+			t17 = text("°");
+			t18 = space();
+			div2 = element("div");
+			span4 = element("span");
+			span4.textContent = "Waves ($H_s$)";
+			t20 = space();
+			b2 = element("b");
+			t21 = text(t21_value);
+			t22 = text(" m");
+			t23 = space();
+			span5 = element("span");
+			t24 = text("Max: ");
+			t25 = text(t25_value);
+			t26 = text("m");
+			t27 = space();
+			div3 = element("div");
+			span6 = element("span");
+			span6.textContent = "Ocean Current";
+			t29 = space();
+			b3 = element("b");
+			t30 = text(t30_value);
+			t31 = text(t31_value);
+			t32 = text(" kn");
+			t33 = space();
+			span7 = element("span");
+			t34 = text(t34_value);
+			t35 = space();
+			div5 = element("div");
+			span8 = element("span");
+			t36 = text("⏱️ Arrival: ");
+			b4 = element("b");
+			t37 = text(t37_value);
+			t38 = space();
+			span9 = element("span");
+			t39 = text(t39_value);
+			attr_dev(span0, "class", "m-lbl svelte-1ts8pa");
+			add_location(span0, file, 352, 24, 11986);
+			attr_dev(b0, "class", "m-val svelte-1ts8pa");
+
+			set_style(b0, "color", /*leg*/ ctx[41].avgEstimatedSogKnots >= /*designSpeedKnots*/ ctx[9] - 0.1
+			? '#10b981'
+			: '#ef4444');
+
+			add_location(b0, file, 353, 24, 12050);
+			attr_dev(span1, "class", "m-sub svelte-1ts8pa");
+			add_location(span1, file, 356, 24, 12283);
+			attr_dev(div0, "class", "drawer-metric-box svelte-1ts8pa");
+			add_location(div0, file, 351, 20, 11930);
+			attr_dev(span2, "class", "m-lbl svelte-1ts8pa");
+			add_location(span2, file, 360, 24, 12535);
+			attr_dev(b1, "class", "m-val text-cyan svelte-1ts8pa");
+			add_location(b1, file, 361, 24, 12598);
+			attr_dev(span3, "class", "m-sub svelte-1ts8pa");
+			add_location(span3, file, 362, 24, 12691);
+			attr_dev(div1, "class", "drawer-metric-box svelte-1ts8pa");
+			add_location(div1, file, 359, 20, 12479);
+			attr_dev(span4, "class", "m-lbl svelte-1ts8pa");
+			add_location(span4, file, 366, 24, 12864);
+			attr_dev(b2, "class", "m-val text-amber svelte-1ts8pa");
+			add_location(b2, file, 367, 24, 12929);
+			attr_dev(span5, "class", "m-sub svelte-1ts8pa");
+			add_location(span5, file, 368, 24, 13019);
+			attr_dev(div2, "class", "drawer-metric-box svelte-1ts8pa");
+			add_location(div2, file, 365, 20, 12808);
+			attr_dev(span6, "class", "m-lbl svelte-1ts8pa");
+			add_location(span6, file, 372, 24, 13188);
+			attr_dev(b3, "class", "m-val svelte-1ts8pa");
+
+			set_style(b3, "color", /*leg*/ ctx[41].avgCurrentEffectKnots >= 0
+			? '#10b981'
+			: '#ef4444');
+
+			add_location(b3, file, 373, 24, 13253);
+			attr_dev(span7, "class", "m-sub svelte-1ts8pa");
+			add_location(span7, file, 376, 24, 13510);
+			attr_dev(div3, "class", "drawer-metric-box svelte-1ts8pa");
+			add_location(div3, file, 371, 20, 13132);
+			attr_dev(div4, "class", "drawer-metrics-grid svelte-1ts8pa");
+			add_location(div4, file, 350, 16, 11876);
+			add_location(b4, file, 381, 57, 13752);
+			attr_dev(span8, "class", "drawer-eta");
+			add_location(span8, file, 381, 20, 13715);
+			attr_dev(span9, "class", span9_class_value = "badge badge-" + /*leg*/ ctx[41].highestRisk.toLowerCase() + " svelte-1ts8pa");
+			add_location(span9, file, 382, 20, 13807);
+			attr_dev(div5, "class", "drawer-footer svelte-1ts8pa");
+			add_location(div5, file, 380, 16, 13667);
+		},
+		m: function mount(target, anchor) {
+			insert_dev(target, div4, anchor);
+			append_dev(div4, div0);
+			append_dev(div0, span0);
+			append_dev(div0, t1);
+			append_dev(div0, b0);
+			append_dev(b0, t2);
+			append_dev(b0, t3);
+			append_dev(div0, t4);
+			append_dev(div0, span1);
+			append_dev(span1, t5);
+			append_dev(span1, t6);
+			append_dev(span1, t7);
+			append_dev(span1, t8);
+			append_dev(div4, t9);
+			append_dev(div4, div1);
+			append_dev(div1, span2);
+			append_dev(div1, t11);
+			append_dev(div1, b1);
+			append_dev(b1, t12);
+			append_dev(b1, t13);
+			append_dev(div1, t14);
+			append_dev(div1, span3);
+			append_dev(span3, t15);
+			append_dev(span3, t16);
+			append_dev(span3, t17);
+			append_dev(div4, t18);
+			append_dev(div4, div2);
+			append_dev(div2, span4);
+			append_dev(div2, t20);
+			append_dev(div2, b2);
+			append_dev(b2, t21);
+			append_dev(b2, t22);
+			append_dev(div2, t23);
+			append_dev(div2, span5);
+			append_dev(span5, t24);
+			append_dev(span5, t25);
+			append_dev(span5, t26);
+			append_dev(div4, t27);
+			append_dev(div4, div3);
+			append_dev(div3, span6);
+			append_dev(div3, t29);
+			append_dev(div3, b3);
+			append_dev(b3, t30);
+			append_dev(b3, t31);
+			append_dev(b3, t32);
+			append_dev(div3, t33);
+			append_dev(div3, span7);
+			append_dev(span7, t34);
+			insert_dev(target, t35, anchor);
+			insert_dev(target, div5, anchor);
+			append_dev(div5, span8);
+			append_dev(span8, t36);
+			append_dev(span8, b4);
+			append_dev(b4, t37);
+			append_dev(div5, t38);
+			append_dev(div5, span9);
+			append_dev(span9, t39);
+		},
+		p: function update(ctx, dirty) {
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t2_value !== (t2_value = /*leg*/ ctx[41].avgEstimatedSogKnots.toFixed(1) + "")) set_data_dev(t2, t2_value);
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis, designSpeedKnots*/ 33288) {
+				set_style(b0, "color", /*leg*/ ctx[41].avgEstimatedSogKnots >= /*designSpeedKnots*/ ctx[9] - 0.1
+				? '#10b981'
+				: '#ef4444');
+			}
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis, designSpeedKnots*/ 33288 && t6_value !== (t6_value = (/*leg*/ ctx[41].avgEstimatedSogKnots >= /*designSpeedKnots*/ ctx[9]
+			? '+'
+			: '') + "")) set_data_dev(t6, t6_value);
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis, designSpeedKnots*/ 33288 && t7_value !== (t7_value = (/*leg*/ ctx[41].avgEstimatedSogKnots - /*designSpeedKnots*/ ctx[9]).toFixed(1) + "")) set_data_dev(t7, t7_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t12_value !== (t12_value = /*leg*/ ctx[41].avgWindSpeedKnots.toFixed(0) + "")) set_data_dev(t12, t12_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t16_value !== (t16_value = /*leg*/ ctx[41].dominantWindDirDeg.toFixed(0) + "")) set_data_dev(t16, t16_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t21_value !== (t21_value = /*leg*/ ctx[41].avgWaveHeightM.toFixed(1) + "")) set_data_dev(t21, t21_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t25_value !== (t25_value = /*leg*/ ctx[41].maxWaveHeightM.toFixed(1) + "")) set_data_dev(t25, t25_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t30_value !== (t30_value = (/*leg*/ ctx[41].avgCurrentEffectKnots >= 0 ? '+' : '') + "")) set_data_dev(t30, t30_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t31_value !== (t31_value = /*leg*/ ctx[41].avgCurrentEffectKnots.toFixed(1) + "")) set_data_dev(t31, t31_value);
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776) {
+				set_style(b3, "color", /*leg*/ ctx[41].avgCurrentEffectKnots >= 0
+				? '#10b981'
+				: '#ef4444');
+			}
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t34_value !== (t34_value = (/*leg*/ ctx[41].avgCurrentEffectKnots >= 0
+			? 'Assistance'
+			: 'Resistance') + "")) set_data_dev(t34, t34_value);
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t37_value !== (t37_value = /*leg*/ ctx[41].arrivalTimeUtc + "")) set_data_dev(t37, t37_value);
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && t39_value !== (t39_value = /*leg*/ ctx[41].highestRisk + "")) set_data_dev(t39, t39_value);
+
+			if (dirty[0] & /*selectedWaypoint, originalAnalysis*/ 32776 && span9_class_value !== (span9_class_value = "badge badge-" + /*leg*/ ctx[41].highestRisk.toLowerCase() + " svelte-1ts8pa")) {
+				attr_dev(span9, "class", span9_class_value);
+			}
+		},
+		d: function destroy(detaching) {
+			if (detaching) {
+				detach_dev(div4);
+				detach_dev(t35);
+				detach_dev(div5);
+			}
+		}
+	};
+
+	dispatch_dev("SvelteRegisterBlock", {
+		block,
+		id: create_if_block_1.name,
+		type: "if",
+		source: "(327:12) {#if leg}",
 		ctx
 	});
 
@@ -15809,28 +16449,29 @@ function create_fragment(ctx) {
 	let current_block_type_index;
 	let if_block1;
 	let t28;
+	let t29;
 	let footer;
 	let div8;
-	let t29;
+	let t30;
 	let strong0;
-	let t31;
+	let t32;
 	let strong1;
-	let t33;
+	let t34;
 	let current;
 	let mounted;
 	let dispose;
-	let if_block0 = /*originalAnalysis*/ ctx[3]?.summary.hazardAssessment.highestRisk && /*originalAnalysis*/ ctx[3].summary.hazardAssessment.highestRisk !== 'SAFE' && create_if_block_9(ctx);
+	let if_block0 = /*originalAnalysis*/ ctx[3]?.summary.hazardAssessment.highestRisk && /*originalAnalysis*/ ctx[3].summary.hazardAssessment.highestRisk !== 'SAFE' && create_if_block_12(ctx);
 
 	const if_block_creators = [
-		create_if_block,
-		create_if_block_1,
-		create_if_block_2,
 		create_if_block_3,
 		create_if_block_4,
 		create_if_block_5,
 		create_if_block_6,
 		create_if_block_7,
-		create_if_block_8
+		create_if_block_8,
+		create_if_block_9,
+		create_if_block_10,
+		create_if_block_11
 	];
 
 	const if_blocks = [];
@@ -15851,6 +16492,8 @@ function create_fragment(ctx) {
 	if (~(current_block_type_index = select_block_type(ctx))) {
 		if_block1 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
 	}
+
+	let if_block2 = /*selectedWaypoint*/ ctx[15] && create_if_block(get_if_ctx(ctx));
 
 	const block = {
 		c: function create() {
@@ -15908,78 +16551,80 @@ function create_fragment(ctx) {
 			main = element("main");
 			if (if_block1) if_block1.c();
 			t28 = space();
+			if (if_block2) if_block2.c();
+			t29 = space();
 			footer = element("footer");
 			div8 = element("div");
-			t29 = text("WeatherPlanShip • Created by ");
+			t30 = text("WeatherPlanShip • Created by ");
 			strong0 = element("strong");
 			strong0.textContent = "@c.wijaya.t";
-			t31 = text(" (GitHub: ");
+			t32 = text(" (GitHub: ");
 			strong1 = element("strong");
 			strong1.textContent = "@rcwpt";
-			t33 = text(")");
-			attr_dev(div0, "class", "logo svelte-iz9usg");
-			add_location(div0, file, 227, 12, 6437);
-			attr_dev(div1, "class", "plugin-title svelte-iz9usg");
-			add_location(div1, file, 229, 16, 6497);
-			attr_dev(div2, "class", "plugin-tagline svelte-iz9usg");
-			add_location(div2, file, 230, 16, 6561);
-			add_location(div3, file, 228, 12, 6475);
-			attr_dev(div4, "class", "header-left svelte-iz9usg");
-			add_location(div4, file, 226, 8, 6399);
-			attr_dev(span, "class", "status-chip svelte-iz9usg");
+			t34 = text(")");
+			attr_dev(div0, "class", "logo svelte-1ts8pa");
+			add_location(div0, file, 232, 12, 6647);
+			attr_dev(div1, "class", "plugin-title svelte-1ts8pa");
+			add_location(div1, file, 234, 16, 6707);
+			attr_dev(div2, "class", "plugin-tagline svelte-1ts8pa");
+			add_location(div2, file, 235, 16, 6771);
+			add_location(div3, file, 233, 12, 6685);
+			attr_dev(div4, "class", "header-left svelte-1ts8pa");
+			add_location(div4, file, 231, 8, 6609);
+			attr_dev(span, "class", "status-chip svelte-1ts8pa");
 			toggle_class(span, "status-ready", /*route*/ ctx[1] !== null);
-			add_location(span, file, 234, 12, 6725);
-			attr_dev(button0, "class", "close-btn svelte-iz9usg");
+			add_location(span, file, 239, 12, 6935);
+			attr_dev(button0, "class", "close-btn svelte-1ts8pa");
 			attr_dev(button0, "title", "Close WeatherPlanShip");
-			add_location(button0, file, 237, 12, 6906);
+			add_location(button0, file, 242, 12, 7116);
 			attr_dev(div5, "class", "header-right");
-			add_location(div5, file, 233, 8, 6686);
-			attr_dev(header, "class", "plugin-header svelte-iz9usg");
-			add_location(header, file, 225, 4, 6360);
-			attr_dev(button1, "class", "nav-btn svelte-iz9usg");
+			add_location(div5, file, 238, 8, 6896);
+			attr_dev(header, "class", "plugin-header svelte-1ts8pa");
+			add_location(header, file, 230, 4, 6570);
+			attr_dev(button1, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button1, "active", /*activeTab*/ ctx[0] === 'PLAN');
-			add_location(button1, file, 246, 12, 7186);
-			attr_dev(button2, "class", "nav-btn svelte-iz9usg");
+			add_location(button1, file, 251, 12, 7396);
+			attr_dev(button2, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button2, "active", /*activeTab*/ ctx[0] === 'WEATHER');
-			add_location(button2, file, 249, 12, 7341);
-			attr_dev(button3, "class", "nav-btn svelte-iz9usg");
+			add_location(button2, file, 254, 12, 7551);
+			attr_dev(button3, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button3, "active", /*activeTab*/ ctx[0] === 'ROUTING');
-			add_location(button3, file, 252, 12, 7506);
-			attr_dev(button4, "class", "nav-btn svelte-iz9usg");
+			add_location(button3, file, 257, 12, 7716);
+			attr_dev(button4, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button4, "active", /*activeTab*/ ctx[0] === 'ETA');
-			add_location(button4, file, 255, 12, 7670);
-			attr_dev(div6, "class", "nav-row svelte-iz9usg");
-			add_location(div6, file, 245, 8, 7152);
-			attr_dev(button5, "class", "nav-btn svelte-iz9usg");
+			add_location(button4, file, 260, 12, 7880);
+			attr_dev(div6, "class", "nav-row svelte-1ts8pa");
+			add_location(div6, file, 250, 8, 7362);
+			attr_dev(button5, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button5, "active", /*activeTab*/ ctx[0] === 'HAZARDS');
-			add_location(button5, file, 260, 12, 7867);
-			attr_dev(button6, "class", "nav-btn svelte-iz9usg");
+			add_location(button5, file, 265, 12, 8077);
+			attr_dev(button6, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button6, "active", /*activeTab*/ ctx[0] === 'COMPARE');
-			add_location(button6, file, 263, 12, 8167);
-			attr_dev(button7, "class", "nav-btn svelte-iz9usg");
+			add_location(button6, file, 268, 12, 8377);
+			attr_dev(button7, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button7, "active", /*activeTab*/ ctx[0] === 'EXPORT');
-			add_location(button7, file, 266, 12, 8331);
-			attr_dev(button8, "class", "nav-btn svelte-iz9usg");
+			add_location(button7, file, 271, 12, 8541);
+			attr_dev(button8, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button8, "active", /*activeTab*/ ctx[0] === 'SETTINGS');
-			add_location(button8, file, 269, 12, 8492);
-			attr_dev(button9, "class", "nav-btn svelte-iz9usg");
+			add_location(button8, file, 274, 12, 8702);
+			attr_dev(button9, "class", "nav-btn svelte-1ts8pa");
 			toggle_class(button9, "active", /*activeTab*/ ctx[0] === 'ABOUT');
-			add_location(button9, file, 272, 12, 8659);
-			attr_dev(div7, "class", "nav-row svelte-iz9usg");
-			add_location(div7, file, 259, 8, 7833);
-			attr_dev(nav, "class", "plugin-nav svelte-iz9usg");
-			add_location(nav, file, 244, 4, 7119);
-			attr_dev(main, "class", "plugin-body svelte-iz9usg");
-			add_location(main, file, 279, 4, 8865);
-			attr_dev(strong0, "class", "svelte-iz9usg");
-			add_location(strong0, file, 326, 47, 10635);
-			attr_dev(strong1, "class", "svelte-iz9usg");
-			add_location(strong1, file, 326, 85, 10673);
-			add_location(div8, file, 326, 8, 10596);
-			attr_dev(footer, "class", "plugin-footer svelte-iz9usg");
-			add_location(footer, file, 325, 4, 10557);
-			attr_dev(div9, "class", "weatherplanship-root svelte-iz9usg");
-			add_location(div9, file, 223, 0, 6301);
+			add_location(button9, file, 277, 12, 8869);
+			attr_dev(div7, "class", "nav-row svelte-1ts8pa");
+			add_location(div7, file, 264, 8, 8043);
+			attr_dev(nav, "class", "plugin-nav svelte-1ts8pa");
+			add_location(nav, file, 249, 4, 7329);
+			attr_dev(main, "class", "plugin-body svelte-1ts8pa");
+			add_location(main, file, 284, 4, 9075);
+			attr_dev(strong0, "class", "svelte-1ts8pa");
+			add_location(strong0, file, 394, 47, 14293);
+			attr_dev(strong1, "class", "svelte-1ts8pa");
+			add_location(strong1, file, 394, 85, 14331);
+			add_location(div8, file, 394, 8, 14254);
+			attr_dev(footer, "class", "plugin-footer svelte-1ts8pa");
+			add_location(footer, file, 393, 4, 14215);
+			attr_dev(div9, "class", "weatherplanship-root svelte-1ts8pa");
+			add_location(div9, file, 228, 0, 6511);
 		},
 		l: function claim(nodes) {
 			throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
@@ -16031,27 +16676,29 @@ function create_fragment(ctx) {
 			}
 
 			append_dev(div9, t28);
+			if (if_block2) if_block2.m(div9, null);
+			append_dev(div9, t29);
 			append_dev(div9, footer);
 			append_dev(footer, div8);
-			append_dev(div8, t29);
+			append_dev(div8, t30);
 			append_dev(div8, strong0);
-			append_dev(div8, t31);
+			append_dev(div8, t32);
 			append_dev(div8, strong1);
-			append_dev(div8, t33);
+			append_dev(div8, t34);
 			current = true;
 
 			if (!mounted) {
 				dispose = [
 					listen_dev(button0, "click", closePlugin, false, false, false, false),
-					listen_dev(button1, "click", /*click_handler*/ ctx[24], false, false, false, false),
-					listen_dev(button2, "click", /*click_handler_1*/ ctx[25], false, false, false, false),
-					listen_dev(button3, "click", /*click_handler_2*/ ctx[26], false, false, false, false),
-					listen_dev(button4, "click", /*click_handler_3*/ ctx[27], false, false, false, false),
-					listen_dev(button5, "click", /*click_handler_4*/ ctx[28], false, false, false, false),
-					listen_dev(button6, "click", /*click_handler_5*/ ctx[29], false, false, false, false),
-					listen_dev(button7, "click", /*click_handler_6*/ ctx[30], false, false, false, false),
-					listen_dev(button8, "click", /*click_handler_7*/ ctx[31], false, false, false, false),
-					listen_dev(button9, "click", /*click_handler_8*/ ctx[32], false, false, false, false)
+					listen_dev(button1, "click", /*click_handler*/ ctx[25], false, false, false, false),
+					listen_dev(button2, "click", /*click_handler_1*/ ctx[26], false, false, false, false),
+					listen_dev(button3, "click", /*click_handler_2*/ ctx[27], false, false, false, false),
+					listen_dev(button4, "click", /*click_handler_3*/ ctx[28], false, false, false, false),
+					listen_dev(button5, "click", /*click_handler_4*/ ctx[29], false, false, false, false),
+					listen_dev(button6, "click", /*click_handler_5*/ ctx[30], false, false, false, false),
+					listen_dev(button7, "click", /*click_handler_6*/ ctx[31], false, false, false, false),
+					listen_dev(button8, "click", /*click_handler_7*/ ctx[32], false, false, false, false),
+					listen_dev(button9, "click", /*click_handler_8*/ ctx[33], false, false, false, false)
 				];
 
 				mounted = true;
@@ -16084,7 +16731,7 @@ function create_fragment(ctx) {
 
 			if (/*originalAnalysis*/ ctx[3]?.summary.hazardAssessment.highestRisk && /*originalAnalysis*/ ctx[3].summary.hazardAssessment.highestRisk !== 'SAFE') {
 				if (if_block0) ; else {
-					if_block0 = create_if_block_9(ctx);
+					if_block0 = create_if_block_12(ctx);
 					if_block0.c();
 					if_block0.m(button5, null);
 				}
@@ -16147,6 +16794,19 @@ function create_fragment(ctx) {
 					if_block1 = null;
 				}
 			}
+
+			if (/*selectedWaypoint*/ ctx[15]) {
+				if (if_block2) {
+					if_block2.p(get_if_ctx(ctx), dirty);
+				} else {
+					if_block2 = create_if_block(get_if_ctx(ctx));
+					if_block2.c();
+					if_block2.m(div9, t29);
+				}
+			} else if (if_block2) {
+				if_block2.d(1);
+				if_block2 = null;
+			}
 		},
 		i: function intro(local) {
 			if (current) return;
@@ -16168,6 +16828,7 @@ function create_fragment(ctx) {
 				if_blocks[current_block_type_index].d();
 			}
 
+			if (if_block2) if_block2.d();
 			mounted = false;
 			run_all(dispose);
 		}
@@ -16229,9 +16890,11 @@ function instance($$self, $$props, $$invalidate) {
 	let distanceUnit = 'NM';
 	let debugMode = false;
 	let mapRenderer = null;
+	let selectedWaypoint = null;
 
 	onMount(async () => {
-		mapRenderer = new RouteMapRenderer((wp, idx) => {
+		mapRenderer = new RouteMapRenderer((wp, idx, leg) => {
+				$$invalidate(15, selectedWaypoint = { wp, idx, leg });
 				if (debugMode) console.log('Waypoint clicked on map:', wp);
 			});
 
@@ -16240,6 +16903,10 @@ function instance($$self, $$props, $$invalidate) {
 			if (mapRenderer) mapRenderer.renderHazards(activeCyclones);
 		} catch(e) {
 			console.error('Cyclone fetch error:', e);
+		}
+
+		if (route) {
+			mapRenderer.renderOriginalRoute(route, originalAnalysis || undefined);
 		}
 	});
 
@@ -16271,14 +16938,12 @@ function instance($$self, $$props, $$invalidate) {
 		optimizedAnalysis = null;
 		$$invalidate(4, comparison = null);
 		$$invalidate(8, optimizationResult = null);
+		$$invalidate(15, selectedWaypoint = null);
 
 		if (mapRenderer && route) {
 			mapRenderer.renderOriginalRoute(route);
 		}
-
-		// Auto trigger weather analysis
-		runAnalysis();
-	}
+	} // Do NOT auto-run analysis! User reviews and clicks Analyze manually.
 
 	function handleAutoFix() {
 		if (!route) return;
@@ -16286,7 +16951,6 @@ function instance($$self, $$props, $$invalidate) {
 		$$invalidate(1, route = normalizeRoute(fixed, route.metadata));
 		originalRoute = route;
 		if (mapRenderer) mapRenderer.renderOriginalRoute(route);
-		runAnalysis();
 	}
 
 	async function runAnalysis() {
@@ -16394,10 +17058,11 @@ function instance($$self, $$props, $$invalidate) {
 	const click_handler_6 = () => $$invalidate(0, activeTab = 'EXPORT');
 	const click_handler_7 = () => $$invalidate(0, activeTab = 'SETTINGS');
 	const click_handler_8 = () => $$invalidate(0, activeTab = 'ABOUT');
+	const click_handler_9 = () => $$invalidate(15, selectedWaypoint = null);
 
 	$$self.$$set = $$props => {
-		if ('onopen' in $$props) $$invalidate(22, onopen = $$props.onopen);
-		if ('onclose' in $$props) $$invalidate(23, onclose = $$props.onclose);
+		if ('onopen' in $$props) $$invalidate(23, onopen = $$props.onopen);
+		if ('onclose' in $$props) $$invalidate(24, onclose = $$props.onclose);
 	};
 
 	$$self.$capture_state = () => ({
@@ -16443,6 +17108,7 @@ function instance($$self, $$props, $$invalidate) {
 		distanceUnit,
 		debugMode,
 		mapRenderer,
+		selectedWaypoint,
 		onopen,
 		onclose,
 		handleRouteLoaded,
@@ -16476,8 +17142,9 @@ function instance($$self, $$props, $$invalidate) {
 		if ('distanceUnit' in $$props) $$invalidate(13, distanceUnit = $$props.distanceUnit);
 		if ('debugMode' in $$props) $$invalidate(14, debugMode = $$props.debugMode);
 		if ('mapRenderer' in $$props) mapRenderer = $$props.mapRenderer;
-		if ('onopen' in $$props) $$invalidate(22, onopen = $$props.onopen);
-		if ('onclose' in $$props) $$invalidate(23, onclose = $$props.onclose);
+		if ('selectedWaypoint' in $$props) $$invalidate(15, selectedWaypoint = $$props.selectedWaypoint);
+		if ('onopen' in $$props) $$invalidate(23, onopen = $$props.onopen);
+		if ('onclose' in $$props) $$invalidate(24, onclose = $$props.onclose);
 	};
 
 	if ($$props && "$$inject" in $$props) {
@@ -16500,6 +17167,7 @@ function instance($$self, $$props, $$invalidate) {
 		speedUnit,
 		distanceUnit,
 		debugMode,
+		selectedWaypoint,
 		handleRouteLoaded,
 		handleAutoFix,
 		runAnalysis,
@@ -16517,14 +17185,15 @@ function instance($$self, $$props, $$invalidate) {
 		click_handler_5,
 		click_handler_6,
 		click_handler_7,
-		click_handler_8
+		click_handler_8,
+		click_handler_9
 	];
 }
 
 class Plugin extends SvelteComponentDev {
 	constructor(options) {
 		super(options);
-		init(this, options, instance, create_fragment, safe_not_equal, { onopen: 22, onclose: 23 }, add_css, [-1, -1]);
+		init(this, options, instance, create_fragment, safe_not_equal, { onopen: 23, onclose: 24 }, add_css, [-1, -1]);
 
 		dispatch_dev("SvelteRegisterComponent", {
 			component: this,
@@ -16535,7 +17204,7 @@ class Plugin extends SvelteComponentDev {
 	}
 
 	get onopen() {
-		return this.$$.ctx[22];
+		return this.$$.ctx[23];
 	}
 
 	set onopen(onopen) {
@@ -16544,7 +17213,7 @@ class Plugin extends SvelteComponentDev {
 	}
 
 	get onclose() {
-		return this.$$.ctx[23];
+		return this.$$.ctx[24];
 	}
 
 	set onclose(onclose) {

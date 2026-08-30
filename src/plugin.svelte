@@ -62,8 +62,11 @@
 
     let mapRenderer: RouteMapRenderer | null = null;
 
+    let selectedWaypoint: { wp: Waypoint; idx: number; leg?: any } | null = null;
+
     onMount(async () => {
-        mapRenderer = new RouteMapRenderer((wp, idx) => {
+        mapRenderer = new RouteMapRenderer((wp, idx, leg) => {
+            selectedWaypoint = { wp, idx, leg };
             if (debugMode) console.log('Waypoint clicked on map:', wp);
         });
 
@@ -72,6 +75,10 @@
             if (mapRenderer) mapRenderer.renderHazards(activeCyclones);
         } catch (e) {
             console.error('Cyclone fetch error:', e);
+        }
+        
+        if (route) {
+            mapRenderer.renderOriginalRoute(route, originalAnalysis || undefined);
         }
     });
 
@@ -102,13 +109,12 @@
         optimizedAnalysis = null;
         comparison = null;
         optimizationResult = null;
+        selectedWaypoint = null;
 
         if (mapRenderer && route) {
             mapRenderer.renderOriginalRoute(route);
         }
-
-        // Auto trigger weather analysis
-        runAnalysis();
+        // Do NOT auto-run analysis! User reviews and clicks Analyze manually.
     }
 
     function handleAutoFix() {
@@ -117,7 +123,6 @@
         route = normalizeRoute(fixed, route.metadata);
         originalRoute = route;
         if (mapRenderer) mapRenderer.renderOriginalRoute(route);
-        runAnalysis();
     }
 
     async function runAnalysis() {
@@ -322,6 +327,69 @@
         {/if}
     </main>
 
+    <!-- Live Interactive Waypoint Inspector Card / Drawer -->
+    {#if selectedWaypoint}
+        {@const wp = selectedWaypoint.wp}
+        {@const leg = selectedWaypoint.leg || originalAnalysis?.legs[selectedWaypoint.idx]}
+        <div class="live-wp-drawer">
+            <div class="drawer-header">
+                <div class="drawer-title-group">
+                    <span class="wp-badge">{selectedWaypoint.idx === 0 ? 'START' : selectedWaypoint.idx === (route?.waypoints.length || 0) - 1 ? 'DEST' : `WP ${wp.index}`}</span>
+                    <strong class="drawer-name">{wp.name || `Waypoint #${wp.index}`}</strong>
+                </div>
+                <button class="drawer-close-btn" on:click={() => selectedWaypoint = null} title="Close Inspector">✕</button>
+            </div>
+
+            <div class="drawer-coords">
+                🌐 <b>{wp.lat.toFixed(4)}°, {wp.lon.toFixed(4)}°</b>
+                {#if wp.legDistanceNm}
+                    &bull; Next: <b>{wp.legDistanceNm.toFixed(1)} NM</b> @ <b>{wp.legBearingDeg?.toFixed(1)}°</b>
+                {/if}
+            </div>
+
+            {#if leg}
+                <div class="drawer-metrics-grid">
+                    <div class="drawer-metric-box">
+                        <span class="m-lbl">SOG Realized</span>
+                        <b class="m-val" style="color: {leg.avgEstimatedSogKnots >= designSpeedKnots - 0.1 ? '#10b981' : '#ef4444'};">
+                            {leg.avgEstimatedSogKnots.toFixed(1)} kn
+                        </b>
+                        <span class="m-sub">({leg.avgEstimatedSogKnots >= designSpeedKnots ? '+' : ''}{(leg.avgEstimatedSogKnots - designSpeedKnots).toFixed(1)} kn)</span>
+                    </div>
+
+                    <div class="drawer-metric-box">
+                        <span class="m-lbl">Wind System</span>
+                        <b class="m-val text-cyan">{leg.avgWindSpeedKnots.toFixed(0)} kn</b>
+                        <span class="m-sub">Dir: {leg.dominantWindDirDeg.toFixed(0)}°</span>
+                    </div>
+
+                    <div class="drawer-metric-box">
+                        <span class="m-lbl">Waves ($H_s$)</span>
+                        <b class="m-val text-amber">{leg.avgWaveHeightM.toFixed(1)} m</b>
+                        <span class="m-sub">Max: {leg.maxWaveHeightM.toFixed(1)}m</span>
+                    </div>
+
+                    <div class="drawer-metric-box">
+                        <span class="m-lbl">Ocean Current</span>
+                        <b class="m-val" style="color: {leg.avgCurrentEffectKnots >= 0 ? '#10b981' : '#ef4444'};">
+                            {leg.avgCurrentEffectKnots >= 0 ? '+' : ''}{leg.avgCurrentEffectKnots.toFixed(1)} kn
+                        </b>
+                        <span class="m-sub">{leg.avgCurrentEffectKnots >= 0 ? 'Assistance' : 'Resistance'}</span>
+                    </div>
+                </div>
+
+                <div class="drawer-footer">
+                    <span class="drawer-eta">⏱️ Arrival: <b>{leg.arrivalTimeUtc}</b></span>
+                    <span class="badge badge-{leg.highestRisk.toLowerCase()}">{leg.highestRisk}</span>
+                </div>
+            {:else}
+                <div class="drawer-empty-hint">
+                    💡 Click <strong>"ANALYZE ROUTE WEATHER & ETA"</strong> in the PLAN tab to compute live weather & speed for this waypoint.
+                </div>
+            {/if}
+        </div>
+    {/if}
+
     <!-- Footer -->
     <footer class="plugin-footer">
         <div>WeatherPlanShip &bull; Created by <strong>@c.wijaya.t</strong> (GitHub: <strong>@rcwpt</strong>)</div>
@@ -486,5 +554,125 @@
 
     .plugin-footer strong {
         color: #94a3b8;
+    }
+
+    /* Live Interactive Waypoint Drawer */
+    .live-wp-drawer {
+        background: #0f172a;
+        border-top: 2px solid #00d2d3;
+        padding: 10px 12px;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.6);
+        animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .drawer-title-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .wp-badge {
+        background: #00d2d3;
+        color: #0b132b;
+        font-weight: 800;
+        font-size: 9px;
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+
+    .drawer-name {
+        font-size: 12px;
+        color: #f8fafc;
+    }
+
+    .drawer-close-btn {
+        background: transparent;
+        border: 1px solid #475569;
+        color: #94a3b8;
+        border-radius: 3px;
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .drawer-close-btn:hover {
+        background: #ef4444;
+        color: #fff;
+        border-color: #ef4444;
+    }
+
+    .drawer-coords {
+        font-size: 10px;
+        color: #94a3b8;
+        font-family: monospace;
+        margin-bottom: 8px;
+    }
+
+    .drawer-metrics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .drawer-metric-box {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 4px;
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .m-lbl {
+        font-size: 9px;
+        color: #94a3b8;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .m-val {
+        font-size: 13px;
+        margin: 1px 0;
+    }
+
+    .m-sub {
+        font-size: 8.5px;
+        color: #64748b;
+    }
+
+    .drawer-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #1e293b;
+        padding-top: 6px;
+        font-size: 10px;
+        color: #cbd5e1;
+    }
+
+    .drawer-empty-hint {
+        background: rgba(2, 132, 199, 0.1);
+        border: 1px dashed #0284c7;
+        padding: 8px 10px;
+        border-radius: 4px;
+        font-size: 10.5px;
+        color: #38bdf8;
     }
 </style>

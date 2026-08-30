@@ -1,11 +1,11 @@
 import type { NormalizedRoute, Waypoint } from '../types/route';
-import type { RouteAnalysis } from '../types/analysis';
+import type { RouteAnalysis, LegAnalysis } from '../types/analysis';
 import type { TropicalCyclone } from '../types/hazards';
 import { RISK_LEVEL_CONFIG } from '../hazards/riskScoring';
 import { map as windyMap, whenMapInitialized } from '@windy/map';
 
 /**
- * Handles Leaflet rendering for WeatherPlanShip on Windy's map.
+ * Handles Leaflet rendering for WeatherPlanShip on Windy's map and Standalone maps.
  */
 export class RouteMapRenderer {
     private map: any = null;
@@ -15,9 +15,9 @@ export class RouteMapRenderer {
     private pendingOriginalRoute: { route: NormalizedRoute; analysis?: RouteAnalysis } | null = null;
     private pendingOptimizedRoute: NormalizedRoute | null = null;
     private pendingHazards: TropicalCyclone[] | null = null;
-    private onWaypointClickCallback?: (wp: Waypoint, legIdx?: number) => void;
+    private onWaypointClickCallback?: (wp: Waypoint, legIdx?: number, legData?: LegAnalysis) => void;
 
-    constructor(onWaypointClick?: (wp: Waypoint, legIdx?: number) => void) {
+    constructor(onWaypointClick?: (wp: Waypoint, legIdx?: number, legData?: LegAnalysis) => void) {
         this.onWaypointClickCallback = onWaypointClick;
         this.initMap();
     }
@@ -101,73 +101,141 @@ export class RouteMapRenderer {
 
         if (latLngs.length === 0) return;
 
-        // Outer casing line for high contrast against weather layers
-        const outerPoly = typeof L.polyline === 'function' 
-            ? L.polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
-            : new L.Polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
-        outerPoly.addTo(this.originalLayerGroup);
+        const designSpeed = analysis?.summary.designSpeedKnots || (route.stats as any)?.designSpeedKnots || route.metadata?.designSpeedKnots || 14.0;
 
-        // Inner glowing Cyan polyline
-        const polyline = typeof L.polyline === 'function'
-            ? L.polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
-            : new L.Polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
-        polyline.addTo(this.originalLayerGroup);
+        // If analysis is present, draw multi-colored legs according to SOG vs Design Speed
+        if (analysis && analysis.legs && analysis.legs.length > 0) {
+            analysis.legs.forEach((leg, i) => {
+                const segLatLngs = [
+                    [leg.from.lat, leg.from.lon],
+                    [leg.to.lat, leg.to.lon]
+                ];
 
-        // Render numbered waypoint markers
+                const isFasterOrEqual = leg.avgEstimatedSogKnots >= (designSpeed - 0.1);
+                const segColor = isFasterOrEqual ? '#10b981' : '#ef4444'; // Green if >= Design Speed, Red if below
+
+                // Outer casing for contrast
+                const casing = typeof L.polyline === 'function'
+                    ? L.polyline(segLatLngs, { color: '#060a17', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
+                    : new L.Polyline(segLatLngs, { color: '#060a17', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
+                casing.addTo(this.originalLayerGroup);
+
+                // Core Colored Segment
+                const segLine = typeof L.polyline === 'function'
+                    ? L.polyline(segLatLngs, { color: segColor, weight: 4.5, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
+                    : new L.Polyline(segLatLngs, { color: segColor, weight: 4.5, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
+                segLine.addTo(this.originalLayerGroup);
+            });
+        } else {
+            // Default High-Contrast Cyan Track before analysis
+            const outerPoly = typeof L.polyline === 'function' 
+                ? L.polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' })
+                : new L.Polyline(latLngs, { color: '#0b132b', weight: 8, opacity: 0.85, lineJoin: 'round', lineCap: 'round' });
+            outerPoly.addTo(this.originalLayerGroup);
+
+            const polyline = typeof L.polyline === 'function'
+                ? L.polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' })
+                : new L.Polyline(latLngs, { color: '#00d2d3', weight: 4, opacity: 1.0, lineJoin: 'round', lineCap: 'round' });
+            polyline.addTo(this.originalLayerGroup);
+        }
+
+        // Render numbered waypoint markers with live hover tooltips & click handlers
         route.waypoints.forEach((wp, idx) => {
             const isStart = idx === 0;
             const isDest = idx === route.waypoints.length - 1;
-            const markerBg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+            const legData = analysis?.legs[idx];
+
+            let markerBg = isStart ? '#10b981' : isDest ? '#ef4444' : '#00d2d3';
+            if (legData) {
+                if (legData.highestRisk === 'DANGER') markerBg = '#ef4444';
+                else if (legData.highestRisk === 'WARNING') markerBg = '#f97316';
+                else if (legData.highestRisk === 'CAUTION') markerBg = '#f59e0b';
+                else markerBg = '#10b981';
+            }
 
             const markerHtml = `
-                <div style="
+                <div class="custom-wp-pin" style="
                     background: ${markerBg};
                     color: #0b132b;
                     font-weight: 800;
                     font-size: 11px;
-                    width: 22px;
-                    height: 22px;
+                    width: 24px;
+                    height: 24px;
                     border-radius: 50%;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     border: 2px solid #ffffff;
-                    box-shadow: 0 2px 8px rgba(0,0,0,0.7);
+                    box-shadow: 0 3px 10px rgba(0,0,0,0.8);
                     cursor: pointer;
+                    transition: transform 0.15s ease;
                 ">
                     ${isStart ? 'S' : isDest ? 'D' : wp.index}
                 </div>
             `;
 
             const icon = typeof L.divIcon === 'function'
-                ? L.divIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] })
-                : new L.DivIcon({ html: markerHtml, className: 'custom-wp-marker', iconSize: [22, 22], iconAnchor: [11, 11] });
+                ? L.divIcon({ html: markerHtml, className: 'custom-wp-marker-wrapper', iconSize: [24, 24], iconAnchor: [12, 12] })
+                : new L.DivIcon({ html: markerHtml, className: 'custom-wp-marker-wrapper', iconSize: [24, 24], iconAnchor: [12, 12] });
 
             const marker = typeof L.marker === 'function'
                 ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 })
                 : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 });
             marker.addTo(this.originalLayerGroup);
-            
-            // Popup
-            let popupContent = `
-                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;min-width:140px;">
-                    <div style="font-weight:bold;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px;color:#0f172a;">
-                        ${wp.name || `Waypoint #${wp.index}`}
+
+            // Detailed Interactive Tooltip on Hover
+            let tooltipContent = `
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #f1f5f9; min-width: 190px;">
+                    <div style="font-weight: 800; font-size: 12px; color: #00d2d3; border-bottom: 1px solid #334155; padding-bottom: 3px; margin-bottom: 4px; display: flex; justify-content: space-between;">
+                        <span>${wp.name || `Waypoint #${wp.index}`}</span>
+                        <span style="color: ${markerBg}; font-size: 10px;">${isStart ? 'START' : isDest ? 'DEST' : `WP ${wp.index}`}</span>
                     </div>
-                    <div>Lat: <b>${wp.lat.toFixed(4)}°</b></div>
-                    <div>Lon: <b>${wp.lon.toFixed(4)}°</b></div>
+                    <div>🌐 Pos: <b>${wp.lat.toFixed(3)}°, ${wp.lon.toFixed(3)}°</b></div>
             `;
 
-            if (wp.legDistanceNm) {
-                popupContent += `<div style="margin-top:4px;color:#0284c7;">Next Leg: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b></div>`;
+            if (legData) {
+                const sogDiff = legData.avgEstimatedSogKnots - designSpeed;
+                const sogSign = sogDiff >= 0 ? '+' : '';
+                const sogColor = sogDiff >= 0 ? '#10b981' : '#ef4444';
+                const currentSign = legData.avgCurrentEffectKnots >= 0 ? '+' : '';
+
+                tooltipContent += `
+                    <div style="margin-top: 4px; padding: 4px; background: rgba(0,0,0,0.3); border-radius: 4px;">
+                        <div>🚢 SOG: <b style="color:${sogColor}; font-size: 12px;">${legData.avgEstimatedSogKnots.toFixed(1)} kn</b> <span style="font-size: 10px; color:${sogColor};">(${sogSign}${sogDiff.toFixed(1)} kn vs design)</span></div>
+                        <div>💨 Wind: <b>${legData.avgWindSpeedKnots.toFixed(0)} kn</b> @ <b>${legData.dominantWindDirDeg.toFixed(0)}°</b></div>
+                        <div>🌊 Waves: <b>${legData.avgWaveHeightM.toFixed(1)} m</b> (Max: ${legData.maxWaveHeightM.toFixed(1)}m)</div>
+                        <div>🌊 Current: <b>${currentSign}${legData.avgCurrentEffectKnots.toFixed(1)} kn</b></div>
+                        <div>⏱️ ETA: <b>${legData.arrivalTimeUtc}</b></div>
+                    </div>
+                    <div style="margin-top: 4px; text-align: right;">
+                        <span style="background:${markerBg}; color:#0b132b; font-weight:bold; font-size:9px; padding:2px 6px; border-radius:3px;">
+                            ${legData.highestRisk}
+                        </span>
+                    </div>
+                `;
+            } else if (wp.legDistanceNm) {
+                tooltipContent += `
+                    <div style="margin-top: 3px; color: #38bdf8;">
+                        Next: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b>
+                    </div>
+                    <div style="font-size: 9.5px; color: #94a3b8; margin-top: 3px; font-style: italic;">
+                        Click 'Analyze' in sidebar for live weather
+                    </div>
+                `;
             }
 
-            popupContent += `</div>`;
-            marker.bindPopup(popupContent);
+            tooltipContent += `</div>`;
+
+            marker.bindTooltip(tooltipContent, {
+                direction: 'top',
+                offset: [0, -14],
+                className: 'custom-leaflet-tooltip',
+                opacity: 0.95
+            });
 
             marker.on('click', () => {
                 if (this.onWaypointClickCallback) {
-                    this.onWaypointClickCallback(wp, idx);
+                    this.onWaypointClickCallback(wp, idx, legData);
                 }
             });
         });
@@ -175,7 +243,10 @@ export class RouteMapRenderer {
         // Fit map bounds to route with animation
         try {
             if (this.map && typeof this.map.fitBounds === 'function') {
-                this.map.fitBounds(polyline.getBounds(), { padding: [60, 60], maxZoom: 8 });
+                const b = typeof L.latLngBounds === 'function' 
+                    ? L.latLngBounds(latLngs) 
+                    : new L.LatLngBounds(latLngs);
+                this.map.fitBounds(b, { padding: [60, 60], maxZoom: 8 });
             }
         } catch (e) {
             // Map not ready
@@ -300,6 +371,12 @@ export class RouteMapRenderer {
                 </div>
             `);
         });
+    }
+
+    public focusWaypoint(lat: number, lon: number, zoom = 7): void {
+        if (this.map && typeof this.map.setView === 'function') {
+            this.map.setView([lat, lon], zoom, { animate: true });
+        }
     }
 
     public clearAll(): void {

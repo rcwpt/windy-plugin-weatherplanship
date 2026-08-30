@@ -171,17 +171,35 @@
             attributionControl: true
         });
 
-        // Base Layer: CartoDB Dark Matter (High Contrast Maritime Theme)
-        const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://carto.com/">CARTO</a> &bull; WeatherPlanShip',
+        // Mapcn Open-Source Styles & Tiles (Dark Nautical default)
+        const mapcnDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a> &bull; WeatherPlanShip',
             subdomains: 'abcd',
             maxZoom: 19
         }).addTo(map);
+
+        const mapcnPositronLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        });
+
+        const mapcnVoyagerLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        });
 
         // Satellite Imagery Layer
         const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             attribution: '&copy; ESRI World Imagery',
             maxZoom: 18
+        });
+
+        // Ocean Bathymetry Layer
+        const oceanBaseLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; ESRI Ocean Basemap',
+            maxZoom: 13
         });
 
         // OpenSeaMap Maritime Overlay (Seamarks, buoys, lighthouses, navigation channels)
@@ -192,8 +210,11 @@
 
         // Layer Controls
         const baseMaps = {
-            "🌙 Dark Maritime Nautical": darkLayer,
-            "🛰️ Global Satellite": satelliteLayer
+            "🌙 Mapcn Dark Nautical (Default)": mapcnDarkLayer,
+            "☀️ Mapcn Light Positron": mapcnPositronLayer,
+            "🧭 Mapcn Voyager": mapcnVoyagerLayer,
+            "🛰️ ESRI Global Satellite": satelliteLayer,
+            "🌊 ESRI Ocean Bathymetry": oceanBaseLayer
         };
 
         const overlayMaps = {
