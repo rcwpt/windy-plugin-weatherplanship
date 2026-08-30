@@ -1,0 +1,15 @@
+{
+  "name": "windy-plugin-weatherplanship",
+  "version": "1.0.0",
+  "title": "WeatherPlanShip",
+  "icon": "⚓",
+  "description": "Advanced Marine Passage Planning & Weather Routing Plugin for Windy.com by @c.wijaya.t",
+  "author": "@c.wijaya.t (GitHub: @rcwpt)",
+  "repository": "https://github.com/rcwpt/windy-plugin-weatherplanship",
+  "desktopUI": "rhpane",
+  "mobileUI": "small",
+  "addToContextmenu": true,
+  "listenTo": [
+    "singleclick"
+  ]
+}

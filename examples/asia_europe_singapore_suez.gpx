@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="WeatherPlanShip">
+  <metadata>
+    <name>Asia to Europe via Suez</name>
+  </metadata>
+  <rte>
+    <name>Asia to Europe via Suez</name>
+    <rtept lat="1.2500" lon="103.8500"><name>Singapore Pilot</name></rtept>
+    <rtept lat="2.8800" lon="101.0000"><name>One Fathom Bank</name></rtept>
+    <rtept lat="5.6000" lon="97.5000"><name>Malacca North Exit</name></rtept>
+    <rtept lat="5.8000" lon="80.5000"><name>Sri Lanka South</name></rtept>
+    <rtept lat="10.0000" lon="60.0000"><name>Arabian Sea Crossing</name></rtept>
+    <rtept lat="12.6000" lon="43.4000"><name>Bab-el-Mandeb Approach</name></rtept>
+    <rtept lat="20.0000" lon="38.5000"><name>Red Sea Center</name></rtept>
+    <rtept lat="27.8000" lon="33.7000"><name>Suez Canal South Entrance</name></rtept>
+  </rte>
+</gpx>

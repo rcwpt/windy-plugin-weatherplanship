@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<route version="1.1" xmlns="http://www.cirm.org/RTZ/1/1">
+  <routeInfo routeName="New York to English Channel" vesselName="M/V ATLANTIC VOYAGER" vesselIMO="9876543" vesselDraft="13.5"/>
+  <waypoints>
+    <waypoint id="1" name="Ambrose Light" radius="0.8">
+      <position lat="40.460000" lon="-73.830000"/>
+      <leg planSpeed="14.0"/>
+    </waypoint>
+    <waypoint id="2" name="Nantucket Shoals" radius="1.0">
+      <position lat="40.500000" lon="-69.300000"/>
+      <leg planSpeed="14.5"/>
+    </waypoint>
+    <waypoint id="3" name="Grand Banks South" radius="1.0">
+      <position lat="42.000000" lon="-50.000000"/>
+      <leg planSpeed="14.5"/>
+    </waypoint>
+    <waypoint id="4" name="Mid Atlantic North" radius="1.0">
+      <position lat="48.000000" lon="-30.000000"/>
+      <leg planSpeed="14.0"/>
+    </waypoint>
+    <waypoint id="5" name="Fastnet Approach" radius="0.8">
+      <position lat="50.500000" lon="-11.000000"/>
+      <leg planSpeed="13.5"/>
+    </waypoint>
+    <waypoint id="6" name="Bishop Rock (Channel Entrance)" radius="0.5">
+      <position lat="49.850000" lon="-6.450000"/>
+    </waypoint>
+  </waypoints>
+</route>
