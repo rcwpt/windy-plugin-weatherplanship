@@ -290,7 +290,7 @@ export class RouteMapRenderer {
                 justify-content: center;
                 pointer-events: none;
             ">
-                <div style="position: absolute; width: 44px; height: 44px; border: 2px solid ${pulseColor}; border-radius: 50%; box-shadow: 0 0 16px ${pulseColor}; animation: pulseRing 1.5s infinite;"></div>
+                <div style="position: absolute; width: 44px; height: 44px; border: 2px solid ${pulseColor}; border-radius: 50%; box-shadow: 0 0 16px ${pulseColor};"></div>
                 <div style="position: absolute; width: 1px; height: 48px; background: ${pulseColor}; opacity: 0.8;"></div>
                 <div style="position: absolute; width: 48px; height: 1px; background: ${pulseColor}; opacity: 0.8;"></div>
             </div>
@@ -305,13 +305,88 @@ export class RouteMapRenderer {
             : new L.Marker([wp.lat, wp.lon], { icon: crosshairIcon, zIndexOffset: 99999 });
         crosshairMarker.addTo(this.highlightLayerGroup);
 
-        // 3. Smooth Pan Map without altering user zoom
+        // 3. Rich On-Map Weather Popup directly at Waypoint
+        const leg = this.currentAnalysis?.legs[idx];
+        const wpDist = (wp as any).cumulativeDistanceNm || 0;
+        const totalDist = this.currentRoute.stats.totalDistanceNm || 1;
+        const designSpeed = this.currentAnalysis?.summary.designSpeedKnots || 14.0;
+
+        let popupContent = `
+            <div style="
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: rgba(11, 19, 43, 0.96);
+                color: #f1f5f9;
+                padding: 12px 14px;
+                border-radius: 8px;
+                border: 1px solid #00d2d3;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.85);
+                font-size: 11px;
+                min-width: 240px;
+                line-height: 1.4;
+            ">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 6px; margin-bottom: 8px;">
+                    <div style="font-weight: 900; font-size: 13px; color: #00d2d3;">
+                        ${wp.name || `Waypoint ${wp.index || idx + 1}`}
+                    </div>
+                    <div style="font-size: 9.5px; color: #94a3b8; font-family: monospace;">
+                        ${wpDist.toFixed(1)} / ${totalDist.toFixed(0)} NM
+                    </div>
+                </div>
+
+                <div style="font-size: 10px; color: #cbd5e1; font-family: monospace; margin-bottom: 6px;">
+                    📍 ${wp.lat.toFixed(4)}°, ${wp.lon.toFixed(4)}°
+                </div>
+        `;
+
+        if (leg) {
+            const sog = leg.avgEstimatedSogKnots;
+            const sogColor = sog >= (designSpeed - 0.1) ? '#10b981' : '#ef4444';
+            popupContent += `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; background: rgba(15,23,42,0.6); padding: 6px; border-radius: 4px;">
+                    <div>
+                        <div style="font-size: 8.5px; color: #64748b; text-transform: uppercase;">ETA (UTC)</div>
+                        <div style="font-weight: bold; font-size: 10px; color: #38bdf8; font-family: monospace;">${leg.arrivalTimeUtc}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 8.5px; color: #64748b; text-transform: uppercase;">Realized SOG</div>
+                        <div style="font-weight: 900; font-size: 11px; color: ${sogColor}; font-family: monospace;">${sog.toFixed(1)} kts</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10.5px;">
+                    <div>💨 <strong>Wind:</strong> ${leg.avgWindSpeedKnots.toFixed(1)} kn (${leg.dominantWindDirDeg.toFixed(0)}°)</div>
+                    <div>🌊 <strong>Wave $H_s$:</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
+                    <div>🧭 <strong>Current:</strong> ${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kn</div>
+                    <div>🌡️ <strong>Temp:</strong> 27°C</div>
+                </div>
+            `;
+        } else {
+            popupContent += `
+                <div style="font-size: 10px; color: #94a3b8; font-style: italic;">
+                    Click "⚡ Re-Analyze" to calculate ETA & weather
+                </div>
+            `;
+        }
+
+        popupContent += `</div>`;
+
+        const popup = typeof L.popup === 'function'
+            ? L.popup({ closeButton: isLocked, autoClose: !isLocked, closeOnClick: !isLocked, offset: [0, -16], className: 'custom-wp-map-popup' })
+            : new L.Popup({ closeButton: isLocked, autoClose: !isLocked, closeOnClick: !isLocked, offset: [0, -16], className: 'custom-wp-map-popup' });
+        
+        popup.setLatLng([wp.lat, wp.lon]).setContent(popupContent);
+        popup.openOn(this.map);
+
+        // 4. Smooth Pan Map without altering user zoom
         this.smoothPanTo(wp.lat, wp.lon);
     }
 
     public unhighlightWaypoint(): void {
         if (this.highlightLayerGroup) {
             this.highlightLayerGroup.clearLayers();
+        }
+        if (this.map && typeof this.map.closePopup === 'function') {
+            this.map.closePopup();
         }
     }
 

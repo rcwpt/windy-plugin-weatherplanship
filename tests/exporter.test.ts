@@ -47,6 +47,7 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(html).toContain('Voyage Executive Summary');
         expect(html).toContain('Detailed Waypoint Weather Matrix');
         expect(html).toContain('Major Waypoints & Navigation Plan');
-        expect(html).toContain('Speed Analysis & Performance Advisory');
+        expect(html).toContain('Multi-Layered Performance Visualization');
+        expect(html).toContain('performanceChart');
     });
 });

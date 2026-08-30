@@ -30,7 +30,6 @@
     import AboutTab from './ui/tabs/AboutTab.svelte';
 
     import BottomTimelineBar from './ui/components/BottomTimelineBar.svelte';
-    import WaypointWeatherPopup from './ui/components/WaypointWeatherPopup.svelte';
 
     import { autoFixWaypoints } from './route/routeValidator';
     import { normalizeRoute } from './route/routeNormalizer';
@@ -436,20 +435,6 @@
         on:scrubberLeave={handleScrubberLeave}
         on:speedChanged={handleSpeedChanged}
         on:analyzeRequested={runAnalysis}
-    />
-{/if}
-
-<!-- Floating Waypoint Weather Information Card -->
-{#if activePopupWaypoint}
-    <WaypointWeatherPopup
-        waypoint={activePopupWaypoint.wp}
-        leg={activePopupWaypoint.leg || (originalAnalysis?.legs[activePopupWaypoint.idx] || null)}
-        index={activePopupWaypoint.idx}
-        totalWaypoints={route?.waypoints.length || 1}
-        {designSpeedKnots}
-        isLocked={!!lockedWaypoint}
-        positionX={activePopupWaypoint.clientX || (window.innerWidth / 2 - 200)}
-        on:close={() => { lockedWaypoint = null; hoveredWaypoint = null; if (mapRenderer) mapRenderer.unhighlightWaypoint(); }}
     />
 {/if}
 

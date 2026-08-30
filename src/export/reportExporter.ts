@@ -19,7 +19,7 @@ function getCompass16(deg: number): string {
 
 /**
  * Generates an Advanced Passage Weather & Routing Report strictly adhering to IMO Resolution A.893(21)
- * and commercial weather routing standards by an Expert Marine Meteorologist and Master Mariner.
+ * and commercial weather routing standards with multi-layered Chart.js performance visualization.
  */
 export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?: RouteComparison): string {
     const s = analysis.summary;
@@ -45,16 +45,18 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
     // Performance Factors
     const weatherFactor = avgSog > 0 ? (s.avgEstimatedSogKnots / commandedSpeed).toFixed(3) : '1.000';
     const currentFactor = s.maxCurrentSpeedKnots > 0 ? `+${(s.maxCurrentSpeedKnots * 0.4).toFixed(2)} kts avg assistance` : 'Neutral (0.00 kts)';
-    
-    // Precise Bunker Calculations: (TTG / 24) * Daily Consumption
-    const dailyFoConsumption = 42.0; // Metric Tons / day (at standard design speed)
-    const dailyDoConsumption = 2.5;  // Metric Tons / day
-    const totalFoTons = ((ttgHours / 24) * dailyFoConsumption).toFixed(1);
-    const totalDoTons = ((ttgHours / 24) * dailyDoConsumption).toFixed(1);
 
     // Speed loss calculations
     const netSpeedLoss = Math.max(0, commandedSpeed - avgSog);
     const weatherDelayHours = s.weatherDelayHours;
+
+    // Raw arrays for Multi-Layered Chart.js Visualization
+    const timeLabels = analysis.legs.map(l => l.arrivalTimeUtc.split(' ')[0] + ' ' + (l.arrivalTimeUtc.split(' ')[1] || ''));
+    const sogArray = analysis.legs.map(l => Number(l.avgEstimatedSogKnots.toFixed(2)));
+    const windArray = analysis.legs.map(l => Number(l.avgWindSpeedKnots.toFixed(1)));
+    const waveArray = analysis.legs.map(l => Number(l.avgWaveHeightM.toFixed(2)));
+    const currentArray = analysis.legs.map(l => Number(l.avgCurrentEffectKnots.toFixed(2)));
+    const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
 
     // Build Detailed Waypoint Weather Matrix Rows
     const matrixRows = analysis.legs.map((leg) => {
@@ -94,33 +96,16 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         </tr>`;
     }).join('');
 
-    // Identify Adverse Weather Leg Periods
-    const adverseLegs = analysis.legs.filter(l => l.avgWaveHeightM >= 2.5 || l.avgWindSpeedKnots >= 22 || l.avgEstimatedSogKnots < (commandedSpeed - 1.0));
-    let speedAdvisoryNarrative = '';
-
-    if (adverseLegs.length > 0) {
-        speedAdvisoryNarrative = adverseLegs.map(l => {
-            const loss = (commandedSpeed - l.avgEstimatedSogKnots).toFixed(1);
-            return `
-            <li>
-                <strong>Leg ${l.legIndex} (${escapeHtml(l.from.name)} → ${escapeHtml(l.to.name)}) at ${l.arrivalTimeUtc}:</strong>
-                Predicted speed drops from <strong>${commandedSpeed.toFixed(1)} kts</strong> down to <strong>${l.avgEstimatedSogKnots.toFixed(1)} kts</strong> (Loss: <strong>-${loss} kts</strong>) due to adverse Significant Wave Height of <strong>${l.avgWaveHeightM.toFixed(1)}m</strong> (peak ${l.maxWaveHeightM.toFixed(1)}m) and opposing winds of <strong>${l.avgWindSpeedKnots.toFixed(1)} kts</strong> from ${l.dominantWindDirDeg.toFixed(0)}°. 
-                <em>Master Action:</em> Maintain continuous monitoring of main engine load and propeller slip. If head-sea pitching induces slamming, consider adjusting course by ±5° to ±10° to shift wave encounter period outside critical vessel natural pitch resonance.
-            </li>`;
-        }).join('');
-    } else {
-        speedAdvisoryNarrative = `
-        <li>
-            <strong>Clear Environmental Profile:</strong> Vessel maintains steady performance across all passage segments with predicted SOG remaining within <strong>${(commandedSpeed - 0.5).toFixed(1)} to ${(commandedSpeed + 0.8).toFixed(1)} kts</strong>. No critical resonance or slamming criteria exceeded.
-        </li>`;
-    }
-
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Advanced Passage Weather & Routing Report - ${vesselName}</title>
+    
+    <!-- Chart.js CDN for Multi-Layered Performance Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
         @page {
             size: auto;
@@ -311,15 +296,30 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         .synopsis-p { margin: 0 0 8px 0; text-align: justify; }
         .synopsis-p:last-child { margin-bottom: 0; }
 
-        /* Advisory Recommendations List */
-        .advisory-list {
-            margin: 0;
-            padding-left: 18px;
-            font-size: 10.5px;
-            line-height: 1.6;
-            color: #1e293b;
+        /* Chart Canvas Box */
+        .chart-container-box {
+            position: relative;
+            height: 380px;
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
         }
-        .advisory-list li { margin-bottom: 8px; text-align: justify; }
+
+        .chart-legend-guide {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 9.5px;
+            padding: 8px 12px;
+            background: #f1f5f9;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+        .leg-item { display: flex; align-items: center; gap: 4px; }
+        .leg-swatch { width: 14px; height: 4px; border-radius: 2px; }
 
         .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
         .font-bold { font-weight: bold; }
@@ -360,7 +360,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         <div>
             <span class="doc-badge">OFFICIAL VOYAGE WEATHER ADVISORY</span>
             <h1 class="doc-title-main">Advanced Passage Weather & Routing Report</h1>
-            <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & Speed Loss Optimization</p>
+            <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & Multi-Layered Chart Analysis</p>
         </div>
         <div class="doc-meta">
             <div><strong>Issue Date:</strong> ${nowUtc}</div>
@@ -373,7 +373,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
     <section class="section-box">
         <div class="section-header">
             <span>1. Voyage Executive Summary</span>
-            <span class="section-subtag">Operational Particulars & Bunker Projection</span>
+            <span class="section-subtag">Operational Particulars & Performance Averages</span>
         </div>
 
         <div class="exec-grid">
@@ -439,9 +439,9 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
             </div>
 
             <div class="kpi-box">
-                <div class="kpi-title">Projected Bunker Consumption</div>
-                <div class="kpi-num">${totalFoTons} <span style="font-size:11px;">MT FO</span></div>
-                <div class="kpi-sub font-mono">+ ${totalDoTons} MT DO/GO (Calculated TTG)</div>
+                <div class="kpi-title">Current Factor (Cur.F)</div>
+                <div class="kpi-num" style="font-size:14px; color:#16a34a;">${currentFactor}</div>
+                <div class="kpi-sub">Dominant Ocean Vector</div>
             </div>
         </div>
     </section>
@@ -529,28 +529,23 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         </div>
     </section>
 
-    <!-- 5. SPEED ANALYSIS & PERFORMANCE ADVISORY -->
+    <!-- 5. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
     <section class="section-box">
         <div class="section-header">
-            <span>5. Speed Analysis & Performance Advisory</span>
-            <span class="section-subtag">Hydrodynamic SOG Analysis & Master Nautical Recommendations</span>
+            <span>5. Multi-Layered Performance Visualization (Chart Generation)</span>
+            <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
         </div>
 
-        <div class="text-synopsis">
-            <p class="synopsis-p">
-                <strong>Vessel Speed Over Ground (SOG) Curve Analysis:</strong>
-                Based on empirical Kwon hydrodynamic modeling for loaded commercial vessels, the vessel's base design speed of <strong>${commandedSpeed.toFixed(1)} kts</strong> will experience environmental modulation resulting in an average SOG of <strong>${avgSog.toFixed(2)} kts</strong>. Total weather delay accumulated over the voyage is calculated at <strong>${weatherDelayHours.toFixed(1)} hours</strong>.
-            </p>
-            
-            <p class="synopsis-p"><strong>Specific Adverse Weather Intersections & Recommended Master Actions:</strong></p>
-            <ul class="advisory-list">
-                ${speedAdvisoryNarrative}
-            </ul>
+        <div class="chart-container-box">
+            <canvas id="performanceChart"></canvas>
+        </div>
 
-            <p class="synopsis-p" style="margin-top:10px;">
-                <strong>General Heavy Weather Recommendations:</strong>
-                Ensure daily sounding of peak and double-bottom tanks to minimize free surface effect. Adjust ballast condition if needed to ensure propeller immersion remains $>100\%$ to prevent governor racing and thermal engine cycling during following or quartering sea states.
-            </p>
+        <div class="chart-legend-guide">
+            <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height ($H_s$, m)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
         </div>
     </section>
 
@@ -559,6 +554,125 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         <strong>IMO SOLAS CHAPTER V / MARITIME ADVISORY COMPLIANCE:</strong> This Advanced Passage Weather & Routing Report was generated by WeatherPlanShip (@c.wijaya.t, GitHub: @rcwpt) based on numerical atmospheric and oceanographic wave models (ECMWF IFS, Global Wave Model). While prepared with rigorous mathematical precision, meteorological predictions remain subject to synoptic evolution. This document is intended as navigational decision support under IMO Resolution A.893(21) and does not supersede official NAVAREA warnings, ECDIS alerts, or the Master's overriding statutory authority and professional nautical judgment for the safety of life at sea.
     </footer>
 
+    <!-- Chart.js Performance Chart Initialization -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const ctx = document.getElementById('performanceChart').getContext('2d');
+                const labels = ${JSON.stringify(timeLabels)};
+                const sogData = ${JSON.stringify(sogArray)};
+                const windData = ${JSON.stringify(windArray)};
+                const waveData = ${JSON.stringify(waveArray)};
+                const currentData = ${JSON.stringify(currentArray)};
+                const designData = ${JSON.stringify(designSpeedArray)};
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'SOG (kts)',
+                                data: sogData,
+                                borderColor: '#dc2626',
+                                backgroundColor: 'rgba(220, 38, 38, 0.06)',
+                                borderWidth: 3.5,
+                                tension: 0.25,
+                                fill: false,
+                                yAxisID: 'ySpeed'
+                            },
+                            {
+                                label: 'Commanded Speed (${commandedSpeed.toFixed(1)} kts)',
+                                data: designData,
+                                borderColor: '#94a3b8',
+                                borderWidth: 1.5,
+                                borderDash: [4, 4],
+                                pointRadius: 0,
+                                fill: false,
+                                yAxisID: 'ySpeed'
+                            },
+                            {
+                                label: 'Wind Speed (kts)',
+                                data: windData,
+                                borderColor: '#16a34a',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                tension: 0.25,
+                                fill: false,
+                                yAxisID: 'ySpeed'
+                            },
+                            {
+                                label: 'Sig. Wave Height (m)',
+                                data: waveData,
+                                borderColor: '#2563eb',
+                                borderWidth: 2,
+                                borderDash: [2, 3],
+                                tension: 0.25,
+                                fill: false,
+                                yAxisID: 'yWave'
+                            },
+                            {
+                                type: 'bar',
+                                label: 'Current Factor (kts)',
+                                data: currentData,
+                                backgroundColor: currentData.map(v => v >= 0 ? 'rgba(22, 163, 74, 0.45)' : 'rgba(220, 38, 38, 0.45)'),
+                                borderColor: currentData.map(v => v >= 0 ? '#16a34a' : '#dc2626'),
+                                borderWidth: 1,
+                                yAxisID: 'ySpeed'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    font: { size: 10, weight: 'bold' },
+                                    usePointStyle: true,
+                                    padding: 14
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#0f172a',
+                                titleFont: { size: 11, weight: 'bold' },
+                                bodyFont: { size: 10 },
+                                padding: 8,
+                                cornerRadius: 5
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { color: '#e2e8f0' },
+                                ticks: { font: { size: 9 }, maxRotation: 45 }
+                            },
+                            ySpeed: {
+                                type: 'linear',
+                                position: 'left',
+                                title: { display: true, text: 'Speed / Velocity (Knots)', font: { size: 10.5, weight: 'bold' } },
+                                grid: { color: '#e2e8f0' },
+                                min: 0
+                            },
+                            yWave: {
+                                type: 'linear',
+                                position: 'right',
+                                title: { display: true, text: 'Sig. Wave Height (Meters)', font: { size: 10.5, weight: 'bold' } },
+                                grid: { drawOnChartArea: false },
+                                min: 0
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error('Chart.js render error:', e);
+            }
+        });
+    </script>
 </body>
 </html>`;
 }
