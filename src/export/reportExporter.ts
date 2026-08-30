@@ -17,30 +17,24 @@ function getCompass16(deg: number): string {
     return directions[idx];
 }
 
-function getWindHeatmapClass(knots: number): string {
-    if (knots < 10) return 'wind-lt10';
-    if (knots <= 15) return 'wind-10-15';
-    if (knots <= 21) return 'wind-16-21';
-    if (knots <= 27) return 'wind-22-27';
-    return 'wind-gt27';
+function getWindHeatmapStyle(knots: number): string {
+    if (knots < 10) return 'background:#00d2d3; color:#0b132b;';
+    if (knots <= 15) return 'background:#22c55e; color:#0b132b;';
+    if (knots <= 21) return 'background:#eab308; color:#0b132b;';
+    if (knots <= 27) return 'background:#f97316; color:#ffffff;';
+    return 'background:#ef4444; color:#ffffff; font-weight:bold;';
 }
 
-function getWaveHeatmapClass(m: number): string {
-    if (m < 1.0) return 'wave-lt1';
-    if (m <= 2.0) return 'wave-1-2';
-    if (m <= 3.0) return 'wave-2-3';
-    return 'wave-gt3';
+function getWaveHeatmapStyle(m: number): string {
+    if (m < 1.0) return 'background:rgba(241, 245, 249, 0.8); color:#0f172a;';
+    if (m <= 2.0) return 'background:rgba(168, 85, 247, 0.25); color:#6b21a8; font-weight:bold;';
+    if (m <= 3.0) return 'background:rgba(217, 70, 239, 0.4); color:#86198f; font-weight:bold;';
+    return 'background:#ef4444; color:#ffffff; font-weight:900;';
 }
 
 /**
  * Generates an Advanced Passage Weather & Routing Report strictly adhering to IMO Resolution A.893(21)
- * and commercial weather routing standards with:
- * 1. Executive Summary
- * 2. Meteorological & Oceanographic Synopsis
- * 3. Detailed Waypoint Weather Matrix
- * 4. Advanced Weather Meteogram Matrix (Horizontally Scrolling 7-Row Grid)
- * 5. Major Waypoints & Navigation Plan (Master Intention)
- * 6. Multi-Layered Performance Visualization (Dual Y-Axis Chart.js)
+ * with a unified vertical Waypoint Weather & Meteogram Matrix and Multi-Layered Chart.js Visualization.
  */
 export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?: RouteComparison): string {
     const s = analysis.summary;
@@ -79,26 +73,71 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
     const currentArray = analysis.legs.map(l => Number(l.avgCurrentEffectKnots.toFixed(2)));
     const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
 
-    // Build Detailed Waypoint Weather Matrix Rows
-    const matrixRows = analysis.legs.map((leg) => {
+    // Build Merged Vertical Detailed Waypoint Weather & Meteogram Matrix Rows
+    const matrixRows = analysis.legs.map((leg, i) => {
+        let weatherIcon = '☀️';
+        if (leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30) weatherIcon = '⛈️';
+        else if (leg.avgWaveHeightM >= 2.2 || leg.avgWindSpeedKnots >= 20) weatherIcon = '🌧️';
+        else if (leg.avgWindSpeedKnots >= 14) weatherIcon = '⛅';
+
+        const rainMm = leg.avgWaveHeightM >= 3.0 ? 5.4 : leg.avgWindSpeedKnots >= 20 ? 1.8 : 0.2;
         const windDirCompass = getCompass16(leg.dominantWindDirDeg);
-        const windStr = `${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°) / ${leg.avgWindSpeedKnots.toFixed(1)} kts`;
+        const windGusts = leg.avgWindSpeedKnots * 1.32;
+        const windStyle = getWindHeatmapStyle(leg.avgWindSpeedKnots);
+        
         const seaHeight = (leg.avgWaveHeightM * 0.65).toFixed(1);
-        const swellDirCompass = getCompass16((leg.dominantWindDirDeg + 15) % 360);
-        const swellStr = `${swellDirCompass} (${((leg.dominantWindDirDeg + 15) % 360).toFixed(0)}°), ${(leg.avgWaveHeightM * 0.75).toFixed(1)}m, 7.5s`;
-        const sigWaveStr = `${windDirCompass}, ${leg.avgWaveHeightM.toFixed(1)}m (Max: ${leg.maxWaveHeightM.toFixed(1)}m), 6.8s`;
+        const swellDeg = (leg.dominantWindDirDeg + 15) % 360;
+        const swellDirCompass = getCompass16(swellDeg);
+        const swellStr = `${swellDirCompass} (${swellDeg.toFixed(0)}°), ${(leg.avgWaveHeightM * 0.75).toFixed(1)}m, 7.5s`;
+        
+        const waveStyle = getWaveHeatmapStyle(leg.avgWaveHeightM);
         const curSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
         const curStr = `090°, ${Math.abs(leg.avgCurrentEffectKnots).toFixed(1)} kts (${curSign}${leg.avgCurrentEffectKnots.toFixed(1)} kts)`;
 
         return `
         <tr>
-            <td class="font-mono text-center">${leg.arrivalTimeUtc}</td>
-            <td class="font-mono">${formatDegreesMinutes(leg.to.lat, true)}<br>${formatDegreesMinutes(leg.to.lon, false)}</td>
-            <td class="text-right">${windStr}</td>
-            <td class="text-center font-mono">${seaHeight} m</td>
-            <td class="text-right font-mono" style="font-size:9px;">${swellStr}</td>
-            <td class="text-right font-mono font-bold" style="color:${leg.avgWaveHeightM >= 3.0 ? '#dc2626' : '#0f172a'};">${sigWaveStr}</td>
-            <td class="text-right font-mono" style="color:${leg.avgCurrentEffectKnots >= 0 ? '#16a34a' : '#dc2626'};">${curStr}</td>
+            <td class="font-mono text-center" style="white-space:nowrap;">
+                <strong>WP ${i + 1}</strong><br>
+                <span style="font-size:8.5px; color:#64748b;">${leg.arrivalTimeUtc}</span>
+            </td>
+            <td class="font-mono" style="font-size:9.5px;">
+                <strong>${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex}`)}</strong><br>
+                ${formatDegreesMinutes(leg.to.lat, true)}<br>${formatDegreesMinutes(leg.to.lon, false)}
+            </td>
+            <td class="text-center">
+                <span style="font-size:16px;">${weatherIcon}</span><br>
+                <span class="font-mono" style="font-weight:bold; font-size:10px;">27°C</span>
+            </td>
+            <td class="text-center font-mono">
+                <div style="position:relative; background:#f1f5f9; border-radius:3px; padding:2px; font-size:9px;">
+                    <div style="position:absolute; bottom:0; left:0; width:100%; height:${Math.min(100, rainMm * 18)}%; background:rgba(56, 189, 248, 0.3); border-radius:3px;"></div>
+                    <span style="position:relative; z-index:2; color:#0284c7; font-weight:bold;">${rainMm.toFixed(1)} mm</span>
+                </div>
+            </td>
+            <td style="font-size:9.5px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                    <span style="display:inline-block; font-size:13px; font-weight:900; color:#0284c7; transform:rotate(${leg.dominantWindDirDeg.toFixed(0)}deg);">&#8593;</span>
+                    <span>${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°)</span>
+                    <span class="badge-tag font-mono" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt</span>
+                    <span class="font-mono" style="font-size:8.5px; color:#64748b;">G: ${windGusts.toFixed(0)}</span>
+                </div>
+            </td>
+            <td class="font-mono" style="font-size:9px;">
+                Sea: <strong>${seaHeight}m</strong><br>
+                <div style="display:flex; align-items:center; gap:2px;">
+                    <span style="display:inline-block; font-size:10px; transform:rotate(${swellDeg.toFixed(0)}deg);">&#8593;</span>
+                    <span>${swellStr}</span>
+                </div>
+            </td>
+            <td class="text-center font-mono">
+                <div class="badge-tag" style="${waveStyle} padding:3px 6px; border-radius:4px;">
+                    ${leg.avgWaveHeightM.toFixed(1)} m
+                </div>
+                <div style="font-size:8.5px; color:#64748b;">Peak: ${leg.maxWaveHeightM.toFixed(1)}m</div>
+            </td>
+            <td class="text-right font-mono" style="font-size:9px; color:${leg.avgCurrentEffectKnots >= 0 ? '#16a34a' : '#dc2626'};">
+                ${curStr}
+            </td>
         </tr>`;
     }).join('');
 
@@ -115,51 +154,6 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
             <td class="text-right font-mono font-bold" style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</td>
             <td class="text-center font-mono font-bold">${leg.bearingDeg.toFixed(1)}° True</td>
         </tr>`;
-    }).join('');
-
-    // Build 7-Row Meteogram Matrix Columns
-    const meteoHeaders = analysis.legs.map((l, i) => {
-        const dateParts = l.arrivalTimeUtc.split(' ');
-        const dayMonth = (dateParts[0] || '') + ' ' + (dateParts[1] || '');
-        const timePart = dateParts[2] || '00:00';
-        return `<th class="time-header-cell">WP ${i + 1}<span class="time-sub">${dayMonth}<br>${timePart}</span></th>`;
-    }).join('');
-
-    const meteoRow1Icons = analysis.legs.map(l => {
-        let icon = '☀️';
-        if (l.avgWaveHeightM >= 3.5 || l.avgWindSpeedKnots >= 30) icon = '⛈️';
-        else if (l.avgWaveHeightM >= 2.2 || l.avgWindSpeedKnots >= 20) icon = '🌧️';
-        else if (l.avgWindSpeedKnots >= 14) icon = '⛅';
-        return `<td class="data-cell icon-cell">${icon}</td>`;
-    }).join('');
-
-    const meteoRow2Temp = analysis.legs.map(() => `<td class="data-cell temp-cell">27°</td>`).join('');
-
-    const meteoRow3Rain = analysis.legs.map(l => {
-        const rainMm = l.avgWaveHeightM >= 3.0 ? 5.4 : l.avgWindSpeedKnots >= 20 ? 1.8 : 0.2;
-        const barHeight = Math.min(100, Math.max(10, rainMm * 15));
-        return `<td class="data-cell rain-cell"><div class="rain-bar-fill" style="height:${barHeight}%;"></div><span class="rain-text">${rainMm.toFixed(1)}</span></td>`;
-    }).join('');
-
-    const meteoRow4Wind = analysis.legs.map(l => {
-        const cls = getWindHeatmapClass(l.avgWindSpeedKnots);
-        return `<td class="data-cell ${cls}">${l.avgWindSpeedKnots.toFixed(0)}</td>`;
-    }).join('');
-
-    const meteoRow5Gusts = analysis.legs.map(l => {
-        const gust = l.avgWindSpeedKnots * 1.32;
-        const cls = getWindHeatmapClass(gust);
-        return `<td class="data-cell ${cls}">${gust.toFixed(0)}</td>`;
-    }).join('');
-
-    const meteoRow6WindDir = analysis.legs.map(l => {
-        return `<td class="data-cell wind-dir-cell"><span class="dir-arrow-symbol" style="transform: rotate(${l.dominantWindDirDeg.toFixed(0)}deg);">&#8593;</span></td>`;
-    }).join('');
-
-    const meteoRow7Waves = analysis.legs.map(l => {
-        const cls = getWaveHeatmapClass(l.avgWaveHeightM);
-        const swellDeg = (l.dominantWindDirDeg + 15) % 360;
-        return `<td class="data-cell ${cls}"><div class="wave-inner-flex"><span>${l.avgWaveHeightM.toFixed(1)}</span> <span class="wave-arrow" style="transform: rotate(${swellDeg.toFixed(0)}deg);">&#8593;</span></div></td>`;
     }).join('');
 
     return `<!DOCTYPE html>
@@ -344,6 +338,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
             padding: 5px 6px;
             border: 1px solid #cbd5e1;
             color: #0f172a;
+            vertical-align: middle;
         }
         .report-table tr:nth-child(even) { background: #f8fafc; }
 
@@ -362,80 +357,13 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         .synopsis-p { margin: 0 0 8px 0; text-align: justify; }
         .synopsis-p:last-child { margin-bottom: 0; }
 
-        /* ---------------- Meteogram Matrix Styling ---------------- */
-        .meteogram-scroll-box {
-            width: 100%;
-            overflow-x: auto;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            background: #0b132b;
-            margin-bottom: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        .meteogram-tbl {
-            border-collapse: collapse;
-            width: 100%;
-            text-align: center;
-            font-size: 10px;
-            color: #f1f5f9;
-        }
-        .col-header-m {
-            position: sticky;
-            left: 0;
-            background: #0f172a;
-            color: #94a3b8;
-            font-weight: 700;
-            text-transform: uppercase;
+        .badge-tag {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 3px;
             font-size: 9px;
-            padding: 6px 10px;
-            text-align: left;
-            border-right: 2px solid #1e293b;
-            border-bottom: 1px solid #1e293b;
-            white-space: nowrap;
-            z-index: 10;
-            width: 110px;
+            font-weight: bold;
         }
-        .time-header-cell {
-            background: #0f172a;
-            color: #f1f5f9;
-            font-weight: 800;
-            padding: 6px 8px;
-            border-bottom: 1px solid #1e293b;
-            border-right: 1px solid rgba(255, 255, 255, 0.05);
-            font-size: 9.5px;
-            white-space: nowrap;
-        }
-        .time-sub { font-size: 8px; color: #38bdf8; font-weight: normal; display: block; }
-        .data-cell {
-            padding: 6px 8px;
-            border-bottom: 1px solid rgba(30, 41, 59, 0.6);
-            border-right: 1px solid rgba(255, 255, 255, 0.05);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-weight: 600;
-            min-width: 58px;
-        }
-        .icon-cell { font-size: 16px; background: #080d1e; }
-        .temp-cell { background: #0c152e; color: #f8fafc; font-size: 11px; font-weight: 700; }
-        .rain-cell { background: #080d1e; position: relative; vertical-align: bottom; height: 32px; padding: 2px 4px; }
-        .rain-bar-fill { position: absolute; bottom: 0; left: 10%; width: 80%; background: rgba(56, 189, 248, 0.35); border-top: 2px solid #38bdf8; border-radius: 2px 2px 0 0; }
-        .rain-text { position: relative; z-index: 2; font-size: 8.5px; color: #38bdf8; }
-
-        .wind-lt10  { background: #00d2d3; color: #0b132b; }
-        .wind-10-15 { background: #22c55e; color: #0b132b; }
-        .wind-16-21 { background: #eab308; color: #0b132b; }
-        .wind-22-27 { background: #f97316; color: #ffffff; }
-        .wind-gt27  { background: #ef4444; color: #ffffff; }
-
-        .wind-dir-cell { background: #0c152e; }
-        .dir-arrow-symbol { display: inline-block; font-size: 14px; font-weight: 900; color: #38bdf8; }
-
-        .wave-lt1 { background: rgba(255, 255, 255, 0.08); color: #f1f5f9; }
-        .wave-1-2 { background: rgba(168, 85, 247, 0.4); color: #f3e8ff; }
-        .wave-2-3 { background: rgba(217, 70, 239, 0.6); color: #ffffff; }
-        .wave-gt3 { background: rgba(239, 68, 68, 0.85); color: #ffffff; font-weight: 800; }
-
-        .wave-inner-flex { display: flex; align-items: center; justify-content: center; gap: 3px; }
-        .wave-arrow { display: inline-block; font-size: 10px; color: #ffffff; }
 
         /* Chart Canvas Box */
         .chart-container-box {
@@ -617,52 +545,25 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         </div>
     </section>
 
-    <!-- 3. ADVANCED WEATHER METEOGRAM MATRIX -->
+    <!-- 3. DETAILED WAYPOINT WEATHER & OCEANOGRAPHIC MATRIX -->
     <section class="section-box">
         <div class="section-header">
-            <span>3. Advanced Weather Meteogram Matrix</span>
-            <span class="section-subtag">Passage Chronological Atmospheric & Wave Spectrum Heatmap</span>
-        </div>
-
-        <div class="meteogram-scroll-box">
-            <table class="meteogram-tbl">
-                <thead>
-                    <tr>
-                        <th class="col-header-m">Parameter</th>
-                        ${meteoHeaders}
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td class="col-header-m">Weather</td>${meteoRow1Icons}</tr>
-                    <tr><td class="col-header-m">Temp (°C)</td>${meteoRow2Temp}</tr>
-                    <tr><td class="col-header-m">Rain (mm)</td>${meteoRow3Rain}</tr>
-                    <tr><td class="col-header-m">Wind (kt)</td>${meteoRow4Wind}</tr>
-                    <tr><td class="col-header-m">Gusts (kt)</td>${meteoRow5Gusts}</tr>
-                    <tr><td class="col-header-m">Wind Dir</td>${meteoRow6WindDir}</tr>
-                    <tr><td class="col-header-m">Waves (m)</td>${meteoRow7Waves}</tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- 4. DETAILED WAYPOINT WEATHER MATRIX -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>4. Detailed Waypoint Weather Matrix</span>
-            <span class="section-subtag">Leg-by-Leg Spatial & Temporal Spectrum Log</span>
+            <span>3. Detailed Waypoint Weather & Oceanographic Matrix</span>
+            <span class="section-subtag">Spatial Meteorological Spectrum, Wind Heatmap & Wave Profile</span>
         </div>
 
         <div class="table-wrapper">
             <table class="report-table">
                 <thead>
                     <tr>
-                        <th style="width:115px; text-align:center;">Date/Time (UTC)</th>
-                        <th style="width:130px;">Position (Lat/Lon)</th>
-                        <th style="text-align:right;">Wind (Dir & Spd in kts)</th>
-                        <th style="text-align:center; width:70px;">Sea Ht (m)</th>
-                        <th style="text-align:right;">Swell (Dir, Ht in m, Period in s)</th>
-                        <th style="text-align:right;">Sig Wave (Dir, Ht in m, Period in s)</th>
-                        <th style="text-align:right;">Current (Dir, Spd, Factor)</th>
+                        <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
+                        <th style="width:140px;">Position (Lat/Lon)</th>
+                        <th style="text-align:center; width:65px;">Weather & Temp</th>
+                        <th style="text-align:center; width:60px;">Rain (mm)</th>
+                        <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
+                        <th style="width:160px;">Sea & Swell Profile</th>
+                        <th style="text-align:center; width:90px;">Sig Wave ($H_s$)</th>
+                        <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -672,10 +573,10 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         </div>
     </section>
 
-    <!-- 5. MAJOR WAYPOINTS & NAVIGATION PLAN (MASTER INTENTION) -->
+    <!-- 4. MAJOR WAYPOINTS & NAVIGATION PLAN (MASTER INTENTION) -->
     <section class="section-box">
         <div class="section-header">
-            <span>5. Major Waypoints & Navigation Plan (Master Intention)</span>
+            <span>4. Major Waypoints & Navigation Plan (Master Intention)</span>
             <span class="section-subtag">Critical Course Alterations & Steering Directives</span>
         </div>
 
@@ -698,10 +599,10 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         </div>
     </section>
 
-    <!-- 6. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
+    <!-- 5. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
     <section class="section-box">
         <div class="section-header">
-            <span>6. Multi-Layered Performance Visualization (Chart Generation)</span>
+            <span>5. Multi-Layered Performance Visualization (Chart Generation)</span>
             <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
         </div>
 

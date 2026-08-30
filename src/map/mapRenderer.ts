@@ -376,9 +376,6 @@ export class RouteMapRenderer {
         
         popup.setLatLng([wp.lat, wp.lon]).setContent(popupContent);
         popup.openOn(this.map);
-
-        // 4. Smooth Pan Map without altering user zoom
-        this.smoothPanTo(wp.lat, wp.lon);
     }
 
     public unhighlightWaypoint(): void {

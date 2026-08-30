@@ -45,7 +45,7 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(html).toContain('@c.wijaya.t');
         expect(html).toContain('@rcwpt');
         expect(html).toContain('Voyage Executive Summary');
-        expect(html).toContain('Detailed Waypoint Weather Matrix');
+        expect(html).toContain('Detailed Waypoint Weather');
         expect(html).toContain('Major Waypoints & Navigation Plan');
         expect(html).toContain('Multi-Layered Performance Visualization');
         expect(html).toContain('performanceChart');
