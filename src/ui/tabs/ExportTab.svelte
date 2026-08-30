@@ -45,6 +45,15 @@
         downloadFile(rtz, `${analysis.route.metadata.routeName}.rtz`, 'application/xml');
     }
 
+    let showPreviewModal: boolean = false;
+    let previewReportHtml: string = '';
+
+    function openReportPreview() {
+        if (!analysis) return;
+        previewReportHtml = generatePrintableReportHtml(analysis, comparison || undefined);
+        showPreviewModal = true;
+    }
+
     function printReport() {
         if (!analysis) return;
         const html = generatePrintableReportHtml(analysis, comparison || undefined);
@@ -77,10 +86,10 @@
 
             <div class="btn-group">
                 <button class="btn btn-action" on:click={printReport}>
-                    🖨️ PREVIEW & PRINT PASSAGE REPORT (PDF)
+                    🖨️ OPEN PASSAGE REPORT IN NEW TAB (PREVIEW & PRINT)
                 </button>
                 <button class="btn btn-secondary" on:click={downloadReportHtml} style="margin-top:6px;width:100%;">
-                    💾 Download Standalone HTML Report
+                    💾 Download Standalone HTML Report File
                 </button>
             </div>
         </div>

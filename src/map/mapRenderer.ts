@@ -4,6 +4,12 @@ import type { TropicalCyclone } from '../types/hazards';
 import { RISK_LEVEL_CONFIG } from '../hazards/riskScoring';
 import { map as windyMap, whenMapInitialized } from '@windy/map';
 
+export interface WaypointMapCallbacks {
+    onClick?: (wp: Waypoint, legIdx: number, legData?: LegAnalysis) => void;
+    onHover?: (wp: Waypoint, legIdx: number, legData?: LegAnalysis, clientX?: number) => void;
+    onLeave?: () => void;
+}
+
 /**
  * Handles Leaflet rendering for WeatherPlanShip on Windy's map and Standalone maps.
  */
@@ -12,13 +18,24 @@ export class RouteMapRenderer {
     private originalLayerGroup: any = null;
     private optimizedLayerGroup: any = null;
     private hazardLayerGroup: any = null;
+    private highlightLayerGroup: any = null;
+    
+    private markers: any[] = [];
+    private currentRoute: NormalizedRoute | null = null;
+    private currentAnalysis: RouteAnalysis | null = null;
+
     private pendingOriginalRoute: { route: NormalizedRoute; analysis?: RouteAnalysis } | null = null;
     private pendingOptimizedRoute: NormalizedRoute | null = null;
     private pendingHazards: TropicalCyclone[] | null = null;
-    private onWaypointClickCallback?: (wp: Waypoint, legIdx?: number, legData?: LegAnalysis) => void;
 
-    constructor(onWaypointClick?: (wp: Waypoint, legIdx?: number, legData?: LegAnalysis) => void) {
-        this.onWaypointClickCallback = onWaypointClick;
+    private callbacks: WaypointMapCallbacks = {};
+
+    constructor(callbacks?: WaypointMapCallbacks | ((wp: Waypoint, legIdx?: number, legData?: LegAnalysis) => void)) {
+        if (typeof callbacks === 'function') {
+            this.callbacks = { onClick: callbacks };
+        } else if (callbacks) {
+            this.callbacks = callbacks;
+        }
         this.initMap();
     }
 
@@ -38,6 +55,9 @@ export class RouteMapRenderer {
                 }
                 if (!this.hazardLayerGroup) {
                     this.hazardLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+                }
+                if (!this.highlightLayerGroup) {
+                    this.highlightLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
                 }
 
                 if (this.pendingOriginalRoute) {
@@ -83,6 +103,9 @@ export class RouteMapRenderer {
             if (!this.hazardLayerGroup) {
                 this.hazardLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
             }
+            if (!this.highlightLayerGroup) {
+                this.highlightLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+            }
             return true;
         }
         return false;
@@ -96,9 +119,12 @@ export class RouteMapRenderer {
         const L = (window as any).L || (window as any).leaflet;
         if (!this.originalLayerGroup) return;
 
+        this.currentRoute = route;
+        this.currentAnalysis = analysis || null;
         this.originalLayerGroup.clearLayers();
-        const latLngs = route.waypoints.map(wp => [wp.lat, wp.lon]);
+        this.markers = [];
 
+        const latLngs = route.waypoints.map(wp => [wp.lat, wp.lon]);
         if (latLngs.length === 0) return;
 
         const designSpeed = analysis?.summary.designSpeedKnots || (route.stats as any)?.designSpeedKnots || route.metadata?.designSpeedKnots || 14.0;
@@ -139,7 +165,7 @@ export class RouteMapRenderer {
             polyline.addTo(this.originalLayerGroup);
         }
 
-        // Render numbered waypoint markers with live hover tooltips & click handlers
+        // Render numbered waypoint markers with live hover & click handlers
         route.waypoints.forEach((wp, idx) => {
             const isStart = idx === 0;
             const isDest = idx === route.waypoints.length - 1;
@@ -154,7 +180,7 @@ export class RouteMapRenderer {
             }
 
             const markerHtml = `
-                <div class="custom-wp-pin" style="
+                <div class="custom-wp-pin" data-marker-idx="${idx}" style="
                     background: ${markerBg};
                     color: #0b132b;
                     font-weight: 800;
@@ -168,9 +194,9 @@ export class RouteMapRenderer {
                     border: 2px solid #ffffff;
                     box-shadow: 0 3px 10px rgba(0,0,0,0.8);
                     cursor: pointer;
-                    transition: transform 0.15s ease;
+                    transition: transform 0.15s ease, box-shadow 0.15s ease;
                 ">
-                    ${isStart ? 'S' : isDest ? 'D' : wp.index}
+                    ${isStart ? 'S' : isDest ? 'D' : wp.index || idx + 1}
                 </div>
             `;
 
@@ -182,60 +208,24 @@ export class RouteMapRenderer {
                 ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 })
                 : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 1000 });
             marker.addTo(this.originalLayerGroup);
-
-            // Detailed Interactive Tooltip on Hover
-            let tooltipContent = `
-                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #f1f5f9; min-width: 190px;">
-                    <div style="font-weight: 800; font-size: 12px; color: #00d2d3; border-bottom: 1px solid #334155; padding-bottom: 3px; margin-bottom: 4px; display: flex; justify-content: space-between;">
-                        <span>${wp.name || `Waypoint #${wp.index}`}</span>
-                        <span style="color: ${markerBg}; font-size: 10px;">${isStart ? 'START' : isDest ? 'DEST' : `WP ${wp.index}`}</span>
-                    </div>
-                    <div>🌐 Pos: <b>${wp.lat.toFixed(3)}°, ${wp.lon.toFixed(3)}°</b></div>
-            `;
-
-            if (legData) {
-                const sogDiff = legData.avgEstimatedSogKnots - designSpeed;
-                const sogSign = sogDiff >= 0 ? '+' : '';
-                const sogColor = sogDiff >= 0 ? '#10b981' : '#ef4444';
-                const currentSign = legData.avgCurrentEffectKnots >= 0 ? '+' : '';
-
-                tooltipContent += `
-                    <div style="margin-top: 4px; padding: 4px; background: rgba(0,0,0,0.3); border-radius: 4px;">
-                        <div>🚢 SOG: <b style="color:${sogColor}; font-size: 12px;">${legData.avgEstimatedSogKnots.toFixed(1)} kn</b> <span style="font-size: 10px; color:${sogColor};">(${sogSign}${sogDiff.toFixed(1)} kn vs design)</span></div>
-                        <div>💨 Wind: <b>${legData.avgWindSpeedKnots.toFixed(0)} kn</b> @ <b>${legData.dominantWindDirDeg.toFixed(0)}°</b></div>
-                        <div>🌊 Waves: <b>${legData.avgWaveHeightM.toFixed(1)} m</b> (Max: ${legData.maxWaveHeightM.toFixed(1)}m)</div>
-                        <div>🌊 Current: <b>${currentSign}${legData.avgCurrentEffectKnots.toFixed(1)} kn</b></div>
-                        <div>⏱️ ETA: <b>${legData.arrivalTimeUtc}</b></div>
-                    </div>
-                    <div style="margin-top: 4px; text-align: right;">
-                        <span style="background:${markerBg}; color:#0b132b; font-weight:bold; font-size:9px; padding:2px 6px; border-radius:3px;">
-                            ${legData.highestRisk}
-                        </span>
-                    </div>
-                `;
-            } else if (wp.legDistanceNm) {
-                tooltipContent += `
-                    <div style="margin-top: 3px; color: #38bdf8;">
-                        Next: <b>${wp.legDistanceNm.toFixed(1)} NM</b> @ <b>${wp.legBearingDeg?.toFixed(1)}°</b>
-                    </div>
-                    <div style="font-size: 9.5px; color: #94a3b8; margin-top: 3px; font-style: italic;">
-                        Click 'Analyze' in sidebar for live weather
-                    </div>
-                `;
-            }
-
-            tooltipContent += `</div>`;
-
-            marker.bindTooltip(tooltipContent, {
-                direction: 'top',
-                offset: [0, -14],
-                className: 'custom-leaflet-tooltip',
-                opacity: 0.95
-            });
+            this.markers.push(marker);
 
             marker.on('click', () => {
-                if (this.onWaypointClickCallback) {
-                    this.onWaypointClickCallback(wp, idx, legData);
+                if (this.callbacks.onClick) {
+                    this.callbacks.onClick(wp, idx, legData);
+                }
+            });
+
+            marker.on('mouseover', (e: any) => {
+                if (this.callbacks.onHover) {
+                    const clientX = e.originalEvent?.clientX || 0;
+                    this.callbacks.onHover(wp, idx, legData, clientX);
+                }
+            });
+
+            marker.on('mouseout', () => {
+                if (this.callbacks.onLeave) {
+                    this.callbacks.onLeave();
                 }
             });
         });
@@ -250,6 +240,77 @@ export class RouteMapRenderer {
             }
         } catch (e) {
             // Map not ready
+        }
+    }
+
+    public highlightWaypoint(idx: number, isLocked = false): void {
+        if (!this.ensureMap() || !this.currentRoute || !this.currentRoute.waypoints[idx]) return;
+        const L = (window as any).L || (window as any).leaflet;
+        if (!L || !this.highlightLayerGroup) return;
+
+        this.highlightLayerGroup.clearLayers();
+        const wp = this.currentRoute.waypoints[idx];
+
+        // 1. Radar Pulse Circle
+        const pulseColor = isLocked ? '#10b981' : '#00d2d3';
+        const pulseCircle = typeof L.circle === 'function'
+            ? L.circle([wp.lat, wp.lon], {
+                radius: 20000,
+                color: pulseColor,
+                fillColor: pulseColor,
+                fillOpacity: 0.2,
+                weight: 2,
+                dashArray: '3, 4'
+            })
+            : new L.Circle([wp.lat, wp.lon], {
+                radius: 20000,
+                color: pulseColor,
+                fillColor: pulseColor,
+                fillOpacity: 0.2,
+                weight: 2,
+                dashArray: '3, 4'
+            });
+        pulseCircle.addTo(this.highlightLayerGroup);
+
+        // 2. Crosshair Indicator
+        const crosshairHtml = `
+            <div style="
+                position: relative;
+                width: 48px;
+                height: 48px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+            ">
+                <div style="position: absolute; width: 44px; height: 44px; border: 2px solid ${pulseColor}; border-radius: 50%; box-shadow: 0 0 16px ${pulseColor}; animation: pulseRing 1.5s infinite;"></div>
+                <div style="position: absolute; width: 1px; height: 48px; background: ${pulseColor}; opacity: 0.8;"></div>
+                <div style="position: absolute; width: 48px; height: 1px; background: ${pulseColor}; opacity: 0.8;"></div>
+            </div>
+        `;
+
+        const crosshairIcon = typeof L.divIcon === 'function'
+            ? L.divIcon({ html: crosshairHtml, className: 'map-crosshair-icon', iconSize: [48, 48], iconAnchor: [24, 24] })
+            : new L.DivIcon({ html: crosshairHtml, className: 'map-crosshair-icon', iconSize: [48, 48], iconAnchor: [24, 24] });
+
+        const crosshairMarker = typeof L.marker === 'function'
+            ? L.marker([wp.lat, wp.lon], { icon: crosshairIcon, zIndexOffset: 99999 })
+            : new L.Marker([wp.lat, wp.lon], { icon: crosshairIcon, zIndexOffset: 99999 });
+        crosshairMarker.addTo(this.highlightLayerGroup);
+
+        // 3. Smooth Pan Map without altering user zoom
+        this.smoothPanTo(wp.lat, wp.lon);
+    }
+
+    public unhighlightWaypoint(): void {
+        if (this.highlightLayerGroup) {
+            this.highlightLayerGroup.clearLayers();
+        }
+    }
+
+    public smoothPanTo(lat: number, lon: number): void {
+        if (this.map && typeof this.map.panTo === 'function') {
+            this.map.panTo([lat, lon], { animate: true, duration: 0.35 });
         }
     }
 
@@ -305,13 +366,6 @@ export class RouteMapRenderer {
                 ? L.marker([wp.lat, wp.lon], { icon, zIndexOffset: 900 })
                 : new L.Marker([wp.lat, wp.lon], { icon, zIndexOffset: 900 });
             marker.addTo(this.optimizedLayerGroup);
-
-            marker.bindPopup(`
-                <div style="font-family:sans-serif;font-size:12px;color:#0f172a;padding:4px;">
-                    <div style="font-weight:bold;color:#10b981;">Optimized WP #${wp.index}</div>
-                    <div>Lat: ${wp.lat.toFixed(4)}°, Lon: ${wp.lon.toFixed(4)}°</div>
-                </div>
-            `);
         });
     }
 
@@ -383,6 +437,7 @@ export class RouteMapRenderer {
         if (this.originalLayerGroup) this.originalLayerGroup.clearLayers();
         if (this.optimizedLayerGroup) this.optimizedLayerGroup.clearLayers();
         if (this.hazardLayerGroup) this.hazardLayerGroup.clearLayers();
+        if (this.highlightLayerGroup) this.highlightLayerGroup.clearLayers();
     }
 
     public destroy(): void {
@@ -392,6 +447,7 @@ export class RouteMapRenderer {
                 if (this.originalLayerGroup) this.map.removeLayer(this.originalLayerGroup);
                 if (this.optimizedLayerGroup) this.map.removeLayer(this.optimizedLayerGroup);
                 if (this.hazardLayerGroup) this.map.removeLayer(this.hazardLayerGroup);
+                if (this.highlightLayerGroup) this.map.removeLayer(this.highlightLayerGroup);
             } catch (e) {}
         }
         this.map = null;
