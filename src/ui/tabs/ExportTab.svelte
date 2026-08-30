@@ -57,10 +57,10 @@
     function printReport() {
         if (!analysis) return;
         const html = generatePrintableReportHtml(analysis, comparison || undefined);
-        const win = window.open('', '_blank');
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank');
         if (win) {
-            win.document.write(html);
-            win.document.close();
             win.focus();
         }
     }
