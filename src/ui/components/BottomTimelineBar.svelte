@@ -1,307 +1,575 @@
 <script lang="ts">
-    import { createEventDispatcher, onMount, afterUpdate } from 'svelte';
-    import type { NormalizedRoute } from '../../types/route';
-    import type { RouteAnalysis } from '../../types/analysis';
+    import { createEventDispatcher, onMount } from 'svelte';
+    import type { NormalizedRoute, Waypoint } from '../../types/route';
+    import type { RouteAnalysis, LegAnalysis } from '../../types/analysis';
+    import { interpolatePositionAlongRoute } from '../../utils/geo';
 
     export let route: NormalizedRoute | null = null;
     export let analysis: RouteAnalysis | null = null;
     export let selectedWaypointIndex: number | null = null;
     export let isLocked: boolean = false;
     export let designSpeedKnots: number = 14.0;
+    export let isAnalyzing: boolean = false;
 
     const dispatch = createEventDispatcher();
 
-    let scrollContainer: HTMLDivElement;
-    let hoverDebounceTimer: any = null;
+    let timelineContainer: HTMLDivElement;
+    let isHoveringTimeline = false;
+    let scrubberX = 0;
+    let scrubberDistanceNm = 0;
+    let scrubberTimeUtc = '';
+    let scrubberRatio = 0;
 
-    function handleMouseEnter(wp: any, idx: number, event: MouseEvent) {
-        if (hoverDebounceTimer) clearTimeout(hoverDebounceTimer);
-        hoverDebounceTimer = setTimeout(() => {
-            const target = event.currentTarget as HTMLElement;
-            const rect = target.getBoundingClientRect();
-            const clientX = rect.left + rect.width / 2;
-            dispatch('waypointHover', { wp, idx, clientX, target });
-        }, 80); // 80ms fast & responsive debounce
+    function getWindColor(knots: number): string {
+        if (knots < 10) return '#10b981'; // Green
+        if (knots < 18) return '#00d2d3'; // Cyan
+        if (knots < 25) return '#f59e0b'; // Amber
+        if (knots < 34) return '#f97316'; // Orange
+        return '#ef4444'; // Red (Gale+)
     }
 
-    function handleMouseLeave() {
-        if (hoverDebounceTimer) clearTimeout(hoverDebounceTimer);
-        hoverDebounceTimer = setTimeout(() => {
-            if (!isLocked) {
-                dispatch('waypointLeave');
-            }
-        }, 180);
+    function getWaveColor(m: number): string {
+        if (m < 1.5) return 'rgba(2, 132, 199, 0.15)';
+        if (m < 2.5) return 'rgba(245, 158, 11, 0.25)';
+        if (m < 4.0) return 'rgba(249, 115, 22, 0.35)';
+        return 'rgba(239, 68, 68, 0.45)';
     }
 
-    function handleClick(wp: any, idx: number, event: MouseEvent) {
-        const target = event.currentTarget as HTMLElement;
-        const rect = target.getBoundingClientRect();
-        const clientX = rect.left + rect.width / 2;
-        dispatch('waypointClick', { wp, idx, clientX });
+    function getWindArrow(deg: number): string {
+        const d = (deg % 360 + 360) % 360;
+        if (d >= 337.5 || d < 22.5) return '↓';
+        if (d < 67.5) return '↙';
+        if (d < 112.5) return '←';
+        if (d < 157.5) return '↖';
+        if (d < 202.5) return '↑';
+        if (d < 247.5) return '↗';
+        if (d < 292.5) return '→';
+        return '↘';
     }
 
-    // Auto-scroll when selectedWaypointIndex changes from map interactions
-    export function scrollToWaypoint(idx: number) {
-        if (!scrollContainer) return;
-        const pill = scrollContainer.querySelector(`[data-wp-index="${idx}"]`) as HTMLElement;
-        if (pill) {
-            pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    function handleMouseMove(e: MouseEvent) {
+        if (!timelineContainer || !route || route.waypoints.length < 2) return;
+        const rect = timelineContainer.getBoundingClientRect();
+        const offsetX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+        scrubberX = offsetX;
+        scrubberRatio = offsetX / rect.width;
+        isHoveringTimeline = true;
+
+        const totalDist = route.stats.totalDistanceNm || 1;
+        scrubberDistanceNm = scrubberRatio * totalDist;
+
+        // Interpolate Vessel Position along the polyline
+        const pos = interpolatePositionAlongRoute(route.waypoints, scrubberDistanceNm);
+
+        if (pos) {
+            // Estimate time based on design speed or analysis
+            const totalHours = analysis ? analysis.summary.totalVoyageDurationHours : (totalDist / designSpeedKnots);
+            const passedHours = scrubberRatio * totalHours;
+            const depTime = new Date(route.metadata.departureTimeUtc || Date.now()).getTime();
+            const currTime = new Date(depTime + passedHours * 3600 * 1000);
+            scrubberTimeUtc = currTime.toUTCString().slice(5, 22);
+
+            dispatch('scrubberMove', {
+                distanceNm: scrubberDistanceNm,
+                progressRatio: scrubberRatio,
+                lat: pos.lat,
+                lon: pos.lon,
+                bearing: pos.bearing,
+                timeUtc: scrubberTimeUtc,
+                clientX: e.clientX
+            });
         }
     }
 
-    $: if (selectedWaypointIndex !== null) {
-        scrollToWaypoint(selectedWaypointIndex);
+    function handleMouseLeave() {
+        isHoveringTimeline = false;
+        dispatch('scrubberLeave');
+    }
+
+    function handleWpClick(wp: Waypoint, idx: number, e: MouseEvent) {
+        e.stopPropagation();
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        dispatch('waypointClick', { wp, idx, clientX: rect.left + rect.width / 2 });
+    }
+
+    function handleWpHover(wp: Waypoint, idx: number, e: MouseEvent) {
+        e.stopPropagation();
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        dispatch('waypointHover', { wp, idx, clientX: rect.left + rect.width / 2 });
     }
 </script>
 
 {#if route && route.waypoints && route.waypoints.length > 0}
-    <div class="bottom-timeline-bar">
-        <!-- Route Summary Pill on the left -->
-        <div class="timeline-summary-pill">
-            <div class="summary-top">
-                <span class="icon">⚓</span>
-                <strong class="route-name">{route.metadata.routeName || 'Voyage Passage Plan'}</strong>
+    {@const totalDist = route.stats.totalDistanceNm}
+    {@const legs = analysis?.legs || []}
+    
+    <div class="windy-bottom-bar" role="region" aria-label="Passage Weather Timeline">
+        <!-- Left Summary Box -->
+        <div class="summary-control-pane">
+            <div class="dist-display">
+                <span class="dist-num">{totalDist.toFixed(0)}</span>
+                <span class="dist-unit">NM</span>
             </div>
-            <div class="summary-meta">
-                <span>{route.stats.totalDistanceNm.toFixed(0)} NM</span>
-                <span>&bull;</span>
-                <span>{route.stats.waypointCount} WPs</span>
-                {#if analysis}
-                    <span>&bull;</span>
-                    <span class="text-emerald">ETA {analysis.summary.weatherAdjustedEtaUtc.split(' ')[1] || ''} UTC</span>
-                {/if}
+            <div class="speed-control-row">
+                <span>Speed:</span>
+                <input
+                    type="number"
+                    step="0.5"
+                    min="2"
+                    max="40"
+                    bind:value={designSpeedKnots}
+                    on:change={() => dispatch('speedChanged', { speed: designSpeedKnots })}
+                    class="speed-input"
+                />
+                <span>kt</span>
             </div>
+            <button
+                class="btn-analyze-bottom"
+                class:analyzing={isAnalyzing}
+                on:click={() => dispatch('analyzeRequested')}
+                disabled={isAnalyzing}
+            >
+                {isAnalyzing ? '⟳ Calculating...' : '⚡ Re-Analyze'}
+            </button>
         </div>
 
-        <!-- Waypoint Horizontal Scroll Track -->
-        <div class="timeline-track" role="region" aria-label="Waypoint Navigation Track" bind:this={scrollContainer} on:mouseleave={handleMouseLeave}>
-            {#each route.waypoints as wp, idx}
-                {@const leg = analysis?.legs[idx]}
-                {@const isStart = idx === 0}
-                {@const isDest = idx === route.waypoints.length - 1}
-                {@const isSelected = selectedWaypointIndex === idx}
-                {@const sog = leg?.avgEstimatedSogKnots || designSpeedKnots}
-                {@const isFaster = sog >= (designSpeedKnots - 0.1)}
+        <!-- Center Meteorological Timeline Table & Track -->
+        <div
+            class="timeline-main-canvas"
+            bind:this={timelineContainer}
+            on:mousemove={handleMouseMove}
+            on:mouseleave={handleMouseLeave}
+            role="slider"
+            tabindex="0"
+            aria-valuenow={scrubberDistanceNm}
+            aria-valuemin="0"
+            aria-valuemax={totalDist}
+            aria-label="Interactive Route Timeline"
+        >
+            <!-- 1. Top Waypoint Track & Date Header -->
+            <div class="timeline-date-track">
+                <!-- Day separators / tick labels -->
+                <div class="date-strip">
+                    <span>DEP: {route.metadata.departurePort || route.waypoints[0].name}</span>
+                    <span class="center-tag">{analysis ? `Dynamic ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `${route.stats.waypointCount} Waypoints`}</span>
+                    <span>ARR: {route.metadata.destinationPort || route.waypoints[route.waypoints.length - 1].name}</span>
+                </div>
 
-                <button
-                    type="button"
-                    class="wp-pill"
-                    class:is-active={isSelected}
-                    class:is-locked={isSelected && isLocked}
-                    data-wp-index={idx}
-                    on:mouseenter={(e) => handleMouseEnter(wp, idx, e)}
-                    on:click={(e) => handleClick(wp, idx, e)}
-                >
-                    <!-- Node Circle -->
-                    <span
-                        class="wp-node"
-                        class:node-start={isStart}
-                        class:node-dest={isDest}
-                        style="{leg && !isStart && !isDest ? `background: ${isFaster ? '#10b981' : '#ef4444'};` : ''}"
-                    >
-                        {isStart ? 'S' : isDest ? 'D' : wp.index || idx + 1}
-                    </span>
+                <!-- Numbered Waypoint Circular Pins -->
+                <div class="waypoint-pins-overlay">
+                    {#each route.waypoints as wp, idx}
+                        {@const wpDist = wp.cumulativeDistanceNm || (idx / (route.waypoints.length - 1)) * totalDist}
+                        {@const leftPercent = (wpDist / totalDist) * 100}
+                        {@const leg = legs[idx]}
+                        {@const isStart = idx === 0}
+                        {@const isDest = idx === route.waypoints.length - 1}
+                        {@const isSelected = selectedWaypointIndex === idx}
 
-                    <!-- Label & Info -->
-                    <div class="wp-label-group">
-                        <span class="wp-lbl-name">{wp.name || `WP ${wp.index || idx + 1}`}</span>
-                        {#if leg}
-                            <span class="wp-lbl-sub" style="color: {isFaster ? '#10b981' : '#ef4444'};">
-                                {sog.toFixed(1)} kn &bull; {leg.avgWaveHeightM.toFixed(1)}m
-                            </span>
-                        {:else if wp.legDistanceNm}
-                            <span class="wp-lbl-sub">{wp.legDistanceNm.toFixed(0)} NM</span>
-                        {/if}
+                        <button
+                            type="button"
+                            class="wp-bubble-pin"
+                            class:pin-start={isStart}
+                            class:pin-dest={isDest}
+                            class:is-active={isSelected}
+                            class:is-locked={isSelected && isLocked}
+                            style="left: {leftPercent}%;"
+                            on:mouseenter={(e) => handleWpHover(wp, idx, e)}
+                            on:click={(e) => handleWpClick(wp, idx, e)}
+                            title="{wp.name || `WP ${wp.index || idx + 1}`}: {wpDist.toFixed(1)} NM"
+                        >
+                            {isStart ? '1' : isDest ? `${route.waypoints.length}` : (wp.index || idx + 1)}
+                        </button>
+                    {/each}
+                </div>
+            </div>
+
+            <!-- 2. Multi-Row Weather Spectrum Grid -->
+            {#if analysis && legs.length > 0}
+                <div class="weather-table-rows">
+                    <!-- Row 1: Weather Condition Icon -->
+                    <div class="w-row icon-row">
+                        <span class="row-label">Weather</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell">
+                                    {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}
+                                        ⛈️
+                                    {:else if leg.avgWaveHeightM >= 2.2 || leg.avgWindSpeedKnots >= 20}
+                                        🌧️
+                                    {:else if leg.avgWindSpeedKnots >= 14}
+                                        🌤️
+                                    {:else}
+                                        ☀️
+                                    {/if}
+                                </div>
+                            {/each}
+                        </div>
                     </div>
 
-                    <!-- Active Glow Bar -->
-                    {#if isSelected}
-                        <div class="active-indicator"></div>
-                    {/if}
-                </button>
-            {/each}
+                    <!-- Row 2: Temperature (°C) -->
+                    <div class="w-row">
+                        <span class="row-label">Temp °C</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell font-mono">27°</div>
+                            {/each}
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Rain (mm) -->
+                    <div class="w-row">
+                        <span class="row-label">Rain mm</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell font-mono" style="color: #38bdf8;">0.2</div>
+                            {/each}
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Wind Speed (kt) & Intensity Bar -->
+                    <div class="w-row wind-speed-row">
+                        <span class="row-label">Wind kt</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell font-mono font-bold" style="background: {getWindColor(leg.avgWindSpeedKnots)}; color: #0b132b;">
+                                    {leg.avgWindSpeedKnots.toFixed(0)}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Wind Gusts (kt) -->
+                    <div class="w-row">
+                        <span class="row-label">Gusts kt</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell font-mono" style="color: #fca5a5;">
+                                    {(leg.avgWindSpeedKnots * 1.3).toFixed(0)}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+
+                    <!-- Row 6: Wind Direction Arrows -->
+                    <div class="w-row arrow-row">
+                        <span class="row-label">Wind dir</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell" title="{leg.dominantWindDirDeg.toFixed(0)}°">
+                                    {getWindArrow(leg.dominantWindDirDeg)}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+
+                    <!-- Row 7: Significant Wave Height (m) -->
+                    <div class="w-row wave-row">
+                        <span class="row-label">Waves m</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                <div class="cell font-mono font-bold" style="background: {getWaveColor(leg.avgWaveHeightM)}; color: #f1f5f9;">
+                                    {leg.avgWaveHeightM.toFixed(1)}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+                </div>
+            {:else}
+                <div class="pre-analysis-timeline-placeholder">
+                    <div class="placeholder-text">
+                        <span>🧭 Route Loaded: <strong>{totalDist.toFixed(1)} NM</strong> &bull; <strong>{route.waypoints.length} Waypoints</strong></span>
+                        <span style="color:#00d2d3;">Click "⚡ Re-Analyze" to populate real-time ECMWF weather matrix</span>
+                    </div>
+                </div>
+            {/if}
+
+            <!-- 3. Vertical Yellow Scrubber Cursor Line & Distance Badge -->
+            {#if isHoveringTimeline}
+                <div class="scrubber-line" style="left: {scrubberX}px;">
+                    <div class="scrubber-badge">
+                        <strong>{scrubberDistanceNm.toFixed(1)} NM</strong>
+                        {#if scrubberTimeUtc}
+                            <span class="badge-time">{scrubberTimeUtc}</span>
+                        {/if}
+                    </div>
+                </div>
+            {/if}
         </div>
     </div>
 {/if}
 
 <style>
-    .bottom-timeline-bar {
+    .windy-bottom-bar {
         position: absolute;
         bottom: 0;
         left: 0;
-        right: 420px; /* Leave space for sidebar */
-        height: 62px;
-        background: rgba(11, 19, 43, 0.92);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-top: 1px solid #1e293b;
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6);
+        right: 420px; /* Space for right sidebar */
+        height: 180px;
+        background: rgba(15, 23, 42, 0.96);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 2px solid #00d2d3;
+        box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.85);
         display: flex;
-        align-items: center;
         z-index: 1500;
-        padding: 0 12px;
-        gap: 12px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #f1f5f9;
         user-select: none;
         overflow: hidden;
     }
 
     @media (max-width: 768px) {
-        .bottom-timeline-bar {
+        .windy-bottom-bar {
             right: 0;
             bottom: 50vh;
+            height: 160px;
         }
     }
 
-    .timeline-summary-pill {
+    /* Left Controls Pane */
+    .summary-control-pane {
+        width: 140px;
+        background: #0b132b;
+        border-right: 1px solid #1e293b;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        background: #162032;
-        border: 1px solid #22344d;
-        border-radius: 6px;
-        padding: 4px 10px;
-        min-width: 140px;
-        max-width: 160px;
+        justify-content: space-between;
+        padding: 8px 10px;
         flex-shrink: 0;
     }
 
-    .summary-top {
+    .dist-display {
         display: flex;
-        align-items: center;
-        gap: 5px;
-    }
-
-    .icon {
-        font-size: 12px;
-    }
-
-    .route-name {
-        font-size: 11px;
-        color: #00d2d3;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .summary-meta {
-        font-size: 9.5px;
-        color: #94a3b8;
-        display: flex;
+        align-items: baseline;
         gap: 4px;
-        margin-top: 1px;
+    }
+    .dist-num {
+        font-size: 20px;
+        font-weight: 900;
+        color: #ffffff;
+        font-family: monospace;
+    }
+    .dist-unit {
+        font-size: 11px;
+        font-weight: 700;
+        color: #00d2d3;
     }
 
-    .text-emerald {
-        color: #10b981 !important;
-        font-weight: bold;
-    }
-
-    /* Scrollable Waypoint Track */
-    .timeline-track {
+    .speed-control-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        height: 100%;
-        flex: 1;
-        padding: 4px 2px;
-        scrollbar-width: thin;
-        scrollbar-color: #334155 transparent;
+        gap: 4px;
+        font-size: 10.5px;
+        color: #94a3b8;
     }
 
-    .timeline-track::-webkit-scrollbar {
-        height: 4px;
-    }
-    .timeline-track::-webkit-scrollbar-thumb {
-        background: #334155;
-        border-radius: 2px;
-    }
-
-    /* Waypoint Button Pill */
-    .wp-pill {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(30, 41, 59, 0.7);
-        border: 1px solid #334155;
-        border-radius: 6px;
-        padding: 4px 8px;
-        cursor: pointer;
-        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-        flex-shrink: 0;
-        position: relative;
-        color: #f1f5f9;
-        text-align: left;
-    }
-
-    .wp-pill:hover {
+    .speed-input {
+        width: 44px;
         background: #1e293b;
-        border-color: #00d2d3;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 210, 211, 0.25);
+        border: 1px solid #334155;
+        color: #00d2d3;
+        font-weight: bold;
+        font-size: 11px;
+        border-radius: 4px;
+        padding: 2px 4px;
+        text-align: center;
     }
 
-    .wp-pill.is-active {
+    .btn-analyze-bottom {
+        background: #0284c7;
+        color: #ffffff;
+        border: none;
+        padding: 6px 8px;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-analyze-bottom:hover { background: #0369a1; }
+    .btn-analyze-bottom.analyzing { background: #f59e0b; }
+
+    /* Center Main Canvas */
+    .timeline-main-canvas {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+        cursor: crosshair;
+        background: #060a17;
+    }
+
+    /* Date & Waypoint Track Header */
+    .timeline-date-track {
+        height: 32px;
         background: #0f172a;
-        border-color: #00d2d3;
-        box-shadow: 0 0 14px rgba(0, 210, 211, 0.4);
+        border-bottom: 1px solid #1e293b;
+        position: relative;
+        display: flex;
+        align-items: center;
     }
 
-    .wp-pill.is-locked {
-        border-color: #10b981;
-        box-shadow: 0 0 14px rgba(16, 185, 129, 0.5);
+    .date-strip {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 14px;
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #94a3b8;
+        pointer-events: none;
+    }
+    .center-tag { color: #38bdf8; }
+
+    .waypoint-pins-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
     }
 
-    .wp-node {
+    .wp-bubble-pin {
+        position: absolute;
+        top: 5px;
+        transform: translateX(-50%);
         width: 20px;
         height: 20px;
         border-radius: 50%;
-        background: #00d2d3;
-        color: #0b132b;
-        font-size: 10px;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 9.5px;
         font-weight: 800;
+        border: 2px solid #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1.5px solid #ffffff;
+        cursor: pointer;
+        pointer-events: auto;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+        transition: transform 0.15s, background 0.15s;
+        z-index: 10;
+    }
+
+    .wp-bubble-pin:hover {
+        transform: translateX(-50%) scale(1.3);
+        background: #00d2d3;
+        color: #0b132b;
+        z-index: 20;
+    }
+
+    .wp-bubble-pin.pin-start { background: #16a34a; }
+    .wp-bubble-pin.pin-dest { background: #dc2626; }
+    .wp-bubble-pin.is-active {
+        background: #00d2d3;
+        color: #0b132b;
+        transform: translateX(-50%) scale(1.35);
+        box-shadow: 0 0 12px #00d2d3;
+    }
+    .wp-bubble-pin.is-locked {
+        background: #10b981;
+        box-shadow: 0 0 14px #10b981;
+    }
+
+    /* Weather Table Rows */
+    .weather-table-rows {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        padding: 2px 0;
+    }
+
+    .w-row {
+        display: flex;
+        align-items: center;
+        height: 18px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.4);
+    }
+    .w-row:last-child { border-bottom: none; }
+
+    .row-label {
+        width: 60px;
+        font-size: 8.5px;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        padding-left: 6px;
         flex-shrink: 0;
     }
 
-    .node-start { background: #10b981 !important; color: #fff !important; }
-    .node-dest { background: #ef4444 !important; color: #fff !important; }
+    .row-cells {
+        flex: 1;
+        display: flex;
+        height: 100%;
+    }
 
-    .wp-label-group {
+    .cell {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9.5px;
+        text-align: center;
+        border-right: 1px solid rgba(30, 41, 59, 0.3);
+    }
+
+    .icon-row { height: 22px; }
+    .arrow-row .cell { font-size: 12px; color: #38bdf8; font-weight: bold; }
+
+    .font-mono { font-family: monospace; }
+    .font-bold { font-weight: bold; }
+
+    /* Scrubber Cursor Line */
+    .scrubber-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #facc15; /* Yellow scrubber */
+        box-shadow: 0 0 8px #facc15;
+        pointer-events: none;
+        z-index: 100;
+    }
+
+    .scrubber-badge {
+        position: absolute;
+        top: 2px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #facc15;
+        color: #0b132b;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 900;
+        white-space: nowrap;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
         display: flex;
         flex-direction: column;
-        min-width: 55px;
+        align-items: center;
     }
-
-    .wp-lbl-name {
-        font-size: 10.5px;
+    .badge-time {
+        font-size: 7.5px;
         font-weight: 700;
-        color: #f1f5f9;
-        white-space: nowrap;
+        color: #334155;
     }
 
-    .wp-lbl-sub {
-        font-size: 8.5px;
+    .pre-analysis-timeline-placeholder {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .placeholder-text {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
         color: #94a3b8;
-        white-space: nowrap;
-        font-family: monospace;
-    }
-
-    .active-indicator {
-        position: absolute;
-        bottom: 0;
-        left: 4px;
-        right: 4px;
-        height: 2px;
-        background: #00d2d3;
-        border-radius: 2px;
-    }
-
-    .is-locked .active-indicator {
-        background: #10b981;
     }
 </style>

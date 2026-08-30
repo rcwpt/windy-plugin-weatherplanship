@@ -19,6 +19,7 @@ export class RouteMapRenderer {
     private optimizedLayerGroup: any = null;
     private hazardLayerGroup: any = null;
     private highlightLayerGroup: any = null;
+    private vesselLayerGroup: any = null;
     
     private markers: any[] = [];
     private currentRoute: NormalizedRoute | null = null;
@@ -58,6 +59,9 @@ export class RouteMapRenderer {
                 }
                 if (!this.highlightLayerGroup) {
                     this.highlightLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+                }
+                if (!this.vesselLayerGroup) {
+                    this.vesselLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
                 }
 
                 if (this.pendingOriginalRoute) {
@@ -105,6 +109,9 @@ export class RouteMapRenderer {
             }
             if (!this.highlightLayerGroup) {
                 this.highlightLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
+            }
+            if (!this.vesselLayerGroup) {
+                this.vesselLayerGroup = (typeof L.layerGroup === 'function' ? L.layerGroup() : new L.LayerGroup()).addTo(this.map);
             }
             return true;
         }
@@ -433,11 +440,85 @@ export class RouteMapRenderer {
         }
     }
 
+    public setVesselScrubberPosition(lat: number, lon: number, bearing: number, distanceNm: number, timeUtc: string): void {
+        if (!this.ensureMap()) return;
+        const L = (window as any).L || (window as any).leaflet;
+        if (!L || !this.vesselLayerGroup) return;
+
+        this.vesselLayerGroup.clearLayers();
+
+        // 1. Heading Beam Polyline
+        const beamDistNm = 12;
+        const rad = bearing * (Math.PI / 180);
+        const beamLat = lat + (beamDistNm / 60) * Math.cos(rad);
+        const beamLon = lon + (beamDistNm / (60 * Math.cos(lat * (Math.PI / 180)))) * Math.sin(rad);
+
+        const beamLine = typeof L.polyline === 'function'
+            ? L.polyline([[lat, lon], [beamLat, beamLon]], { color: '#facc15', weight: 2, dashArray: '3, 4', opacity: 0.85 })
+            : new L.Polyline([[lat, lon], [beamLat, beamLon]], { color: '#facc15', weight: 2, dashArray: '3, 4', opacity: 0.85 });
+        beamLine.addTo(this.vesselLayerGroup);
+
+        // 2. Rotating Vessel Marker
+        const shipSvg = `
+            <div style="
+                position: relative;
+                width: 36px;
+                height: 36px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+            ">
+                <div style="
+                    transform: rotate(${bearing}deg);
+                    font-size: 22px;
+                    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.9));
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                ">
+                    🚢
+                </div>
+                <div style="
+                    position: absolute;
+                    top: -24px;
+                    background: rgba(11, 19, 43, 0.92);
+                    border: 1px solid #facc15;
+                    color: #facc15;
+                    font-size: 9px;
+                    font-weight: 800;
+                    padding: 1px 6px;
+                    border-radius: 4px;
+                    white-space: nowrap;
+                    box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+                ">
+                    ${distanceNm.toFixed(1)} NM &bull; ${bearing.toFixed(0)}°
+                </div>
+            </div>
+        `;
+
+        const icon = typeof L.divIcon === 'function'
+            ? L.divIcon({ html: shipSvg, className: 'vessel-scrubber-marker', iconSize: [36, 36], iconAnchor: [18, 18] })
+            : new L.DivIcon({ html: shipSvg, className: 'vessel-scrubber-marker', iconSize: [36, 36], iconAnchor: [18, 18] });
+
+        const marker = typeof L.marker === 'function'
+            ? L.marker([lat, lon], { icon, zIndexOffset: 50000 })
+            : new L.Marker([lat, lon], { icon, zIndexOffset: 50000 });
+        marker.addTo(this.vesselLayerGroup);
+    }
+
+    public clearVesselScrubber(): void {
+        if (this.vesselLayerGroup) {
+            this.vesselLayerGroup.clearLayers();
+        }
+    }
+
     public clearAll(): void {
         if (this.originalLayerGroup) this.originalLayerGroup.clearLayers();
         if (this.optimizedLayerGroup) this.optimizedLayerGroup.clearLayers();
         if (this.hazardLayerGroup) this.hazardLayerGroup.clearLayers();
         if (this.highlightLayerGroup) this.highlightLayerGroup.clearLayers();
+        if (this.vesselLayerGroup) this.vesselLayerGroup.clearLayers();
     }
 
     public destroy(): void {
@@ -448,6 +529,7 @@ export class RouteMapRenderer {
                 if (this.optimizedLayerGroup) this.map.removeLayer(this.optimizedLayerGroup);
                 if (this.hazardLayerGroup) this.map.removeLayer(this.hazardLayerGroup);
                 if (this.highlightLayerGroup) this.map.removeLayer(this.highlightLayerGroup);
+                if (this.vesselLayerGroup) this.map.removeLayer(this.vesselLayerGroup);
             } catch (e) {}
         }
         this.map = null;

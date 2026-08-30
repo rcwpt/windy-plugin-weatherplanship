@@ -41,9 +41,12 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(csv).toContain('San Francisco');
 
         const html = generatePrintableReportHtml(analysis);
-        expect(html).toContain('WEATHERPLANSHIP');
+        expect(html).toContain('Advanced Passage Weather & Routing Report');
         expect(html).toContain('@c.wijaya.t');
         expect(html).toContain('@rcwpt');
-        expect(html).toContain('PASSAGE WEATHER PLAN');
+        expect(html).toContain('Voyage Executive Summary');
+        expect(html).toContain('Detailed Waypoint Weather Matrix');
+        expect(html).toContain('Major Waypoints & Navigation Plan');
+        expect(html).toContain('Speed Analysis & Performance Advisory');
     });
 });

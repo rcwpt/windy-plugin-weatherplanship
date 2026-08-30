@@ -268,6 +268,24 @@
         }
     }
 
+    function handleScrubberMove(e: CustomEvent<{ distanceNm: number; lat: number; lon: number; bearing: number; timeUtc: string }>) {
+        if (mapRenderer) {
+            mapRenderer.setVesselScrubberPosition(
+                e.detail.lat,
+                e.detail.lon,
+                e.detail.bearing,
+                e.detail.distanceNm,
+                e.detail.timeUtc
+            );
+        }
+    }
+
+    function handleScrubberLeave() {
+        if (mapRenderer) {
+            mapRenderer.clearVesselScrubber();
+        }
+    }
+
     function closePlugin() {
         try {
             const bcast = (window as any).W?.broadcast || (window as any).bcast;
@@ -410,9 +428,14 @@
         {selectedWaypointIndex}
         isLocked={!!lockedWaypoint}
         {designSpeedKnots}
+        {isAnalyzing}
         on:waypointHover={handleWaypointHover}
         on:waypointLeave={handleWaypointLeave}
         on:waypointClick={handleWaypointClick}
+        on:scrubberMove={handleScrubberMove}
+        on:scrubberLeave={handleScrubberLeave}
+        on:speedChanged={handleSpeedChanged}
+        on:analyzeRequested={runAnalysis}
     />
 {/if}
 

@@ -186,3 +186,36 @@ export function calculateBounds(points: LatLon[], marginDeg: number = 0.5) {
         maxLon: normalizeLongitude(maxLon + marginDeg)
     };
 }
+
+/**
+ * Finds the exact interpolated geographical position and course heading along a route given a target distance in NM.
+ */
+export function interpolatePositionAlongRoute(waypoints: LatLon[], targetDistanceNm: number): { lat: number; lon: number; bearing: number } | null {
+    if (!waypoints || waypoints.length === 0) return null;
+    if (waypoints.length === 1) return { lat: waypoints[0].lat, lon: waypoints[0].lon, bearing: 0 };
+    if (targetDistanceNm <= 0) {
+        const brng = calculateInitialBearingDeg(waypoints[0], waypoints[1]);
+        return { lat: waypoints[0].lat, lon: waypoints[0].lon, bearing: brng };
+    }
+
+    let accumulatedDistance = 0;
+    for (let i = 0; i < waypoints.length - 1; i++) {
+        const p1 = waypoints[i];
+        const p2 = waypoints[i + 1];
+        const legDist = calculateDistanceNm(p1, p2);
+
+        if (accumulatedDistance + legDist >= targetDistanceNm || i === waypoints.length - 2) {
+            const remainingDist = Math.max(0, targetDistanceNm - accumulatedDistance);
+            const fraction = legDist > 0 ? Math.min(1.0, remainingDist / legDist) : 0;
+            const pt = interpolateGreatCircle(p1, p2, fraction);
+            const brng = calculateInitialBearingDeg(p1, p2);
+            return { lat: pt.lat, lon: pt.lon, bearing: brng };
+        }
+        accumulatedDistance += legDist;
+    }
+
+    const last = waypoints[waypoints.length - 1];
+    const prev = waypoints[waypoints.length - 2];
+    return { lat: last.lat, lon: last.lon, bearing: calculateInitialBearingDeg(prev, last) };
+}
+
