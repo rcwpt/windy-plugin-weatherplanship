@@ -32,7 +32,8 @@ export function calculateSpeedEffect(
     profile: VesselProfile = DEFAULT_VESSEL_PROFILE,
     overrideDesignSpeed?: number
 ): SpeedAnalysisResult {
-    const designSpeed = overrideDesignSpeed !== undefined ? overrideDesignSpeed : profile.designSpeedKnots;
+    const rawSpeed = overrideDesignSpeed !== undefined && overrideDesignSpeed > 0 ? overrideDesignSpeed : profile.designSpeedKnots;
+    const designSpeed = Math.max(2.0, Math.min(40.0, Number(rawSpeed)));
     
     // 1. Current Effect (Vector resolution)
     const current = resolveCurrentComponents(
@@ -90,11 +91,13 @@ export function calculateSpeedEffect(
     const totalPenalties = Math.max(0, windPenaltyKnots + wavePenaltyKnots + swellPenaltyKnots);
     
     // Minimum steerageway baseline (ship does not stop dead in water unless extreme)
-    const minSteerage = Math.min(3.5, designSpeed * 0.3);
+    const minSteerage = Math.min(2.5, designSpeed * 0.35);
     const stw = Math.max(minSteerage, designSpeed - totalPenalties);
 
-    // 6. Final Estimated Speed Over Ground
-    const estimatedSog = Math.max(1.0, stw + current.alongTrackKnots);
+    // 6. Final Estimated Speed Over Ground with strict physical bounding
+    const maxCurrentAssist = Math.min(2.5, Math.max(-3.5, current.alongTrackKnots));
+    const maxPhysicalSog = Number((designSpeed * 1.15 + 1.5).toFixed(2));
+    const estimatedSog = Math.min(maxPhysicalSog, Math.max(1.0, stw + maxCurrentAssist));
 
     return {
         designSpeedKnots: Number(designSpeed.toFixed(2)),

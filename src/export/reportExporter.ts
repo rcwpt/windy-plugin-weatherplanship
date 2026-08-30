@@ -524,7 +524,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
 
         <div class="text-synopsis">
             <p class="synopsis-p">
-                <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Heights ($H_s$) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
+                <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Height (Hs) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
             </p>
             <p class="synopsis-p">
                 <strong>Environmental Thresholds & Severe Weather Warnings:</strong>
@@ -562,7 +562,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
                         <th style="text-align:center; width:60px;">Rain (mm)</th>
                         <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
                         <th style="width:160px;">Sea & Swell Profile</th>
-                        <th style="text-align:center; width:90px;">Sig Wave ($H_s$)</th>
+                        <th style="text-align:center; width:90px;">Sig. Wave (Hs, m)</th>
                         <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
                     </tr>
                 </thead>
@@ -614,7 +614,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
             <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height ($H_s$, m)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height (Hs, m)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
         </div>
     </section>

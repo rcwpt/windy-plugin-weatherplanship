@@ -7323,7 +7323,8 @@ const DEFAULT_VESSEL_PROFILE = {
  * All outputs are explicitly marked as empirical estimates.
  */
 function calculateSpeedEffect(vesselCourseDeg, weather, profile = DEFAULT_VESSEL_PROFILE, overrideDesignSpeed) {
-    const designSpeed = overrideDesignSpeed !== undefined ? overrideDesignSpeed : profile.designSpeedKnots;
+    const rawSpeed = overrideDesignSpeed !== undefined && overrideDesignSpeed > 0 ? overrideDesignSpeed : profile.designSpeedKnots;
+    const designSpeed = Math.max(2.0, Math.min(40.0, Number(rawSpeed)));
     // 1. Current Effect (Vector resolution)
     const current = resolveCurrentComponents(vesselCourseDeg, weather.currentSpeedKnots, weather.currentDirectionDeg);
     // 2. Relative Wind Analysis
@@ -7370,10 +7371,12 @@ function calculateSpeedEffect(vesselCourseDeg, weather, profile = DEFAULT_VESSEL
     // 5. Total environmental speed penalty through water
     const totalPenalties = Math.max(0, windPenaltyKnots + wavePenaltyKnots + swellPenaltyKnots);
     // Minimum steerageway baseline (ship does not stop dead in water unless extreme)
-    const minSteerage = Math.min(3.5, designSpeed * 0.3);
+    const minSteerage = Math.min(2.5, designSpeed * 0.35);
     const stw = Math.max(minSteerage, designSpeed - totalPenalties);
-    // 6. Final Estimated Speed Over Ground
-    const estimatedSog = Math.max(1.0, stw + current.alongTrackKnots);
+    // 6. Final Estimated Speed Over Ground with strict physical bounding
+    const maxCurrentAssist = Math.min(2.5, Math.max(-3.5, current.alongTrackKnots));
+    const maxPhysicalSog = Number((designSpeed * 1.15 + 1.5).toFixed(2));
+    const estimatedSog = Math.min(maxPhysicalSog, Math.max(1.0, stw + maxCurrentAssist));
     return {
         designSpeedKnots: Number(designSpeed.toFixed(2)),
         currentAlongTrackKnots: current.alongTrackKnots,
@@ -11844,7 +11847,7 @@ function generatePrintableReportHtml(analysis, comparison) {
 
         <div class="text-synopsis">
             <p class="synopsis-p">
-                <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Heights ($H_s$) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
+                <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Height (Hs) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
             </p>
             <p class="synopsis-p">
                 <strong>Environmental Thresholds & Severe Weather Warnings:</strong>
@@ -11882,7 +11885,7 @@ function generatePrintableReportHtml(analysis, comparison) {
                         <th style="text-align:center; width:60px;">Rain (mm)</th>
                         <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
                         <th style="width:160px;">Sea & Swell Profile</th>
-                        <th style="text-align:center; width:90px;">Sig Wave ($H_s$)</th>
+                        <th style="text-align:center; width:90px;">Sig. Wave (Hs, m)</th>
                         <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
                     </tr>
                 </thead>
@@ -11934,7 +11937,7 @@ function generatePrintableReportHtml(analysis, comparison) {
             <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height ($H_s$, m)</div>
+            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height (Hs, m)</div>
             <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
         </div>
     </section>
@@ -17188,7 +17191,7 @@ class RouteMapRenderer {
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10.5px;">
                     <div>💨 <strong>Wind:</strong> ${leg.avgWindSpeedKnots.toFixed(1)} kn (${leg.dominantWindDirDeg.toFixed(0)}°)</div>
-                    <div>🌊 <strong>Wave $H_s$:</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
+                    <div>🌊 <strong>Sig. Wave (Hs):</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
                     <div>🧭 <strong>Current:</strong> ${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kn</div>
                     <div>🌡️ <strong>Temp:</strong> 27°C</div>
                 </div>
@@ -17433,10 +17436,10 @@ const { console: console_1 } = globals;
 const file = "src\\plugin.svelte";
 
 function add_css(target) {
-	append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
 }
 
-// (275:39) 
+// (287:39) 
 function create_if_block_12(ctx) {
 	let span;
 
@@ -17445,7 +17448,7 @@ function create_if_block_12(ctx) {
 			span = element("span");
 			span.textContent = "✓ Analyzed";
 			attr_dev(span, "class", "status-badge badge-ready svelte-nhaxpk");
-			add_location(span, file, 320, 16, 8985);
+			add_location(span, file, 332, 16, 9501);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17461,14 +17464,14 @@ function create_if_block_12(ctx) {
 		block,
 		id: create_if_block_12.name,
 		type: "if",
-		source: "(275:39) ",
+		source: "(287:39) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (273:35) 
+// (285:35) 
 function create_if_block_11(ctx) {
 	let span;
 
@@ -17477,7 +17480,7 @@ function create_if_block_11(ctx) {
 			span = element("span");
 			span.textContent = "⟳ Optimizing A*...";
 			attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-			add_location(span, file, 318, 16, 8870);
+			add_location(span, file, 330, 16, 9386);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17493,14 +17496,14 @@ function create_if_block_11(ctx) {
 		block,
 		id: create_if_block_11.name,
 		type: "if",
-		source: "(273:35) ",
+		source: "(285:35) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (271:12) {#if isAnalyzing}
+// (283:12) {#if isAnalyzing}
 function create_if_block_10(ctx) {
 	let span;
 
@@ -17509,7 +17512,7 @@ function create_if_block_10(ctx) {
 			span = element("span");
 			span.textContent = "⟳ Weather API...";
 			attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-			add_location(span, file, 316, 16, 8761);
+			add_location(span, file, 328, 16, 9277);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17525,14 +17528,14 @@ function create_if_block_10(ctx) {
 		block,
 		id: create_if_block_10.name,
 		type: "if",
-		source: "(271:12) {#if isAnalyzing}",
+		source: "(283:12) {#if isAnalyzing}",
 		ctx
 	});
 
 	return block;
 }
 
-// (366:40) 
+// (378:40) 
 function create_if_block_9(ctx) {
 	let abouttab;
 	let current;
@@ -17565,14 +17568,14 @@ function create_if_block_9(ctx) {
 		block,
 		id: create_if_block_9.name,
 		type: "if",
-		source: "(366:40) ",
+		source: "(378:40) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (358:43) 
+// (370:43) 
 function create_if_block_8(ctx) {
 	let settingstab;
 	let current;
@@ -17623,14 +17626,14 @@ function create_if_block_8(ctx) {
 		block,
 		id: create_if_block_8.name,
 		type: "if",
-		source: "(358:43) ",
+		source: "(370:43) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (352:41) 
+// (364:41) 
 function create_if_block_7(ctx) {
 	let exporttab;
 	let current;
@@ -17677,14 +17680,14 @@ function create_if_block_7(ctx) {
 		block,
 		id: create_if_block_7.name,
 		type: "if",
-		source: "(352:41) ",
+		source: "(364:41) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (350:42) 
+// (362:42) 
 function create_if_block_6(ctx) {
 	let comparetab;
 	let current;
@@ -17725,14 +17728,14 @@ function create_if_block_6(ctx) {
 		block,
 		id: create_if_block_6.name,
 		type: "if",
-		source: "(350:42) ",
+		source: "(362:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (345:42) 
+// (357:42) 
 function create_if_block_5(ctx) {
 	let hazardtab;
 	let current;
@@ -17783,14 +17786,14 @@ function create_if_block_5(ctx) {
 		block,
 		id: create_if_block_5.name,
 		type: "if",
-		source: "(345:42) ",
+		source: "(357:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (343:38) 
+// (355:38) 
 function create_if_block_4(ctx) {
 	let etatab;
 	let current;
@@ -17831,14 +17834,14 @@ function create_if_block_4(ctx) {
 		block,
 		id: create_if_block_4.name,
 		type: "if",
-		source: "(343:38) ",
+		source: "(355:38) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (335:42) 
+// (347:42) 
 function create_if_block_3(ctx) {
 	let routingtab;
 	let current;
@@ -17889,14 +17892,14 @@ function create_if_block_3(ctx) {
 		block,
 		id: create_if_block_3.name,
 		type: "if",
-		source: "(335:42) ",
+		source: "(347:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (333:42) 
+// (345:42) 
 function create_if_block_2(ctx) {
 	let weathertab;
 	let current;
@@ -17937,14 +17940,14 @@ function create_if_block_2(ctx) {
 		block,
 		id: create_if_block_2.name,
 		type: "if",
-		source: "(333:42) ",
+		source: "(345:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (320:8) {#if activeTab === 'PLAN'}
+// (332:8) {#if activeTab === 'PLAN'}
 function create_if_block_1(ctx) {
 	let plantab;
 	let current;
@@ -18001,14 +18004,14 @@ function create_if_block_1(ctx) {
 		block,
 		id: create_if_block_1.name,
 		type: "if",
-		source: "(320:8) {#if activeTab === 'PLAN'}",
+		source: "(332:8) {#if activeTab === 'PLAN'}",
 		ctx
 	});
 
 	return block;
 }
 
-// (378:0) {#if route}
+// (390:0) {#if route}
 function create_if_block(ctx) {
 	let bottomtimelinebar;
 	let current;
@@ -18069,7 +18072,7 @@ function create_if_block(ctx) {
 		block,
 		id: create_if_block.name,
 		type: "if",
-		source: "(378:0) {#if route}",
+		source: "(390:0) {#if route}",
 		ctx
 	});
 
@@ -18238,66 +18241,66 @@ function create_fragment(ctx) {
 			if (if_block2) if_block2.c();
 			if_block2_anchor = empty();
 			attr_dev(span0, "class", "brand-icon svelte-nhaxpk");
-			add_location(span0, file, 308, 12, 8421);
+			add_location(span0, file, 320, 12, 8937);
 			attr_dev(span1, "class", "brand-title svelte-nhaxpk");
-			add_location(span1, file, 310, 16, 8508);
+			add_location(span1, file, 322, 16, 9024);
 			attr_dev(span2, "class", "brand-sub svelte-nhaxpk");
-			add_location(span2, file, 311, 16, 8573);
+			add_location(span2, file, 323, 16, 9089);
 			attr_dev(div0, "class", "brand-text svelte-nhaxpk");
-			add_location(div0, file, 309, 12, 8467);
+			add_location(div0, file, 321, 12, 8983);
 			attr_dev(div1, "class", "header-brand svelte-nhaxpk");
-			add_location(div1, file, 307, 8, 8382);
+			add_location(div1, file, 319, 8, 8898);
 			attr_dev(button0, "class", "close-btn svelte-nhaxpk");
 			attr_dev(button0, "title", "Close WeatherPlanShip");
-			add_location(button0, file, 322, 12, 9072);
+			add_location(button0, file, 334, 12, 9588);
 			attr_dev(div2, "class", "header-actions svelte-nhaxpk");
-			add_location(div2, file, 314, 8, 8686);
+			add_location(div2, file, 326, 8, 9202);
 			attr_dev(header, "class", "plugin-header svelte-nhaxpk");
-			add_location(header, file, 306, 4, 8343);
+			add_location(header, file, 318, 4, 8859);
 			attr_dev(button1, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button1, "active", /*activeTab*/ ctx[1] === 'PLAN');
-			add_location(button1, file, 329, 12, 9320);
+			add_location(button1, file, 341, 12, 9836);
 			attr_dev(button2, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button2, "active", /*activeTab*/ ctx[1] === 'WEATHER');
-			add_location(button2, file, 332, 12, 9475);
+			add_location(button2, file, 344, 12, 9991);
 			attr_dev(button3, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button3, "active", /*activeTab*/ ctx[1] === 'ROUTING');
-			add_location(button3, file, 335, 12, 9640);
+			add_location(button3, file, 347, 12, 10156);
 			attr_dev(button4, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button4, "active", /*activeTab*/ ctx[1] === 'ETA');
-			add_location(button4, file, 338, 12, 9804);
+			add_location(button4, file, 350, 12, 10320);
 			attr_dev(div3, "class", "nav-row svelte-nhaxpk");
-			add_location(div3, file, 328, 8, 9286);
+			add_location(div3, file, 340, 8, 9802);
 			attr_dev(button5, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button5, "active", /*activeTab*/ ctx[1] === 'HAZARDS');
-			add_location(button5, file, 344, 12, 10002);
+			add_location(button5, file, 356, 12, 10518);
 			attr_dev(button6, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button6, "active", /*activeTab*/ ctx[1] === 'COMPARE');
-			add_location(button6, file, 347, 12, 10166);
+			add_location(button6, file, 359, 12, 10682);
 			attr_dev(button7, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button7, "active", /*activeTab*/ ctx[1] === 'EXPORT');
-			add_location(button7, file, 350, 12, 10330);
+			add_location(button7, file, 362, 12, 10846);
 			attr_dev(button8, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button8, "active", /*activeTab*/ ctx[1] === 'SETTINGS');
-			add_location(button8, file, 353, 12, 10491);
+			add_location(button8, file, 365, 12, 11007);
 			attr_dev(button9, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button9, "active", /*activeTab*/ ctx[1] === 'ABOUT');
-			add_location(button9, file, 356, 12, 10658);
+			add_location(button9, file, 368, 12, 11174);
 			attr_dev(div4, "class", "nav-row svelte-nhaxpk");
-			add_location(div4, file, 343, 8, 9968);
+			add_location(div4, file, 355, 8, 10484);
 			attr_dev(nav, "class", "plugin-nav-grid svelte-nhaxpk");
-			add_location(nav, file, 327, 4, 9248);
+			add_location(nav, file, 339, 4, 9764);
 			attr_dev(main, "class", "plugin-body svelte-nhaxpk");
-			add_location(main, file, 363, 4, 10866);
+			add_location(main, file, 375, 4, 11382);
 			attr_dev(strong0, "class", "svelte-nhaxpk");
-			add_location(strong0, file, 417, 47, 12791);
+			add_location(strong0, file, 429, 47, 13307);
 			attr_dev(strong1, "class", "svelte-nhaxpk");
-			add_location(strong1, file, 417, 85, 12829);
-			add_location(div5, file, 417, 8, 12752);
+			add_location(strong1, file, 429, 85, 13345);
+			add_location(div5, file, 429, 8, 13268);
 			attr_dev(footer, "class", "plugin-footer svelte-nhaxpk");
-			add_location(footer, file, 416, 4, 12713);
+			add_location(footer, file, 428, 4, 13229);
 			attr_dev(div6, "class", "weatherplanship-container svelte-nhaxpk");
-			add_location(div6, file, 304, 0, 8275);
+			add_location(div6, file, 316, 0, 8791);
 		},
 		l: function claim(nodes) {
 			throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
@@ -18636,8 +18639,18 @@ function instance($$self, $$props, $$invalidate) {
 	} } = $$props;
 
 	function handleRouteLoaded(e) {
-		$$invalidate(2, route = e.detail.route);
-		originalRoute = e.detail.route;
+		const loadedRoute = e.detail.route;
+
+		if (loadedRoute.metadata.designSpeedKnots && loadedRoute.metadata.designSpeedKnots > 0) {
+			$$invalidate(12, designSpeedKnots = loadedRoute.metadata.designSpeedKnots);
+		}
+
+		$$invalidate(2, route = normalizeRoute(loadedRoute.waypoints, {
+			...loadedRoute.metadata,
+			designSpeedKnots
+		}));
+
+		originalRoute = route;
 		$$invalidate(4, validation = e.detail.validation || null);
 		$$invalidate(3, optimizedRoute = null);
 		$$invalidate(5, originalAnalysis = null);
@@ -18655,7 +18668,7 @@ function instance($$self, $$props, $$invalidate) {
 	function handleAutoFix() {
 		if (!route) return;
 		const fixed = autoFixWaypoints(route.waypoints);
-		$$invalidate(2, route = normalizeRoute(fixed, route.metadata));
+		$$invalidate(2, route = normalizeRoute(fixed, { ...route.metadata, designSpeedKnots }));
 		originalRoute = route;
 		if (mapRenderer) mapRenderer.renderOriginalRoute(route);
 	}
@@ -18665,6 +18678,12 @@ function instance($$self, $$props, $$invalidate) {
 		$$invalidate(8, isAnalyzing = true);
 
 		try {
+			// Strictly enforce the active designSpeedKnots
+			$$invalidate(2, route = normalizeRoute(route.waypoints, {
+				...route.metadata,
+				designSpeedKnots: Number(designSpeedKnots)
+			}));
+
 			$$invalidate(5, originalAnalysis = await calculateRouteAnalysis(route, {
 				model: selectedModel,
 				cyclones: activeCyclones

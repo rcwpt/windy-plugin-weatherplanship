@@ -355,7 +355,7 @@ export class RouteMapRenderer {
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10.5px;">
                     <div>💨 <strong>Wind:</strong> ${leg.avgWindSpeedKnots.toFixed(1)} kn (${leg.dominantWindDirDeg.toFixed(0)}°)</div>
-                    <div>🌊 <strong>Wave $H_s$:</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
+                    <div>🌊 <strong>Sig. Wave (Hs):</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
                     <div>🧭 <strong>Current:</strong> ${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kn</div>
                     <div>🌡️ <strong>Temp:</strong> 27°C</div>
                 </div>

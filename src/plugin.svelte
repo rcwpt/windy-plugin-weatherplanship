@@ -128,8 +128,15 @@
     };
 
     function handleRouteLoaded(e: CustomEvent<{ route: NormalizedRoute; validation?: ValidationReport }>) {
-        route = e.detail.route;
-        originalRoute = e.detail.route;
+        const loadedRoute = e.detail.route;
+        if (loadedRoute.metadata.designSpeedKnots && loadedRoute.metadata.designSpeedKnots > 0) {
+            designSpeedKnots = loadedRoute.metadata.designSpeedKnots;
+        }
+        route = normalizeRoute(loadedRoute.waypoints, {
+            ...loadedRoute.metadata,
+            designSpeedKnots
+        });
+        originalRoute = route;
         validation = e.detail.validation || null;
         optimizedRoute = null;
         originalAnalysis = null;
@@ -148,7 +155,7 @@
     function handleAutoFix() {
         if (!route) return;
         const fixed = autoFixWaypoints(route.waypoints);
-        route = normalizeRoute(fixed, route.metadata);
+        route = normalizeRoute(fixed, { ...route.metadata, designSpeedKnots });
         originalRoute = route;
         if (mapRenderer) mapRenderer.renderOriginalRoute(route);
     }
@@ -157,6 +164,11 @@
         if (!route || isAnalyzing) return;
         isAnalyzing = true;
         try {
+            // Strictly enforce the active designSpeedKnots
+            route = normalizeRoute(route.waypoints, {
+                ...route.metadata,
+                designSpeedKnots: Number(designSpeedKnots)
+            });
             originalAnalysis = await calculateRouteAnalysis(route, {
                 model: selectedModel,
                 cyclones: activeCyclones
