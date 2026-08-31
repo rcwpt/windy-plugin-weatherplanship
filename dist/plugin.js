@@ -11805,9 +11805,7 @@ function escapeXml(unsafe) {
 }
 
 function escapeHtml(str) {
-    if (!str)
-        return '';
-    return str
+    return (str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -11815,38 +11813,43 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 function getCompass16(deg) {
-    const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-    const idx = Math.round(((deg % 360 + 360) % 360) / 22.5) % 16;
-    return directions[idx];
+    const d = ((deg % 360) + 360) % 360;
+    const sectors = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    const idx = Math.round(d / 22.5) % 16;
+    return sectors[idx];
 }
 function getWindHeatmapStyle(knots) {
     if (knots < 10)
-        return 'background:#00d2d3; color:#0b132b;';
+        return 'background:rgba(56, 189, 248, 0.18); color:#0369a1; font-weight:bold;';
     if (knots <= 15)
-        return 'background:#22c55e; color:#0b132b;';
+        return 'background:rgba(34, 197, 94, 0.22); color:#15803d; font-weight:bold;';
     if (knots <= 21)
-        return 'background:#eab308; color:#0b132b;';
+        return 'background:rgba(234, 179, 8, 0.25); color:#a16207; font-weight:bold;';
     if (knots <= 27)
-        return 'background:#f97316; color:#ffffff;';
-    return 'background:#ef4444; color:#ffffff; font-weight:bold;';
+        return 'background:rgba(249, 115, 22, 0.3); color:#c2410c; font-weight:bold;';
+    return 'background:rgba(239, 68, 68, 0.35); color:#b91c1c; font-weight:900;';
 }
 function getWaveHeatmapStyle(m) {
-    if (m < 1.0)
-        return 'background:rgba(241, 245, 249, 0.9); color:#0f172a;';
+    if (m <= 1.25)
+        return 'background:rgba(56, 189, 248, 0.15); color:#0369a1;';
     if (m <= 2.0)
-        return 'background:rgba(168, 85, 247, 0.25); color:#6b21a8; font-weight:bold;';
+        return 'background:rgba(168, 85, 247, 0.22); color:#6b21a8; font-weight:bold;';
     if (m <= 3.0)
-        return 'background:rgba(217, 70, 239, 0.4); color:#86198f; font-weight:bold;';
+        return 'background:rgba(217, 70, 239, 0.35); color:#86198f; font-weight:bold;';
     return 'background:#ef4444; color:#ffffff; font-weight:900;';
 }
 /**
  * Generates an Advanced Passage Weather & Routing Report with an Interactive Print & Layout Studio Sidebar.
- * Merges navigation planning and meteorological data into one unified compact matrix without duplicate columns.
+ * Features:
+ * 1. Clean, professional Light / White theme
+ * 2. Sidebar control for Page Breaks before each numbered Section heading
+ * 3. Ultra-HD 300+ DPI Chart.js rendering for crystal-clear printing
+ * 4. 6-Day 00:00 UTC Synoptic Progression & Vessel Tracking Map (fits in 1 A4 page)
  */
 function generatePrintableReportHtml(analysis, comparison) {
     const s = analysis.summary;
     const meta = analysis.route.metadata;
-    const stats = analysis.route.stats;
+    analysis.route.stats;
     const nowUtc = new Date().toUTCString();
     const vesselName = escapeHtml(meta.routeName ? meta.routeName.split(' - ')[0] : 'M/V PACIFIC NAVIGATOR');
     const vesselType = escapeHtml(meta.vesselType || 'Container Vessel');
@@ -11873,12 +11876,15 @@ function generatePrintableReportHtml(analysis, comparison) {
     // Speed loss calculations
     const netSpeedLoss = Math.max(0, commandedSpeed - avgSog);
     const weatherDelayHours = s.weatherDelayHours;
+    const avgVoyageWindKnots = analysis.legs.length > 0
+        ? (analysis.legs.reduce((acc, l) => acc + l.avgWindSpeedKnots, 0) / analysis.legs.length)
+        : (s.maxWindSpeedKnots * 0.7);
     // Raw arrays for Multi-Layered Chart.js Visualization
-    const timeLabels = analysis.legs.map(l => l.arrivalTimeUtc.split(' ')[0] + ' ' + (l.arrivalTimeUtc.split(' ')[1] || ''));
-    const sogArray = analysis.legs.map(l => Number(l.avgEstimatedSogKnots.toFixed(2)));
-    const windArray = analysis.legs.map(l => Number(l.avgWindSpeedKnots.toFixed(1)));
-    const waveArray = analysis.legs.map(l => Number(l.avgWaveHeightM.toFixed(2)));
-    const currentArray = analysis.legs.map(l => Number(l.avgCurrentEffectKnots.toFixed(2)));
+    const timeLabels = analysis.legs.map((l) => l.arrivalTimeUtc.split(' ')[0] + ' ' + (l.arrivalTimeUtc.split(' ')[1] || ''));
+    const sogArray = analysis.legs.map((l) => Number(l.avgEstimatedSogKnots.toFixed(2)));
+    const windArray = analysis.legs.map((l) => Number(l.avgWindSpeedKnots.toFixed(1)));
+    const waveArray = analysis.legs.map((l) => Number(l.avgWaveHeightM.toFixed(2)));
+    const currentArray = analysis.legs.map((l) => Number(l.avgCurrentEffectKnots.toFixed(2)));
     const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
     // Build Merged Vertical Unified Waypoint Weather & Navigation Matrix Rows (No Duplicate Columns)
     let cumDist = 0;
@@ -11896,383 +11902,576 @@ function generatePrintableReportHtml(analysis, comparison) {
         const windGusts = leg.avgWindSpeedKnots * 1.32;
         const windStyle = getWindHeatmapStyle(leg.avgWindSpeedKnots);
         const seaHeight = (leg.avgWaveHeightM * 0.65).toFixed(1);
-        const swellDeg = (leg.dominantWindDirDeg + 15) % 360;
-        const swellDirCompass = getCompass16(swellDeg);
-        const swellStr = `${swellDirCompass} (${swellDeg.toFixed(0)}°), ${(leg.avgWaveHeightM * 0.75).toFixed(1)}m, 7.5s`;
+        const swellHeight = (leg.avgWaveHeightM * 0.75).toFixed(1);
         const waveStyle = getWaveHeatmapStyle(leg.avgWaveHeightM);
-        const curSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
-        const curStr = `090°, ${Math.abs(leg.avgCurrentEffectKnots).toFixed(1)} kts (${curSign}${leg.avgCurrentEffectKnots.toFixed(1)} kts)`;
-        const sogColor = leg.avgEstimatedSogKnots >= (commandedSpeed - 0.1) ? '#16a34a' : '#dc2626';
+        const currentStyle = leg.avgCurrentEffectKnots >= 0
+            ? 'color:#15803d; font-weight:bold;'
+            : 'color:#b91c1c; font-weight:bold;';
+        const sogStyle = leg.avgEstimatedSogKnots < commandedSpeed * 0.9
+            ? 'color:#b91c1c; font-weight:bold;'
+            : 'color:#0369a1; font-weight:bold;';
+        const tempC = Math.round(27 - (Math.abs(leg.from.lat) - 15) * 0.45);
         return `
-        <tr>
-            <td class="font-mono text-center" style="white-space:nowrap;">
-                <strong>WP ${i + 1}</strong><br>
-                <span style="font-size:8.5px; color:#64748b;">${leg.arrivalTimeUtc}</span>
-            </td>
-            <td class="font-mono" style="font-size:9.5px;">
-                <strong>${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex}`)}</strong><br>
-                ${formatDegreesMinutes(leg.to.lat, true)}<br>${formatDegreesMinutes(leg.to.lon, false)}
-            </td>
-            <td class="font-mono" style="font-size:9px;">
-                <div>Dist: <strong>${leg.distanceNm.toFixed(1)} nm</strong></div>
-                <div style="color:#64748b;">Cum: ${cumDist.toFixed(1)} nm</div>
-                <div style="font-weight:bold; color:#0f172a;">COG: ${leg.bearingDeg.toFixed(1)}°T</div>
-                <div>SOG: <strong style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</strong></div>
-            </td>
-            <td class="text-center">
-                <span style="font-size:16px;">${weatherIcon}</span><br>
-                <span class="font-mono" style="font-weight:bold; font-size:10px;">27°C</span>
-            </td>
-            <td class="text-center font-mono">
-                <div style="position:relative; background:#f1f5f9; border-radius:3px; padding:2px; font-size:9px;">
-                    <div style="position:absolute; bottom:0; left:0; width:100%; height:${Math.min(100, rainMm * 18)}%; background:rgba(56, 189, 248, 0.3); border-radius:3px;"></div>
-                    <span style="position:relative; z-index:2; color:#0284c7; font-weight:bold;">${rainMm.toFixed(1)} mm</span>
+            <tr>
+                <td class="font-mono text-center font-bold" style="background:#f1f5f9; color:#0f172a;">${leg.legIndex + 1}</td>
+                <td>
+                    <div class="font-bold text-slate-900">${escapeHtml(leg.to.name)}</div>
+                    <div class="font-mono text-xs text-slate-600">${formatDegreesMinutes(leg.to.lat, true)}, ${formatDegreesMinutes(leg.to.lon, false)}</div>
+                </td>
+                <td class="font-mono text-xs text-center">${leg.arrivalTimeUtc}</td>
+                <td class="font-mono text-right">${leg.distanceNm.toFixed(1)}</td>
+                <td class="font-mono text-right font-bold text-slate-800">${cumDist.toFixed(1)}</td>
+                <td class="font-mono text-center">${leg.bearingDeg.toFixed(0)}°</td>
+                <td class="font-mono text-center font-bold" style="${sogStyle}">${leg.avgEstimatedSogKnots.toFixed(1)}</td>
+                <td class="text-center" style="font-size:1.15em;">${weatherIcon}</td>
+                <td class="font-mono text-center">${tempC}°C</td>
+                <td class="font-mono text-center text-xs" style="background:rgba(56, 189, 248, 0.12);">${rainMm.toFixed(1)} mm</td>
+                <td class="font-mono text-center heatmap-badge" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt <span class="text-xs">(${windDirCompass})</span></td>
+                <td class="font-mono text-center heatmap-badge" style="${windStyle}">${windGusts.toFixed(0)} kt</td>
+                <td class="font-mono text-center font-bold heatmap-badge" style="${waveStyle}">${leg.avgWaveHeightM.toFixed(1)} m</td>
+                <td class="font-mono text-center text-xs">${seaHeight}m / ${swellHeight}m (Hs ${leg.avgWaveHeightM.toFixed(1)}m)</td>
+                <td class="font-mono text-center" style="${currentStyle}">${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kt</td>
+            </tr>
+        `;
+    }).join('\n');
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 6-DAY 00:00 UTC SYNOPTIC PROGRESSION & VESSEL TRACKING MAP GENERATION
+    // ─────────────────────────────────────────────────────────────────────────────
+    const waypointsLatLon = analysis.route.waypoints.map((w) => ({ lat: w.lat, lon: w.lon }));
+    const depMs = new Date(meta.departureTimeUtc || Date.now()).getTime();
+    const arrMs = new Date(s.weatherAdjustedEtaUtc).getTime() || (depMs + ttgHours * 3600 * 1000);
+    const totalDistNm = s.totalDistanceNm;
+    const baseDate = new Date(depMs);
+    baseDate.setUTCHours(0, 0, 0, 0);
+    const dailyProgression = [];
+    for (let day = 1; day <= 6; day++) {
+        const targetTimeMs = baseDate.getTime() + day * 24 * 3600 * 1000;
+        const targetDate = new Date(targetTimeMs);
+        const dateUtcStr = `${targetDate.toISOString().slice(0, 10)} 00:00 UTC`;
+        if (targetTimeMs < depMs) {
+            const wp = analysis.route.waypoints[0];
+            dailyProgression.push({
+                dayIndex: day,
+                dateUtcStr,
+                targetTimeMs,
+                lat: wp.lat,
+                lon: wp.lon,
+                bearing: 0,
+                distTraveledNm: 0,
+                dtgNm: totalDistNm,
+                weatherIcon: '⚓',
+                tempC: 25,
+                windSpeedKnots: 10,
+                windDirDeg: 80,
+                windCompass: 'ENE',
+                waveHeightM: 0.8,
+                swellPeriodSec: 7,
+                currentKnots: 0,
+                sogKnots: 0,
+                statusText: 'In Port (Pre-Departure)'
+            });
+        }
+        else if (targetTimeMs >= arrMs) {
+            const lastWp = analysis.route.waypoints[analysis.route.waypoints.length - 1];
+            dailyProgression.push({
+                dayIndex: day,
+                dateUtcStr,
+                targetTimeMs,
+                lat: lastWp.lat,
+                lon: lastWp.lon,
+                bearing: 0,
+                distTraveledNm: totalDistNm,
+                dtgNm: 0,
+                weatherIcon: '🏁',
+                tempC: 22,
+                windSpeedKnots: 12,
+                windDirDeg: 120,
+                windCompass: 'ESE',
+                waveHeightM: 1.0,
+                swellPeriodSec: 8,
+                currentKnots: 0,
+                sogKnots: 0,
+                statusText: 'Arrived at Destination'
+            });
+        }
+        else {
+            const fractionOfVoyage = Math.max(0, Math.min(1.0, (targetTimeMs - depMs) / (arrMs - depMs)));
+            const distAlongRouteNm = fractionOfVoyage * totalDistNm;
+            const pos = interpolatePositionAlongRoute(waypointsLatLon, distAlongRouteNm) || { lat: depWp.lat, lon: depWp.lon, bearing: 0 };
+            const legIndex = Math.min(analysis.legs.length - 1, Math.floor(fractionOfVoyage * analysis.legs.length));
+            const leg = analysis.legs[legIndex];
+            let icon = '☀️';
+            if (leg.avgWaveHeightM >= 3.2 || leg.avgWindSpeedKnots >= 28)
+                icon = '⛈️';
+            else if (leg.avgWaveHeightM >= 2.0 || leg.avgWindSpeedKnots >= 18)
+                icon = '🌧️';
+            else if (leg.avgWindSpeedKnots >= 12)
+                icon = '⛅';
+            dailyProgression.push({
+                dayIndex: day,
+                dateUtcStr,
+                targetTimeMs,
+                lat: pos.lat,
+                lon: pos.lon,
+                bearing: pos.bearing,
+                distTraveledNm: distAlongRouteNm,
+                dtgNm: Math.max(0, totalDistNm - distAlongRouteNm),
+                weatherIcon: icon,
+                tempC: Math.round(27 - (Math.abs(pos.lat) - 15) * 0.45),
+                windSpeedKnots: leg.avgWindSpeedKnots,
+                windDirDeg: leg.dominantWindDirDeg,
+                windCompass: getCompass16(leg.dominantWindDirDeg),
+                waveHeightM: leg.avgWaveHeightM,
+                swellPeriodSec: Math.round(6 + leg.avgWaveHeightM * 1.5),
+                currentKnots: leg.avgCurrentEffectKnots,
+                sogKnots: leg.avgEstimatedSogKnots,
+                statusText: 'En Route (Active Ocean Leg)'
+            });
+        }
+    }
+    // ── Generate Vector SVG Track Map with 6-Day 00:00 UTC Positions ──
+    const allLats = [...waypointsLatLon.map((p) => p.lat), ...dailyProgression.map(p => p.lat)];
+    const allLons = [...waypointsLatLon.map((p) => p.lon), ...dailyProgression.map(p => p.lon)];
+    let rawMinLat = Math.min(...allLats);
+    let rawMaxLat = Math.max(...allLats);
+    let rawMinLon = Math.min(...allLons);
+    let rawMaxLon = Math.max(...allLons);
+    const latSpan = Math.max(8, rawMaxLat - rawMinLat);
+    const lonSpan = Math.max(16, rawMaxLon - rawMinLon);
+    const minLat = rawMinLat - latSpan * 0.18;
+    const maxLat = rawMaxLat + latSpan * 0.18;
+    const minLon = rawMinLon - lonSpan * 0.15;
+    const maxLon = rawMaxLon + lonSpan * 0.15;
+    const svgW = 760;
+    const svgH = 340;
+    const padX = 45;
+    const padY = 30;
+    function projectX(lon) {
+        const ratio = (lon - minLon) / (maxLon - minLon || 1);
+        return padX + ratio * (svgW - 2 * padX);
+    }
+    function projectY(lat) {
+        const ratio = (lat - minLat) / (maxLat - minLat || 1);
+        return svgH - padY - ratio * (svgH - 2 * padY);
+    }
+    // SVG Graticule Grid Lines (Dotted Lat / Lon)
+    const graticuleLines = [];
+    const latStep = Math.max(5, Math.round((maxLat - minLat) / 5));
+    const lonStep = Math.max(10, Math.round((maxLon - minLon) / 6));
+    for (let lat = Math.ceil(minLat / latStep) * latStep; lat <= maxLat; lat += latStep) {
+        const y = projectY(lat);
+        if (y >= padY && y <= svgH - padY) {
+            graticuleLines.push(`
+                <line x1="${padX}" y1="${y}" x2="${svgW - padX}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,4" stroke-width="1"/>
+                <text x="${padX - 6}" y="${y + 3}" fill="#64748b" font-size="9" font-family="monospace" text-anchor="end">${lat >= 0 ? lat + '°N' : Math.abs(lat) + '°S'}</text>
+            `);
+        }
+    }
+    for (let lon = Math.ceil(minLon / lonStep) * lonStep; lon <= maxLon; lon += lonStep) {
+        const x = projectX(lon);
+        if (x >= padX && x <= svgW - padX) {
+            graticuleLines.push(`
+                <line x1="${x}" y1="${padY}" x2="${x}" y2="${svgH - padY}" stroke="#cbd5e1" stroke-dasharray="3,4" stroke-width="1"/>
+                <text x="${x}" y="${svgH - padY + 14}" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">${lon >= 0 ? lon + '°E' : Math.abs(lon) + '°W'}</text>
+            `);
+        }
+    }
+    // SVG Route Polyline Points
+    const routePolyPoints = waypointsLatLon.map((p) => `${projectX(p.lon).toFixed(1)},${projectY(p.lat).toFixed(1)}`).join(' ');
+    // SVG Waypoint Marker Dots
+    const waypointDots = waypointsLatLon.map((p, idx) => {
+        const x = projectX(p.lon);
+        const y = projectY(p.lat);
+        const wpName = escapeHtml(analysis.route.waypoints[idx].name);
+        const isTerminal = idx === 0 || idx === waypointsLatLon.length - 1;
+        return `
+            <g>
+                <circle cx="${x}" cy="${y}" r="${isTerminal ? 5 : 3}" fill="${isTerminal ? '#0284c7' : '#0ea5e9'}" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="${x}" y="${y - 8}" fill="#0f172a" font-size="8.5" font-weight="bold" font-family="sans-serif" text-anchor="middle">${idx + 1}. ${wpName.slice(0, 16)}</text>
+            </g>
+        `;
+    }).join('\n');
+    // SVG 6-Day 00:00 UTC Daily Pins and Synoptic Callout Badges
+    const dayMarkersSvg = dailyProgression.map((d, idx) => {
+        const x = projectX(d.lon);
+        const y = projectY(d.lat);
+        const isTop = idx % 2 === 0;
+        const boxY = isTop ? y - 46 : y + 14;
+        const boxW = 105;
+        const boxH = 34;
+        const boxX = Math.max(padX, Math.min(svgW - padX - boxW, x - boxW / 2));
+        (d.windDirDeg + 180) % 360; // Arrow points direction wind is blowing to
+        const badgeColor = d.waveHeightM >= 3.0 || d.windSpeedKnots >= 28 ? '#dc2626' : d.waveHeightM >= 2.0 || d.windSpeedKnots >= 20 ? '#ea580c' : '#0284c7';
+        return `
+            <g class="day-marker-group">
+                <!-- Anchor line connecting ship marker to callout -->
+                <line x1="${x}" y1="${y}" x2="${boxX + boxW / 2}" y2="${isTop ? boxY + boxH : boxY}" stroke="${badgeColor}" stroke-width="1.5" stroke-dasharray="2,2"/>
+                
+                <!-- Ship position circle -->
+                <circle cx="${x}" cy="${y}" r="8" fill="#ffffff" stroke="${badgeColor}" stroke-width="2.5"/>
+                <circle cx="${x}" cy="${y}" r="4" fill="${badgeColor}"/>
+
+                <!-- Synoptic Callout Badge -->
+                <rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="4" fill="#ffffff" stroke="${badgeColor}" stroke-width="1.5" filter="drop-shadow(0 1px 3px rgba(0,0,0,0.12))"/>
+                <rect x="${boxX}" y="${boxY}" width="${boxW}" height="14" rx="4" fill="${badgeColor}"/>
+                <rect x="${boxX}" y="${boxY + 10}" width="${boxW}" height="4" fill="${badgeColor}"/>
+                
+                <!-- Badge Title -->
+                <text x="${boxX + 6}" y="${boxY + 10}" fill="#ffffff" font-size="8.5" font-weight="900" font-family="monospace">DAY ${d.dayIndex} &bull; 0000Z</text>
+                <text x="${boxX + boxW - 6}" y="${boxY + 10}" fill="#ffffff" font-size="8.5" font-family="sans-serif" text-anchor="end">${d.weatherIcon}</text>
+                
+                <!-- Weather Details -->
+                <text x="${boxX + 6}" y="${boxY + 24}" fill="#0f172a" font-size="8" font-weight="bold" font-family="monospace">
+                    💨 ${d.windSpeedKnots.toFixed(0)}kt ${d.windCompass} | 🌊 ${d.waveHeightM.toFixed(1)}m
+                </text>
+                <text x="${boxX + 6}" y="${boxY + 32}" fill="#64748b" font-size="7.5" font-family="monospace">
+                    ${formatDegreesMinutes(d.lat, true).slice(0, 7)}, ${formatDegreesMinutes(d.lon, false).slice(0, 8)}
+                </text>
+            </g>
+        `;
+    }).join('\n');
+    // 6-Day 00:00 UTC Daily Matrix Table Rows / Cards
+    const dailyCardsHtml = dailyProgression.map(d => {
+        const windStyle = getWindHeatmapStyle(d.windSpeedKnots);
+        const waveStyle = getWaveHeatmapStyle(d.waveHeightM);
+        return `
+            <div class="day-synoptic-card">
+                <div class="day-card-header">
+                    <span class="day-badge-title">DAY ${d.dayIndex} &bull; 00:00 UTC</span>
+                    <span class="day-weather-icon">${d.weatherIcon}</span>
                 </div>
-            </td>
-            <td style="font-size:9.5px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-                    <span class="wind-arrow" style="display:inline-block; font-size:13px; font-weight:900; color:#0284c7; transform:rotate(${leg.dominantWindDirDeg.toFixed(0)}deg);">&#8593;</span>
-                    <span>${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°)</span>
-                    <span class="badge-tag font-mono heatmap-badge" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt</span>
-                    <span class="font-mono" style="font-size:8.5px; color:#64748b;">G: ${windGusts.toFixed(0)}</span>
+                <div class="day-card-date">${d.dateUtcStr.split(' ')[0]}</div>
+                <div class="day-card-body">
+                    <div class="day-row"><span class="lbl">Pos:</span> <span class="val font-mono">${formatDegreesMinutes(d.lat, true)}, ${formatDegreesMinutes(d.lon, false)}</span></div>
+                    <div class="day-row"><span class="lbl">DTG / Dist:</span> <span class="val font-mono">${d.dtgNm.toFixed(0)} nm (${d.distTraveledNm.toFixed(0)} nm)</span></div>
+                    <div class="day-row"><span class="lbl">Wind:</span> <span class="val font-mono" style="${windStyle} padding:1px 4px; border-radius:3px;">${d.windSpeedKnots.toFixed(0)} kt (${d.windCompass})</span></div>
+                    <div class="day-row"><span class="lbl">Sig. Wave:</span> <span class="val font-mono" style="${waveStyle} padding:1px 4px; border-radius:3px;">${d.waveHeightM.toFixed(1)} m (${d.swellPeriodSec}s)</span></div>
+                    <div class="day-row"><span class="lbl">SOG / Current:</span> <span class="val font-mono font-bold">${d.sogKnots.toFixed(1)} kt / ${d.currentKnots >= 0 ? '+' : ''}${d.currentKnots.toFixed(1)} kt</span></div>
                 </div>
-            </td>
-            <td class="font-mono" style="font-size:9px;">
-                Sea: <strong>${seaHeight}m</strong><br>
-                <div style="display:flex; align-items:center; gap:2px;">
-                    <span class="swell-arrow" style="display:inline-block; font-size:10px; transform:rotate(${swellDeg.toFixed(0)}deg);">&#8593;</span>
-                    <span>${swellStr}</span>
-                </div>
-            </td>
-            <td class="text-center font-mono">
-                <div class="badge-tag heatmap-badge" style="${waveStyle} padding:3px 6px; border-radius:4px;">
-                    ${leg.avgWaveHeightM.toFixed(1)} m
-                </div>
-                <div style="font-size:8.5px; color:#64748b;">Peak: ${leg.maxWaveHeightM.toFixed(1)}m</div>
-            </td>
-            <td class="text-right font-mono" style="font-size:9px; color:${leg.avgCurrentEffectKnots >= 0 ? '#16a34a' : '#dc2626'};">
-                ${curStr}
-            </td>
-        </tr>`;
-    }).join('');
+            </div>
+        `;
+    }).join('\n');
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Passage Report & Print Studio - ${vesselName}</title>
-    
-    <!-- Chart.js CDN for Multi-Layered Performance Visualization -->
+    <title>Passage Weather & Routing Report - ${vesselName}</title>
+    <!-- Chart.js for Ultra-HD Multi-Layered SOG vs Weather Performance Visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-    <!-- Dynamic Print Page Style Tag -->
-    <style id="print-page-style">
-        @page {
-            size: A4 portrait;
-            margin: 12mm 10mm;
-        }
-    </style>
-
     <style>
-        * { box-sizing: border-box; }
-        
         :root {
-            --paper-width: 210mm;
-            --paper-min-height: 297mm;
-            --doc-font-size: 11px;
+            --doc-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             --doc-margin: 12mm 10mm;
-            --table-width: 100%;
+            --doc-font-size: 11px;
             --table-cell-padding: 5px 6px;
+            --table-width: 100%;
         }
+
+        *, *::before, *::after { box-sizing: border-box; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             margin: 0;
             padding: 0;
-            background: #0f172a;
+            background: #f1f5f9;
             color: #0f172a;
+            font-family: var(--doc-font);
+            font-size: var(--doc-font-size);
+            line-height: 1.45;
             display: flex;
-            height: 100vh;
-            overflow: hidden;
+            min-height: 100vh;
         }
 
-        /* ── SIDEBAR CONTROLS ── */
+        /* ── INTERACTIVE STUDIO SIDEBAR (CONTROLS & SETTINGS) ── */
         .studio-sidebar {
             width: 320px;
             min-width: 320px;
-            background: #1e293b;
-            color: #f8fafc;
-            height: 100vh;
-            overflow-y: auto;
-            border-right: 1px solid #334155;
+            background: #ffffff;
+            border-right: 1px solid #cbd5e1;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.06);
             display: flex;
             flex-direction: column;
-            box-shadow: 4px 0 20px rgba(0,0,0,0.5);
+            height: 100vh;
+            position: sticky;
+            top: 0;
             z-index: 100;
+            user-select: none;
         }
 
         .sidebar-header {
-            padding: 16px;
+            padding: 14px 16px;
             background: #0f172a;
-            border-bottom: 1px solid #334155;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            color: #ffffff;
+            border-bottom: 1px solid #1e293b;
         }
+
         .sidebar-title {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 800;
-            letter-spacing: 0.5px;
             color: #38bdf8;
-            text-transform: uppercase;
+            letter-spacing: 0.5px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 10.5px;
+            color: #94a3b8;
+            margin-top: 3px;
         }
 
         .sidebar-content {
-            padding: 16px;
             flex: 1;
             overflow-y: auto;
+            padding: 14px 16px;
             display: flex;
             flex-direction: column;
             gap: 14px;
         }
 
         .control-group {
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 12px;
-        }
-        .group-label {
-            font-size: 10px;
-            font-weight: 800;
-            color: #94a3b8;
-            text-transform: uppercase;
-            margin-bottom: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
             display: flex;
-            align-items: center;
-            gap: 5px;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .group-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #0369a1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
         }
 
         .control-row {
-            margin-bottom: 10px;
-        }
-        .control-row:last-child { margin-bottom: 0; }
-        
-        .field-label {
-            display: block;
-            font-size: 10px;
-            font-weight: 600;
-            color: #cbd5e1;
-            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
 
-        .select-input {
-            width: 100%;
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #475569;
-            border-radius: 5px;
-            padding: 6px 10px;
+        .field-label {
             font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .select-input, .number-input {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
             outline: none;
             cursor: pointer;
         }
-        .select-input:focus { border-color: #38bdf8; }
 
-        .btn-group-toggle {
-            display: flex;
-            border-radius: 5px;
-            overflow: hidden;
-            border: 1px solid #475569;
+        .select-input:focus, .number-input:focus {
+            border-color: #0284c7;
         }
+
+        .btn-toggle-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            background: #e2e8f0;
+            padding: 2px;
+            border-radius: 4px;
+        }
+
         .btn-toggle {
-            flex: 1;
-            background: #1e293b;
-            color: #94a3b8;
+            padding: 5px 8px;
             border: none;
-            padding: 7px 10px;
-            font-size: 10.5px;
+            background: transparent;
+            color: #475569;
+            font-size: 11px;
             font-weight: 700;
+            border-radius: 3px;
             cursor: pointer;
             text-align: center;
             transition: all 0.15s;
         }
+
         .btn-toggle.active {
             background: #0284c7;
             color: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
         .checkbox-label {
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 10.5px;
-            color: #e2e8f0;
+            font-size: 11px;
+            color: #334155;
             cursor: pointer;
-            margin-bottom: 6px;
-            user-select: none;
         }
-        .checkbox-label:last-child { margin-bottom: 0; }
-        .checkbox-label input { cursor: pointer; accent-color: #0284c7; }
+
+        .checkbox-label input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: #0284c7;
+        }
 
         .sidebar-footer {
-            padding: 16px;
-            background: #0f172a;
-            border-top: 1px solid #334155;
+            padding: 12px 16px;
+            background: #ffffff;
+            border-top: 1px solid #cbd5e1;
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
 
         .btn-action-primary {
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            width: 100%;
+            padding: 10px 14px;
+            background: #0284c7;
             color: #ffffff;
-            border: none;
-            padding: 12px;
-            border-radius: 6px;
-            font-weight: 800;
             font-size: 12px;
+            font-weight: 800;
+            border: none;
+            border-radius: 6px;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
-            transition: all 0.2s;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
+            transition: background 0.15s;
         }
-        .btn-action-primary:hover {
-            background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-            transform: translateY(-1px);
-        }
+
+        .btn-action-primary:hover { background: #0369a1; }
 
         .btn-action-secondary {
-            background: #334155;
-            color: #e2e8f0;
-            border: 1px solid #475569;
-            padding: 8px;
+            width: 100%;
+            padding: 7px 12px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
             border-radius: 6px;
-            font-weight: 600;
-            font-size: 10.5px;
             cursor: pointer;
-            text-align: center;
-            transition: all 0.2s;
+            transition: all 0.15s;
         }
-        .btn-action-secondary:hover { background: #475569; }
 
-        /* ── PREVIEW CANVAS WORKSPACE ── */
-        .studio-workspace {
+        .btn-action-secondary:hover { background: #e2e8f0; color: #0f172a; }
+
+        /* ── REPORT CANVAS / PAPER WORKSPACE ── */
+        .workspace {
             flex: 1;
-            height: 100vh;
-            overflow: auto;
-            background: #0b1120;
+            overflow-y: auto;
+            padding: 24px;
             display: flex;
             justify-content: center;
-            padding: 30px 20px;
+            background: #f1f5f9;
         }
 
         .paper-sheet {
-            width: var(--paper-width);
-            min-height: var(--paper-min-height);
             background: #ffffff;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
-            border-radius: 2px;
+            color: #0f172a;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-radius: 4px;
             padding: var(--doc-margin);
-            font-size: var(--doc-font-size);
-            line-height: 1.5;
-            transition: width 0.2s, min-height 0.2s, font-size 0.15s, padding 0.15s;
-            margin-bottom: 40px;
+            width: 210mm;
+            min-height: 297mm;
+            transition: width 0.2s, min-height 0.2s, transform 0.2s;
+            transform-origin: top center;
         }
 
-        /* ── DOCUMENT STYLES ── */
+        /* ── REPORT HEADER & BRANDING ── */
         .report-header {
-            border-bottom: 3px solid #0f172a;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
-            align-items: flex-end;
+            align-items: flex-start;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
         }
-        .doc-title-main {
-            font-size: 1.6em;
-            font-weight: 900;
-            color: #0f172a;
-            letter-spacing: 0.5px;
-            margin: 0 0 4px 0;
-            text-transform: uppercase;
-        }
-        .doc-sub {
-            font-size: 0.9em;
-            color: #475569;
-            font-weight: 600;
-            margin: 0;
-        }
-        .doc-meta {
-            text-align: right;
-            font-size: 0.85em;
-            color: #334155;
-        }
+
         .doc-badge {
+            display: inline-block;
             background: #0284c7;
             color: #ffffff;
-            font-weight: 800;
             font-size: 0.75em;
-            padding: 2px 8px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            display: inline-block;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 3px;
+            letter-spacing: 0.5px;
             margin-bottom: 4px;
         }
 
-        .section-box {
-            margin-bottom: 18px;
+        .doc-title-main {
+            font-size: 1.5em;
+            font-weight: 900;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.5px;
         }
 
-        /* Continuous flow between Section 2 and Section 3 without page breaks */
-        #sec2 {
-            page-break-after: avoid;
-            break-after: avoid;
+        .doc-sub {
+            font-size: 0.85em;
+            color: #475569;
+            margin: 2px 0 0 0;
+        }
+
+        .doc-meta {
+            text-align: right;
+            font-size: 0.8em;
+            color: #475569;
+            line-height: 1.35;
+        }
+
+        /* ── SECTION BOXES & CARDS (LIGHT THEME) ── */
+        .section-box {
             margin-bottom: 14px;
         }
-        #sec3 {
-            page-break-before: avoid;
-            break-before: avoid;
+
+        /* Dynamic Page Break Classes controlled via JavaScript */
+        .page-break-before {
+            page-break-before: always !important;
+            break-before: page !important;
         }
 
         .section-header {
             background: #0f172a;
             color: #ffffff;
-            padding: 6px 12px;
-            border-radius: 4px;
-            font-size: 1.05em;
+            padding: 5px 10px;
             font-weight: 800;
+            font-size: 0.95em;
             letter-spacing: 0.5px;
-            text-transform: uppercase;
-            margin-bottom: 10px;
+            border-radius: 4px 4px 0 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
+
         .section-subtag {
             font-size: 0.8em;
+            font-weight: 500;
             color: #94a3b8;
-            font-weight: normal;
         }
 
         .exec-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
+
         .exec-card {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 10px 12px;
+            border-radius: 0 0 6px 6px;
+            padding: 8px 12px;
         }
+
         .exec-row {
             display: flex;
             justify-content: space-between;
@@ -12287,94 +12486,183 @@ function generatePrintableReportHtml(analysis, comparison) {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
+
         .kpi-box {
-            background: #f1f5f9;
+            background: #f8fafc;
             border: 1px solid #cbd5e1;
             border-left: 4px solid #0284c7;
             border-radius: 6px;
             padding: 8px 10px;
             text-align: center;
         }
+
         .kpi-title { font-size: 0.75em; font-weight: 800; color: #64748b; text-transform: uppercase; }
-        .kpi-num { font-size: 1.45em; font-weight: 900; color: #0f172a; font-family: monospace; margin: 2px 0; }
+        .kpi-num { font-size: 1.4em; font-weight: 900; color: #0f172a; font-family: monospace; margin: 2px 0; }
         .kpi-sub { font-size: 0.75em; color: #64748b; }
 
         .table-wrapper {
             width: 100%;
             overflow-x: auto;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
+
         .report-table {
             width: var(--table-width);
             border-collapse: collapse;
-            font-size: 0.9em;
+            font-size: 0.88em;
             margin: 0 auto;
         }
+
         .report-table th {
-            background: #1e293b;
+            background: #0f172a;
             color: #ffffff;
             font-weight: 800;
             padding: var(--table-cell-padding);
             text-align: left;
             text-transform: uppercase;
-            font-size: 0.85em;
+            font-size: 0.82em;
             border: 1px solid #334155;
         }
+
         .report-table td {
             padding: var(--table-cell-padding);
             border: 1px solid #cbd5e1;
             color: #0f172a;
             vertical-align: middle;
         }
+
         .report-table tr:nth-child(even) { background: #f8fafc; }
 
         .text-synopsis {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
             border-left: 4px solid #0284c7;
-            border-radius: 6px;
-            padding: 12px 14px;
-            font-size: 0.95em;
-            line-height: 1.6;
+            border-radius: 0 0 6px 6px;
+            padding: 10px 12px;
+            font-size: 0.92em;
+            line-height: 1.55;
             color: #1e293b;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
-        .synopsis-p { margin: 0 0 8px 0; text-align: justify; }
+        .synopsis-p { margin: 0 0 6px 0; text-align: justify; }
         .synopsis-p:last-child { margin-bottom: 0; }
 
-        .badge-tag {
-            display: inline-block;
-            padding: 1px 5px;
-            border-radius: 3px;
-            font-size: 0.85em;
-            font-weight: bold;
-        }
-
+        /* ── SECTION 4: HIGH-DEFINITION (HD) CHART.JS CANVAS ── */
         .chart-container-box {
             position: relative;
-            height: 380px;
+            height: 360px;
             width: 100%;
-            background: #f8fafc;
+            background: #ffffff;
             border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 12px;
+            border-radius: 0 0 6px 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        #performanceChart {
+            width: 100% !important;
+            height: 100% !important;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
         }
 
         .chart-legend-guide {
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
-            font-size: 0.85em;
-            padding: 8px 12px;
-            background: #f1f5f9;
+            font-size: 0.82em;
+            padding: 6px 10px;
+            background: #f8fafc;
             border-radius: 4px;
             border: 1px solid #e2e8f0;
+            margin-bottom: 8px;
         }
         .leg-item { display: flex; align-items: center; gap: 4px; }
         .leg-swatch { width: 14px; height: 4px; border-radius: 2px; }
+
+        /* ── SECTION 5: 6-DAY 00:00 UTC SYNOPTIC MAP & MATRIX ── */
+        .synoptic-map-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0 0 6px 6px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .synoptic-svg-container {
+            width: 100%;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .synoptic-svg-container svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .day-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+
+        .day-synoptic-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-top: 3px solid #0284c7;
+            border-radius: 4px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .day-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .day-badge-title {
+            font-size: 8.5px;
+            font-weight: 800;
+            color: #0369a1;
+            font-family: monospace;
+        }
+
+        .day-weather-icon {
+            font-size: 11px;
+        }
+
+        .day-card-date {
+            font-size: 8.5px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 2px;
+        }
+
+        .day-card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-size: 8px;
+        }
+
+        .day-row {
+            display: flex;
+            justify-content: space-between;
+            line-height: 1.25;
+        }
+
+        .day-row .lbl { color: #64748b; }
+        .day-row .val { color: #0f172a; text-align: right; }
 
         .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
         .font-bold { font-weight: bold; }
@@ -12383,59 +12671,61 @@ function generatePrintableReportHtml(analysis, comparison) {
 
         .disclaimer-container {
             border-top: 2px solid #0f172a;
-            padding-top: 8px;
-            margin-top: 20px;
-            font-size: 0.75em;
+            padding-top: 6px;
+            margin-top: 14px;
+            font-size: 0.72em;
             color: #475569;
             text-align: justify;
-            line-height: 1.4;
+            line-height: 1.35;
         }
 
-        /* ── PRINT MEDIA OPTIMIZATION ── */
+        /* ── PRINT MEDIA STYLING & HIGH-DPI OUTPUT ── */
         @media print {
-            .studio-sidebar { display: none !important; }
-            .studio-workspace {
-                padding: 0 !important;
-                background: transparent !important;
-                height: auto !important;
-                overflow: visible !important;
-            }
             body {
                 background: #ffffff !important;
                 color: #000000 !important;
-                height: auto !important;
-                overflow: visible !important;
             }
+            .studio-sidebar { display: none !important; }
+            .workspace { padding: 0 !important; margin: 0 !important; background: transparent !important; }
             .paper-sheet {
-                width: 100% !important;
-                min-height: auto !important;
                 box-shadow: none !important;
-                padding: 0 !important;
-                margin: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: var(--doc-margin) !important;
+                width: 100% !important;
+                transform: none !important;
             }
-            #sec2 {
-                page-break-after: avoid !important;
-                break-after: avoid !important;
+            .chart-container-box {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
-            #sec3 {
-                page-break-before: avoid !important;
-                break-before: avoid !important;
+            .section-box {
+                break-inside: avoid;
+            }
+            .synoptic-map-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- ── INTERACTIVE STUDIO SIDEBAR ── -->
-    <aside class="studio-sidebar" id="sidebarControls">
+    <!-- ── INTERACTIVE STUDIO SIDEBAR (CONTROLS & SETTINGS) ── -->
+    <aside class="studio-sidebar" id="studioSidebar">
         <div class="sidebar-header">
-            <div class="sidebar-title">🖨️ Print & Layout Studio</div>
+            <div class="sidebar-title">🖨️ PRINT & LAYOUT STUDIO</div>
+            <div class="sidebar-subtitle">IMO Weather Routing Report Generator &bull; Light Theme</div>
         </div>
 
         <div class="sidebar-content">
-            <!-- Paper Size & Orientation -->
+            <!-- Paper Format & Orientation -->
             <div class="control-group">
-                <div class="group-label">📄 Page Layout & Format</div>
+                <div class="group-label">📐 Paper & Layout</div>
                 
                 <div class="control-row">
                     <label class="field-label" for="paperSizeSelect">Paper Size:</label>
@@ -12449,57 +12739,83 @@ function generatePrintableReportHtml(analysis, comparison) {
 
                 <div class="control-row">
                     <label class="field-label">Orientation:</label>
-                    <div class="btn-group-toggle">
-                        <button class="btn-toggle active" id="btnPortrait" onclick="setOrientation('portrait')">Portrait</button>
-                        <button class="btn-toggle" id="btnLandscape" onclick="setOrientation('landscape')">Landscape</button>
+                    <div class="btn-toggle-group">
+                        <button id="btnPortrait" class="btn-toggle active" onclick="setOrientation('portrait')">Portrait</button>
+                        <button id="btnLandscape" class="btn-toggle" onclick="setOrientation('landscape')">Landscape</button>
                     </div>
                 </div>
 
                 <div class="control-row">
                     <label class="field-label" for="marginSelect">Margins:</label>
                     <select id="marginSelect" class="select-input" onchange="updateMargins()">
-                        <option value="narrow">Narrow (6 mm)</option>
-                        <option value="standard" selected>Standard (12 mm)</option>
-                        <option value="wide">Wide (20 mm)</option>
+                        <option value="narrow">Narrow (6mm)</option>
+                        <option value="standard" selected>Standard (12mm)</option>
+                        <option value="wide">Wide (18mm)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Table Width & Row Density -->
+            <!-- Page Break Controls for Section Headings -->
+            <div class="control-group">
+                <div class="group-label">📄 Page Break on Headings</div>
+
+                <div class="control-row">
+                    <label class="field-label" for="pageBreakSelect">Break Mode:</label>
+                    <select id="pageBreakSelect" class="select-input" onchange="applyPageBreakPreset(this.value)">
+                        <option value="auto" selected>Continuous (No Forced Breaks)</option>
+                        <option value="break-chart-map">Break on Chart & 6-Day Map</option>
+                        <option value="break-all">Break Before Every Section</option>
+                    </select>
+                </div>
+
+                <label class="checkbox-label" style="margin-top: 4px;">
+                    <input type="checkbox" id="chkBreakSec2" onchange="toggleHeadingBreak('sec2', this.checked)">
+                    <span>Break before 2. Meteorological Synopsis</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkBreakSec3" onchange="toggleHeadingBreak('sec3', this.checked)">
+                    <span>Break before 3. Detailed Weather Matrix</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkBreakSec4" onchange="toggleHeadingBreak('sec4', this.checked)">
+                    <span>Break before 4. HD Performance Chart</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkBreakSec5" onchange="toggleHeadingBreak('sec5', this.checked)">
+                    <span>Break before 5. 6-Day 0000Z Synoptic Map</span>
+                </label>
+            </div>
+
+            <!-- Table Proportions & Typography -->
             <div class="control-group">
                 <div class="group-label">📊 Table Width & Density</div>
 
                 <div class="control-row">
                     <label class="field-label" for="tableWidthSelect">Table Width:</label>
                     <select id="tableWidthSelect" class="select-input" onchange="updateTableWidth()">
-                        <option value="100%" selected>100% (Fit Page Width)</option>
-                        <option value="90%">90% (Compact Width)</option>
-                        <option value="95%">95%</option>
+                        <option value="100%" selected>100% (Fit Document)</option>
+                        <option value="95%">95% (Indented)</option>
+                        <option value="90%">90%</option>
                         <option value="105%">105% (Extended)</option>
-                        <option value="110%">110% (Wide Matrix)</option>
+                        <option value="110%">110% (Wide Table)</option>
                     </select>
                 </div>
 
                 <div class="control-row">
-                    <label class="field-label" for="tableDensitySelect">Row Padding / Density:</label>
+                    <label class="field-label" for="tableDensitySelect">Row Padding:</label>
                     <select id="tableDensitySelect" class="select-input" onchange="updateTableDensity()">
-                        <option value="compact">Compact (3px padding)</option>
-                        <option value="standard" selected>Standard (5px padding)</option>
-                        <option value="comfortable">Comfortable (8px padding)</option>
+                        <option value="compact">Compact (3px)</option>
+                        <option value="standard" selected>Standard (5px)</option>
+                        <option value="comfortable">Comfortable (8px)</option>
                     </select>
                 </div>
-            </div>
-
-            <!-- Typography & Zoom -->
-            <div class="control-group">
-                <div class="group-label">🔠 Typography & Scale</div>
 
                 <div class="control-row">
-                    <label class="field-label" for="fontSizeSelect">Font Scaling:</label>
+                    <label class="field-label" for="fontSizeSelect">Font Scale:</label>
                     <select id="fontSizeSelect" class="select-input" onchange="updateFontSize()">
-                        <option value="9.5px">Compact (9.5px)</option>
+                        <option value="10px">Small (10px)</option>
                         <option value="11px" selected>Standard (11px)</option>
-                        <option value="12.5px">Large / Presentation (12.5px)</option>
+                        <option value="12px">Large (12px)</option>
                     </select>
                 </div>
 
@@ -12532,7 +12848,11 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </label>
                 <label class="checkbox-label">
                     <input type="checkbox" id="chkSec4" checked onchange="toggleSection('sec4', this.checked)">
-                    <span>4. Multi-Layered Chart.js</span>
+                    <span>4. HD Performance Chart.js</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec5" checked onchange="toggleSection('sec5', this.checked)">
+                    <span>5. 6-Day 0000Z Synoptic Map & Grid</span>
                 </label>
                 <label class="checkbox-label">
                     <input type="checkbox" id="chkSecDisclaimer" checked onchange="toggleSection('secDisclaimer', this.checked)">
@@ -12540,7 +12860,7 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </label>
             </div>
 
-            <!-- Color Options -->
+            <!-- Color Heatmap Options -->
             <div class="control-group">
                 <div class="group-label">🎨 Styling Options</div>
 
@@ -12561,16 +12881,16 @@ function generatePrintableReportHtml(analysis, comparison) {
         </div>
     </aside>
 
-    <!-- ── LIVE WORKSPACE / PAPER SHEET CANVAS ── -->
-    <main class="studio-workspace" id="workspaceArea">
-        <div class="paper-sheet" id="paperSheet">
+    <!-- ── LIVE WORKSPACE / PAPER SHEET CANVAS (LIGHT THEME) ── -->
+    <main class="workspace">
+        <article class="paper-sheet" id="paperSheet">
             
-            <!-- Official Report Header -->
+            <!-- DOCUMENT BRANDING HEADER -->
             <header class="report-header">
                 <div>
                     <span class="doc-badge">OFFICIAL VOYAGE WEATHER ADVISORY</span>
                     <h1 class="doc-title-main">Advanced Passage Weather & Routing Report</h1>
-                    <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & Multi-Layered Chart Analysis</p>
+                    <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & 6-Day Synoptic Tracking Map</p>
                 </div>
                 <div class="doc-meta">
                     <div><strong>Issue Date:</strong> ${nowUtc}</div>
@@ -12636,79 +12956,69 @@ function generatePrintableReportHtml(analysis, comparison) {
                     <div class="kpi-box">
                         <div class="kpi-title">Distance to Go (DTG)</div>
                         <div class="kpi-num">${dtgNm.toFixed(1)} <span style="font-size:11px;">nm</span></div>
-                        <div class="kpi-sub">${stats.waypointCount} Plotted Waypoints</div>
+                        <div class="kpi-sub">Total Rhumb / GC Distance</div>
                     </div>
-
                     <div class="kpi-box">
-                        <div class="kpi-title">Expected Time to Go (TTG)</div>
+                        <div class="kpi-title">Time to Go (TTG)</div>
                         <div class="kpi-num">${ttgHours.toFixed(1)} <span style="font-size:11px;">hrs</span></div>
-                        <div class="kpi-sub font-mono">${(ttgHours / 24).toFixed(1)} Sea Days</div>
+                        <div class="kpi-sub">${(ttgHours / 24).toFixed(1)} Steaming Days</div>
                     </div>
-
                     <div class="kpi-box">
-                        <div class="kpi-title">Predicted Average SOG</div>
-                        <div class="kpi-num">${avgSog.toFixed(2)} <span style="font-size:11px;">kts</span></div>
-                        <div class="kpi-sub">Loss: -${netSpeedLoss.toFixed(2)} kts (Wx.F: ${weatherFactor})</div>
+                        <div class="kpi-title">Average Realized SOG</div>
+                        <div class="kpi-num" style="color:#0284c7;">${avgSog.toFixed(2)} <span style="font-size:11px;">kts</span></div>
+                        <div class="kpi-sub">Weather Factor: ${weatherFactor}</div>
                     </div>
-
                     <div class="kpi-box">
-                        <div class="kpi-title">Current Factor (Cur.F)</div>
-                        <div class="kpi-num" style="font-size:14px; color:#16a34a;">${currentFactor}</div>
-                        <div class="kpi-sub">Dominant Ocean Vector</div>
+                        <div class="kpi-title">Max Weather Exposure</div>
+                        <div class="kpi-num" style="color:${s.maxWaveHeightM >= 3.5 ? '#dc2626' : '#d97706'};">${s.maxWaveHeightM.toFixed(1)}m</div>
+                        <div class="kpi-sub">Max Wind: ${s.maxWindSpeedKnots.toFixed(0)} kt</div>
                     </div>
                 </div>
             </section>
 
-            <!-- 2. METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS (Flows directly to Section 3 without page break) -->
+            <!-- 2. COMPREHENSIVE METEOROLOGICAL SYNOPSIS -->
             <section class="section-box" id="sec2">
                 <div class="section-header">
-                    <span>2. Meteorological & Oceanographic Synopsis</span>
-                    <span class="section-subtag">5 to 10 Day Oceanic Synoptic Overview</span>
+                    <span>2. Comprehensive Meteorological Synopsis</span>
+                    <span class="section-subtag">Dynamic Weather Systems & Hydrodynamic Impact</span>
                 </div>
 
                 <div class="text-synopsis">
                     <p class="synopsis-p">
-                        <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Height (Hs) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
+                        <strong>Transoceanic Passage Weather Assessment:</strong> The planned passage from <strong>${depPortName}</strong> to <strong>${arrPortName}</strong> spanning <strong>${dtgNm.toFixed(1)} Nautical Miles</strong> will experience variable maritime meteorological regimes. Commencing under prevailing conditions with wind speeds averaging <strong>${avgVoyageWindKnots.toFixed(1)} knots</strong>, the vessel encounters its peak meteorological resistance along intermediate high-seas oceanic legs. Maximum expected significant wave height is forecast at <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> with peak sustained winds reaching <strong>${s.maxWindSpeedKnots.toFixed(0)} knots</strong>.
                     </p>
                     <p class="synopsis-p">
-                        <strong>Environmental Thresholds & Severe Weather Warnings:</strong>
-                        ${s.maxWaveHeightM >= 3.0 ? `
-                        <span style="color:#dc2626; font-weight:700;">⚠️ HEAVY SWELL ADVISORY:</span> Portions of the route experience Significant Wave Heights exceeding the 3.0-meter safety threshold. Wind-wave coupling generates steep sea states with dominant wave periods of 6.5s to 8.2s.
-                        ` : `
-                        <span style="color:#16a34a; font-weight:700;">✓ FAVORABLE PASSAGE REGIME:</span> Significant Wave Heights remain below the critical 3.0-meter commercial threshold across all planned waypoints.
-                        `}
-                        ${s.hazardAssessment.hazards.length > 0 ? `
-                        <strong>Active Cyclone Monitor:</strong> ${s.hazardAssessment.hazards.length} tropical system(s) monitored in the oceanic basin. Safe clearance maintained outside the designated 150 nm danger radii.
-                        ` : `
-                        No active tropical depressions, typhoons, or cyclonic storms present a direct trajectory threat along the passage corridor.
-                        `}
-                    </p>
-                    <p class="synopsis-p">
-                        <strong>Ocean Current Vectoring:</strong> Current patterns indicate along-track assistance/resistance varying between <strong>-${(s.maxCurrentSpeedKnots * 0.5).toFixed(1)} kts and +${s.maxCurrentSpeedKnots.toFixed(1)} kts</strong>, integrated into the dynamic propulsion equation.
+                        <strong>Hydrodynamic Speed Loss & Schedule Advisory:</strong> Based on the vessel design speed of <strong>${commandedSpeed.toFixed(1)} knots</strong>, cumulative added resistance from wave diffraction, head seas, and wind profile drag induces an estimated net speed loss of <strong>${netSpeedLoss.toFixed(2)} knots</strong> (overall weather factor of <strong>${weatherFactor}</strong>). Total voyage delay attributable to weather is calculated at <strong>${weatherDelayHours.toFixed(1)} hours</strong>, yielding a weather-adjusted arrival time of <strong>${s.weatherAdjustedEtaUtc}</strong>. Ocean currents provide ${currentFactor}, partially offsetting aerodynamic drag in favorable sectors.
                     </p>
                 </div>
             </section>
 
-            <!-- 3. UNIFIED WAYPOINT WEATHER, OCEANOGRAPHIC & NAVIGATION MATRIX (Merged, No Duplicate Columns) -->
+            <!-- 3. UNIFIED WAYPOINT WEATHER & NAVIGATION MATRIX -->
             <section class="section-box" id="sec3">
                 <div class="section-header">
                     <span>3. Detailed Waypoint Weather & Navigation Matrix</span>
-                    <span class="section-subtag">Spatial Meteorological Spectrum, Course, SOG & Wave Profile</span>
+                    <span class="section-subtag">Chronological Leg-by-Leg Operational & Meteorological Log</span>
                 </div>
 
                 <div class="table-wrapper">
-                    <table class="report-table" id="matrixTable">
+                    <table class="report-table">
                         <thead>
                             <tr>
-                                <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
-                                <th style="width:135px;">Position (Lat/Lon)</th>
-                                <th style="width:130px;">Navigation & SOG</th>
-                                <th style="text-align:center; width:65px;">Weather & Temp</th>
-                                <th style="text-align:center; width:60px;">Rain (mm)</th>
-                                <th style="width:175px;">Wind (Dir, Spd, Gusts)</th>
-                                <th style="width:155px;">Sea & Swell Profile</th>
-                                <th style="text-align:center; width:85px;">Sig. Wave (Hs, m)</th>
-                                <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
+                                <th style="width:28px;" class="text-center">Leg</th>
+                                <th>To Waypoint</th>
+                                <th class="text-center">ETA (UTC)</th>
+                                <th class="text-right">Leg Dist</th>
+                                <th class="text-right">Cum DTG</th>
+                                <th class="text-center">COG True</th>
+                                <th class="text-center">SOG (kt)</th>
+                                <th class="text-center">Sky</th>
+                                <th class="text-center">Temp</th>
+                                <th class="text-center">Rain</th>
+                                <th class="text-center">Wind (kt)</th>
+                                <th class="text-center">Gust (kt)</th>
+                                <th class="text-center">Sig. Wave (Hs, m)</th>
+                                <th class="text-center">Sea / Swell</th>
+                                <th class="text-center">Current</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -12718,79 +13028,136 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </section>
 
-            <!-- 4. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
+            <!-- 4. MULTI-LAYERED SOG VS WEATHER CHART (HIGH-DEFINITION 300+ DPI) -->
             <section class="section-box" id="sec4">
                 <div class="section-header">
-                    <span>4. Multi-Layered Performance Visualization (Chart Generation)</span>
-                    <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
+                    <span>4. Multi-Layered Performance Visualization (HD SOG vs. Weather Chart)</span>
+                    <span class="section-subtag">High-Resolution Hydrodynamic Progression Across Voyage Timeline</span>
+                </div>
+
+                <div class="chart-legend-guide">
+                    <div class="leg-item"><div class="leg-swatch" style="background:#dc2626;"></div> <strong>Realized SOG (kts)</strong></div>
+                    <div class="leg-item"><div class="leg-swatch" style="background:#94a3b8; border-top: 2px dashed #94a3b8; height:0;"></div> <span>Commanded Speed (${commandedSpeed.toFixed(1)} kts)</span></div>
+                    <div class="leg-item"><div class="leg-swatch" style="background:#16a34a; border-top: 2px dashed #16a34a; height:0;"></div> <strong>Wind Speed (kts)</strong></div>
+                    <div class="leg-item"><div class="leg-swatch" style="background:#2563eb; border-top: 2px dotted #2563eb; height:0;"></div> <strong>Sig. Wave Height (Hs, m)</strong></div>
+                    <div class="leg-item"><div class="leg-swatch" style="background:#16a34a; opacity:0.6;"></div> <span>Current Assistance / Deficit (kts)</span></div>
                 </div>
 
                 <div class="chart-container-box">
                     <canvas id="performanceChart"></canvas>
                 </div>
+            </section>
 
-                <div class="chart-legend-guide">
-                    <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
-                    <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
-                    <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
-                    <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height (Hs, m)</div>
-                    <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
+            <!-- 5. 6-DAY 00:00 UTC SYNOPTIC PROGRESSION & VESSEL TRACKING MAP -->
+            <section class="section-box" id="sec5">
+                <div class="section-header">
+                    <span>5. 6-Day 00:00 UTC Synoptic Progression & Vessel Tracking Map</span>
+                    <span class="section-subtag">Daily Mid-Ocean Synoptic Checkpoints (Fits in 1 A4 Page)</span>
+                </div>
+
+                <div class="synoptic-map-card">
+                    <!-- SVG Vector Track Map -->
+                    <div class="synoptic-svg-container">
+                        <svg viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#f0f9ff"/>
+                                    <stop offset="100%" stop-color="#e0f2fe"/>
+                                </linearGradient>
+                            </defs>
+
+                            <!-- Ocean Background Fill -->
+                            <rect x="0" y="0" width="${svgW}" height="${svgH}" fill="url(#oceanGrad)" stroke="#bae6fd" stroke-width="1"/>
+
+                            <!-- Graticule Grid Lines & Coordinate Labels -->
+                            <g class="graticule-grid">
+                                ${graticuleLines.join('\n')}
+                            </g>
+
+                            <!-- Voyage Route Polyline -->
+                            <polyline points="${routePolyPoints}" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="${routePolyPoints}" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+
+                            <!-- Waypoint Marker Dots -->
+                            <g class="waypoint-markers">
+                                ${waypointDots}
+                            </g>
+
+                            <!-- 6-Day 00:00 UTC Synoptic Checkpoint Badges -->
+                            <g class="day-markers">
+                                ${dayMarkersSvg}
+                            </g>
+
+                            <!-- Map Legend Badge -->
+                            <g transform="translate(${svgW - 220}, ${svgH - 28})">
+                                <rect x="0" y="0" width="210" height="20" rx="3" fill="#ffffff" stroke="#cbd5e1" opacity="0.95"/>
+                                <line x1="8" y1="10" x2="28" y2="10" stroke="#0284c7" stroke-width="2.5"/>
+                                <text x="32" y="13" font-size="8" font-family="sans-serif" font-weight="bold" fill="#0f172a">Route Track</text>
+                                <circle cx="95" cy="10" r="4" fill="#dc2626"/>
+                                <text x="103" y="13" font-size="8" font-family="sans-serif" font-weight="bold" fill="#0f172a">0000Z Ship Pos</text>
+                                <text x="175" y="13" font-size="8" font-family="sans-serif" fill="#64748b">💨 Wind/Wave</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- 6-Day Synoptic Progression Grid Cards -->
+                    <div class="day-cards-grid">
+                        ${dailyCardsHtml}
+                    </div>
                 </div>
             </section>
 
-            <!-- Maritime Safety & Legal Disclaimer -->
+            <!-- IMO LEGAL DISCLAIMER -->
             <footer class="disclaimer-container" id="secDisclaimer">
-                <strong>IMO SOLAS CHAPTER V / MARITIME ADVISORY COMPLIANCE:</strong> This Advanced Passage Weather & Routing Report was generated by WeatherPlanShip (@c.wijaya.t, GitHub: @rcwpt) based on numerical atmospheric and oceanographic wave models (ECMWF IFS, Global Wave Model). While prepared with rigorous mathematical precision, meteorological predictions remain subject to synoptic evolution. This document is intended as navigational decision support under IMO Resolution A.893(21) and does not supersede official NAVAREA warnings, ECDIS alerts, or the Master's overriding statutory authority and professional nautical judgment for the safety of life at sea.
+                <p style="margin:0 0 4px 0;"><strong>IMO / SOLAS Chapter V Regulation 34 Passage Planning Advisory:</strong> This computerized voyage weather report is issued as an auxiliary navigational advisory to assist the Master and Navigating Officers. It does not replace onboard meteorological observations, official NAVAREA navigational warnings, or statutory ECDIS passage planning requirements. The Master retains absolute discretion and ultimate responsibility for the safety of the vessel, crew, and cargo under all operating conditions.</p>
+                <div style="display:flex; justify-content:space-between; font-size:0.9em; color:#64748b; margin-top:4px;">
+                    <div>WeatherPlanShip &bull; Created by <strong>@c.wijaya.t</strong> (GitHub: <strong>@rcwpt</strong>)</div>
+                    <div>ECMWF IFS High-Resolution Atmospheric & Ocean Wave Model &bull; Page 1 of 1</div>
+                </div>
             </footer>
-        </div>
+
+        </article>
     </main>
 
-    <!-- Studio Interactive Scripts -->
     <script>
         let currentOrientation = 'portrait';
         let chartInstance = null;
 
         const paperDimensions = {
-            'A4': { portrait: { w: '210mm', h: '297mm' }, landscape: { w: '297mm', h: '210mm' } },
-            'A3': { portrait: { w: '297mm', h: '420mm' }, landscape: { w: '420mm', h: '297mm' } },
-            'Letter': { portrait: { w: '8.5in', h: '11in' }, landscape: { w: '11in', h: '8.5in' } },
-            'Legal': { portrait: { w: '8.5in', h: '14in' }, landscape: { w: '14in', h: '8.5in' } }
+            A4: { portrait: ['210mm', '297mm'], landscape: ['297mm', '210mm'] },
+            A3: { portrait: ['297mm', '420mm'], landscape: ['420mm', '297mm'] },
+            Letter: { portrait: ['8.5in', '11in'], landscape: ['11in', '8.5in'] },
+            Legal: { portrait: ['8.5in', '14in'], landscape: ['14in', '8.5in'] }
         };
 
         const marginSizes = {
-            'narrow': '6mm 6mm',
-            'standard': '12mm 10mm',
-            'wide': '20mm 16mm'
+            narrow: '6mm 6mm',
+            standard: '12mm 10mm',
+            wide: '18mm 14mm'
         };
 
         const densityPaddings = {
-            'compact': '3px 4px',
-            'standard': '5px 6px',
-            'comfortable': '8px 10px'
+            compact: '3px 4px',
+            standard: '5px 6px',
+            comfortable: '8px 10px'
         };
+
+        function setOrientation(orient) {
+            currentOrientation = orient;
+            document.getElementById('btnPortrait').classList.toggle('active', orient === 'portrait');
+            document.getElementById('btnLandscape').classList.toggle('active', orient === 'landscape');
+            updatePageLayout();
+        }
 
         function updatePageLayout() {
             const size = document.getElementById('paperSizeSelect').value;
-            const dim = paperDimensions[size][currentOrientation];
             const sheet = document.getElementById('paperSheet');
-            const styleTag = document.getElementById('print-page-style');
-            
-            sheet.style.setProperty('--paper-width', dim.w);
-            sheet.style.setProperty('--paper-min-height', dim.h);
-            
-            const marginVal = marginSizes[document.getElementById('marginSelect').value] || '12mm 10mm';
-            styleTag.textContent = \`@page { size: \${size} \${currentOrientation}; margin: \${marginVal}; }\`;
-            
+            const dims = paperDimensions[size][currentOrientation];
+            sheet.style.width = dims[0];
+            sheet.style.minHeight = dims[1];
             if (chartInstance) {
                 setTimeout(() => chartInstance.resize(), 100);
             }
-        }
-
-        function setOrientation(orientation) {
-            currentOrientation = orientation;
-            document.getElementById('btnPortrait').classList.toggle('active', orientation === 'portrait');
-            document.getElementById('btnLandscape').classList.toggle('active', orientation === 'landscape');
-            updatePageLayout();
         }
 
         function updateMargins() {
@@ -12822,6 +13189,37 @@ function generatePrintableReportHtml(analysis, comparison) {
             document.getElementById('paperSheet').style.transformOrigin = 'top center';
         }
 
+        function toggleHeadingBreak(secId, isBreak) {
+            const el = document.getElementById(secId);
+            if (el) {
+                el.classList.toggle('page-break-before', isBreak);
+            }
+        }
+
+        function applyPageBreakPreset(mode) {
+            const b2 = document.getElementById('chkBreakSec2');
+            const b3 = document.getElementById('chkBreakSec3');
+            const b4 = document.getElementById('chkBreakSec4');
+            const b5 = document.getElementById('chkBreakSec5');
+
+            if (mode === 'auto') {
+                b2.checked = false; toggleHeadingBreak('sec2', false);
+                b3.checked = false; toggleHeadingBreak('sec3', false);
+                b4.checked = false; toggleHeadingBreak('sec4', false);
+                b5.checked = false; toggleHeadingBreak('sec5', false);
+            } else if (mode === 'break-chart-map') {
+                b2.checked = false; toggleHeadingBreak('sec2', false);
+                b3.checked = false; toggleHeadingBreak('sec3', false);
+                b4.checked = true; toggleHeadingBreak('sec4', true);
+                b5.checked = true; toggleHeadingBreak('sec5', true);
+            } else if (mode === 'break-all') {
+                b2.checked = true; toggleHeadingBreak('sec2', true);
+                b3.checked = true; toggleHeadingBreak('sec3', true);
+                b4.checked = true; toggleHeadingBreak('sec4', true);
+                b5.checked = true; toggleHeadingBreak('sec5', true);
+            }
+        }
+
         function toggleSection(secId, isVisible) {
             const el = document.getElementById(secId);
             if (el) {
@@ -12851,14 +13249,19 @@ function generatePrintableReportHtml(analysis, comparison) {
             document.getElementById('tableDensitySelect').value = 'standard';
             document.getElementById('fontSizeSelect').value = '11px';
             document.getElementById('zoomSelect').value = '1.0';
+            document.getElementById('pageBreakSelect').value = 'auto';
+
+            applyPageBreakPreset('auto');
+
             document.getElementById('chkSec1').checked = true;
             document.getElementById('chkSec2').checked = true;
             document.getElementById('chkSec3').checked = true;
             document.getElementById('chkSec4').checked = true;
+            document.getElementById('chkSec5').checked = true;
             document.getElementById('chkSecDisclaimer').checked = true;
             document.getElementById('chkHeatmap').checked = true;
 
-            ['sec1', 'sec2', 'sec3', 'sec4', 'secDisclaimer'].forEach(id => {
+            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'secDisclaimer'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = '';
             });
@@ -12872,6 +13275,7 @@ function generatePrintableReportHtml(analysis, comparison) {
             toggleHeatmaps(true);
         }
 
+        // ── Render Ultra-HD 300+ DPI Multi-Layered Chart.js Canvas ──
         function renderVoyageChart() {
             if (typeof Chart === 'undefined') {
                 setTimeout(renderVoyageChart, 100);
@@ -12937,7 +13341,7 @@ function generatePrintableReportHtml(analysis, comparison) {
                                 type: 'bar',
                                 label: 'Current Factor (kts)',
                                 data: currentData,
-                                backgroundColor: currentData.map(v => v >= 0 ? 'rgba(22, 163, 74, 0.45)' : 'rgba(220, 38, 38, 0.45)'),
+                                backgroundColor: currentData.map(v => v >= 0 ? 'rgba(22, 163, 74, 0.5)' : 'rgba(220, 38, 38, 0.5)'),
                                 borderColor: currentData.map(v => v >= 0 ? '#16a34a' : '#dc2626'),
                                 borderWidth: 1,
                                 yAxisID: 'ySpeed'
@@ -12947,66 +13351,65 @@ function generatePrintableReportHtml(analysis, comparison) {
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        interaction: {
-                            mode: 'index',
-                            intersect: false
-                        },
+                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3.5), // High-Definition Print DPI
+                        animation: false,
+                        interaction: { mode: 'index', intersect: false },
                         plugins: {
-                            legend: {
-                                position: 'top',
-                                labels: {
-                                    font: { size: 10, weight: 'bold' },
-                                    usePointStyle: true,
-                                    padding: 14
-                                }
-                            },
+                            legend: { display: false },
                             tooltip: {
                                 backgroundColor: '#0f172a',
                                 titleFont: { size: 11, weight: 'bold' },
-                                bodyFont: { size: 10 },
+                                bodyFont: { size: 10.5 },
                                 padding: 8,
-                                cornerRadius: 5
+                                cornerRadius: 4
                             }
                         },
                         scales: {
                             x: {
                                 grid: { color: '#e2e8f0' },
-                                ticks: { font: { size: 9 }, maxRotation: 45 }
+                                ticks: { font: { size: 9 }, color: '#475569', maxRotation: 45, minRotation: 20 }
                             },
                             ySpeed: {
                                 type: 'linear',
                                 position: 'left',
-                                title: { display: true, text: 'Speed / Velocity (Knots)', font: { size: 10.5, weight: 'bold' } },
-                                grid: { color: '#e2e8f0' },
-                                min: 0
+                                title: { display: true, text: 'Speed / Velocity (Knots)', color: '#0f172a', font: { size: 10, weight: 'bold' } },
+                                min: 0,
+                                suggestedMax: 35,
+                                grid: { color: '#f1f5f9' },
+                                ticks: { color: '#0f172a', font: { size: 9 } }
                             },
                             yWave: {
                                 type: 'linear',
                                 position: 'right',
-                                title: { display: true, text: 'Sig. Wave Height (Meters)', font: { size: 10.5, weight: 'bold' } },
+                                title: { display: true, text: 'Significant Wave Height (Hs, m)', color: '#2563eb', font: { size: 10, weight: 'bold' } },
+                                min: 0,
+                                suggestedMax: 6,
                                 grid: { drawOnChartArea: false },
-                                min: 0
+                                ticks: { color: '#2563eb', font: { size: 9 } }
                             }
                         }
                     }
                 });
             } catch (e) {
-                console.error('Chart.js render error:', e);
+                console.error('Error initializing HD Chart.js:', e);
             }
         }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => {
-                updatePageLayout();
-                renderVoyageChart();
-            });
-        } else {
-            updatePageLayout();
+        // Hook print events to ensure ultra-sharp resolution during print/PDF generation
+        window.addEventListener('beforeprint', () => {
+            if (chartInstance) {
+                chartInstance.options.devicePixelRatio = 4.0;
+                chartInstance.resize();
+            }
+        });
+
+        window.addEventListener('load', () => {
             renderVoyageChart();
-        }
+        });
     </script>
 </body>
-</html>`;
+</html>
+`;
 }
 
 /* src\ui\tabs\ExportTab.svelte generated by Svelte v4.2.20 */

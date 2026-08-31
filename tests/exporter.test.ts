@@ -48,5 +48,8 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(html).toContain('Detailed Waypoint Weather & Navigation Matrix');
         expect(html).toContain('Multi-Layered Performance Visualization');
         expect(html).toContain('performanceChart');
+        expect(html).toContain('6-Day 00:00 UTC Synoptic Progression');
+        expect(html).toContain('Page Break on Headings');
+        expect(html).toContain('DAY 1');
     });
 });
