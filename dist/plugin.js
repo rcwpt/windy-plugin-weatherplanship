@@ -11368,8 +11368,7 @@ function getWaveHeatmapStyle(m) {
 }
 /**
  * Generates an Advanced Passage Weather & Routing Report with an Interactive Print & Layout Studio Sidebar.
- * Allows live customization of Paper Size (A4, A3, Letter, Legal), Orientation (Portrait, Landscape),
- * Margins, Typography Scale, and Section Visibility.
+ * Merges navigation planning and meteorological data into one unified compact matrix without duplicate columns.
  */
 function generatePrintableReportHtml(analysis, comparison) {
     const s = analysis.summary;
@@ -11400,8 +11399,10 @@ function generatePrintableReportHtml(analysis, comparison) {
     const waveArray = analysis.legs.map(l => Number(l.avgWaveHeightM.toFixed(2)));
     const currentArray = analysis.legs.map(l => Number(l.avgCurrentEffectKnots.toFixed(2)));
     const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
-    // Build Merged Vertical Detailed Waypoint Weather Matrix Rows
+    // Build Merged Vertical Unified Waypoint Weather & Navigation Matrix Rows (No Duplicate Columns)
+    let cumDist = 0;
     const matrixRows = analysis.legs.map((leg, i) => {
+        cumDist += leg.distanceNm;
         let weatherIcon = '☀️';
         if (leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30)
             weatherIcon = '⛈️';
@@ -11420,6 +11421,7 @@ function generatePrintableReportHtml(analysis, comparison) {
         const waveStyle = getWaveHeatmapStyle(leg.avgWaveHeightM);
         const curSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
         const curStr = `090°, ${Math.abs(leg.avgCurrentEffectKnots).toFixed(1)} kts (${curSign}${leg.avgCurrentEffectKnots.toFixed(1)} kts)`;
+        const sogColor = leg.avgEstimatedSogKnots >= (commandedSpeed - 0.1) ? '#16a34a' : '#dc2626';
         return `
         <tr>
             <td class="font-mono text-center" style="white-space:nowrap;">
@@ -11429,6 +11431,12 @@ function generatePrintableReportHtml(analysis, comparison) {
             <td class="font-mono" style="font-size:9.5px;">
                 <strong>${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex}`)}</strong><br>
                 ${formatDegreesMinutes(leg.to.lat, true)}<br>${formatDegreesMinutes(leg.to.lon, false)}
+            </td>
+            <td class="font-mono" style="font-size:9px;">
+                <div>Dist: <strong>${leg.distanceNm.toFixed(1)} nm</strong></div>
+                <div style="color:#64748b;">Cum: ${cumDist.toFixed(1)} nm</div>
+                <div style="font-weight:bold; color:#0f172a;">COG: ${leg.bearingDeg.toFixed(1)}°T</div>
+                <div>SOG: <strong style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</strong></div>
             </td>
             <td class="text-center">
                 <span style="font-size:16px;">${weatherIcon}</span><br>
@@ -11466,21 +11474,6 @@ function generatePrintableReportHtml(analysis, comparison) {
             </td>
         </tr>`;
     }).join('');
-    // Build Major Waypoints & Navigation Plan (Master Intention) - Without Nav Method column
-    let cumDist = 0;
-    const navPlanRows = analysis.legs.map((leg) => {
-        cumDist += leg.distanceNm;
-        const sogColor = leg.avgEstimatedSogKnots >= (commandedSpeed - 0.1) ? '#16a34a' : '#dc2626';
-        return `
-        <tr>
-            <td><strong>${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex}`)}</strong></td>
-            <td class="font-mono text-center">${leg.arrivalTimeUtc}</td>
-            <td class="text-right font-mono">${leg.distanceNm.toFixed(1)} nm</td>
-            <td class="text-right font-mono font-bold" style="color:#0284c7;">${cumDist.toFixed(1)} nm</td>
-            <td class="text-right font-mono font-bold" style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</td>
-            <td class="text-center font-mono font-bold">${leg.bearingDeg.toFixed(1)}° True</td>
-        </tr>`;
-    }).join('');
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11507,6 +11500,8 @@ function generatePrintableReportHtml(analysis, comparison) {
             --paper-min-height: 297mm;
             --doc-font-size: 11px;
             --doc-margin: 12mm 10mm;
+            --table-width: 100%;
+            --table-cell-padding: 5px 6px;
         }
 
         body {
@@ -11560,7 +11555,7 @@ function generatePrintableReportHtml(analysis, comparison) {
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
         }
 
         .control-group {
@@ -11593,7 +11588,7 @@ function generatePrintableReportHtml(analysis, comparison) {
             margin-bottom: 4px;
         }
 
-        .select-input, .range-input {
+        .select-input {
             width: 100%;
             background: #1e293b;
             color: #f8fafc;
@@ -11751,9 +11746,20 @@ function generatePrintableReportHtml(analysis, comparison) {
         }
 
         .section-box {
-            margin-bottom: 20px;
-            page-break-inside: avoid;
+            margin-bottom: 18px;
         }
+
+        /* Continuous flow between Section 2 and Section 3 without page breaks */
+        #sec2 {
+            page-break-after: avoid;
+            break-after: avoid;
+            margin-bottom: 14px;
+        }
+        #sec3 {
+            page-break-before: avoid;
+            break-before: avoid;
+        }
+
         .section-header {
             background: #0f172a;
             color: #ffffff;
@@ -11820,22 +11826,23 @@ function generatePrintableReportHtml(analysis, comparison) {
             margin-bottom: 12px;
         }
         .report-table {
-            width: 100%;
+            width: var(--table-width);
             border-collapse: collapse;
             font-size: 0.9em;
+            margin: 0 auto;
         }
         .report-table th {
             background: #1e293b;
             color: #ffffff;
             font-weight: 800;
-            padding: 6px;
+            padding: var(--table-cell-padding);
             text-align: left;
             text-transform: uppercase;
             font-size: 0.85em;
             border: 1px solid #334155;
         }
         .report-table td {
-            padding: 5px 6px;
+            padding: var(--table-cell-padding);
             border: 1px solid #cbd5e1;
             color: #0f172a;
             vertical-align: middle;
@@ -11925,7 +11932,14 @@ function generatePrintableReportHtml(analysis, comparison) {
                 padding: 0 !important;
                 margin: 0 !important;
             }
-            .section-box { page-break-inside: avoid; }
+            #sec2 {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            #sec3 {
+                page-break-before: avoid !important;
+                break-before: avoid !important;
+            }
         }
     </style>
 </head>
@@ -11970,6 +11984,31 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </div>
 
+            <!-- Table Width & Row Density -->
+            <div class="control-group">
+                <div class="group-label">📊 Table Width & Density</div>
+
+                <div class="control-row">
+                    <label class="field-label" for="tableWidthSelect">Table Width:</label>
+                    <select id="tableWidthSelect" class="select-input" onchange="updateTableWidth()">
+                        <option value="100%" selected>100% (Fit Page Width)</option>
+                        <option value="90%">90% (Compact Width)</option>
+                        <option value="95%">95%</option>
+                        <option value="105%">105% (Extended)</option>
+                        <option value="110%">110% (Wide Matrix)</option>
+                    </select>
+                </div>
+
+                <div class="control-row">
+                    <label class="field-label" for="tableDensitySelect">Row Padding / Density:</label>
+                    <select id="tableDensitySelect" class="select-input" onchange="updateTableDensity()">
+                        <option value="compact">Compact (3px padding)</option>
+                        <option value="standard" selected>Standard (5px padding)</option>
+                        <option value="comfortable">Comfortable (8px padding)</option>
+                    </select>
+                </div>
+            </div>
+
             <!-- Typography & Zoom -->
             <div class="control-group">
                 <div class="group-label">🔠 Typography & Scale</div>
@@ -12008,15 +12047,11 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </label>
                 <label class="checkbox-label">
                     <input type="checkbox" id="chkSec3" checked onchange="toggleSection('sec3', this.checked)">
-                    <span>3. Detailed Waypoint Weather Matrix</span>
+                    <span>3. Unified Weather & Nav Matrix</span>
                 </label>
                 <label class="checkbox-label">
                     <input type="checkbox" id="chkSec4" checked onchange="toggleSection('sec4', this.checked)">
-                    <span>4. Major Waypoints Plan</span>
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" id="chkSec5" checked onchange="toggleSection('sec5', this.checked)">
-                    <span>5. Multi-Layered Chart.js</span>
+                    <span>4. Multi-Layered Chart.js</span>
                 </label>
                 <label class="checkbox-label">
                     <input type="checkbox" id="chkSecDisclaimer" checked onchange="toggleSection('secDisclaimer', this.checked)">
@@ -12140,7 +12175,7 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </section>
 
-            <!-- 2. METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS -->
+            <!-- 2. METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS (Flows directly to Section 3 without page break) -->
             <section class="section-box" id="sec2">
                 <div class="section-header">
                     <span>2. Meteorological & Oceanographic Synopsis</span>
@@ -12170,24 +12205,25 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </section>
 
-            <!-- 3. DETAILED WAYPOINT WEATHER & OCEANOGRAPHIC MATRIX -->
+            <!-- 3. UNIFIED WAYPOINT WEATHER, OCEANOGRAPHIC & NAVIGATION MATRIX (Merged, No Duplicate Columns) -->
             <section class="section-box" id="sec3">
                 <div class="section-header">
-                    <span>3. Detailed Waypoint Weather & Oceanographic Matrix</span>
-                    <span class="section-subtag">Spatial Meteorological Spectrum, Wind Heatmap & Wave Profile</span>
+                    <span>3. Detailed Waypoint Weather & Navigation Matrix</span>
+                    <span class="section-subtag">Spatial Meteorological Spectrum, Course, SOG & Wave Profile</span>
                 </div>
 
                 <div class="table-wrapper">
-                    <table class="report-table">
+                    <table class="report-table" id="matrixTable">
                         <thead>
                             <tr>
                                 <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
-                                <th style="width:140px;">Position (Lat/Lon)</th>
+                                <th style="width:135px;">Position (Lat/Lon)</th>
+                                <th style="width:130px;">Navigation & SOG</th>
                                 <th style="text-align:center; width:65px;">Weather & Temp</th>
                                 <th style="text-align:center; width:60px;">Rain (mm)</th>
-                                <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
-                                <th style="width:160px;">Sea & Swell Profile</th>
-                                <th style="text-align:center; width:90px;">Sig. Wave (Hs, m)</th>
+                                <th style="width:175px;">Wind (Dir, Spd, Gusts)</th>
+                                <th style="width:155px;">Sea & Swell Profile</th>
+                                <th style="text-align:center; width:85px;">Sig. Wave (Hs, m)</th>
                                 <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
                             </tr>
                         </thead>
@@ -12198,36 +12234,10 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </section>
 
-            <!-- 4. MAJOR WAYPOINTS & NAVIGATION PLAN (MASTER INTENTION) -->
+            <!-- 4. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
             <section class="section-box" id="sec4">
                 <div class="section-header">
-                    <span>4. Major Waypoints & Navigation Plan (Master Intention)</span>
-                    <span class="section-subtag">Critical Course Alterations & Steering Directives</span>
-                </div>
-
-                <div class="table-wrapper">
-                    <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>Major Waypoint Name / Area</th>
-                                <th style="width:125px; text-align:center;">ETA (UTC)</th>
-                                <th style="text-align:right; width:90px;">Leg Dist (nm)</th>
-                                <th style="text-align:right; width:95px;">Cum. DTG (nm)</th>
-                                <th style="text-align:right; width:95px;">Leg SOG (kts)</th>
-                                <th style="text-align:center; width:100px;">COG (True)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${navPlanRows}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- 5. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
-            <section class="section-box" id="sec5">
-                <div class="section-header">
-                    <span>5. Multi-Layered Performance Visualization (Chart Generation)</span>
+                    <span>4. Multi-Layered Performance Visualization (Chart Generation)</span>
                     <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
                 </div>
 
@@ -12269,6 +12279,12 @@ function generatePrintableReportHtml(analysis, comparison) {
             'wide': '20mm 16mm'
         };
 
+        const densityPaddings = {
+            'compact': '3px 4px',
+            'standard': '5px 6px',
+            'comfortable': '8px 10px'
+        };
+
         function updatePageLayout() {
             const size = document.getElementById('paperSizeSelect').value;
             const dim = paperDimensions[size][currentOrientation];
@@ -12300,6 +12316,17 @@ function generatePrintableReportHtml(analysis, comparison) {
             updatePageLayout();
         }
 
+        function updateTableWidth() {
+            const widthVal = document.getElementById('tableWidthSelect').value;
+            document.getElementById('paperSheet').style.setProperty('--table-width', widthVal);
+        }
+
+        function updateTableDensity() {
+            const density = document.getElementById('tableDensitySelect').value;
+            const pad = densityPaddings[density] || '5px 6px';
+            document.getElementById('paperSheet').style.setProperty('--table-cell-padding', pad);
+        }
+
         function updateFontSize() {
             const size = document.getElementById('fontSizeSelect').value;
             document.getElementById('paperSheet').style.setProperty('--doc-font-size', size);
@@ -12316,7 +12343,7 @@ function generatePrintableReportHtml(analysis, comparison) {
             if (el) {
                 el.style.display = isVisible ? '' : 'none';
             }
-            if (secId === 'sec5' && isVisible && chartInstance) {
+            if (secId === 'sec4' && isVisible && chartInstance) {
                 setTimeout(() => chartInstance.resize(), 100);
             }
         }
@@ -12336,23 +12363,26 @@ function generatePrintableReportHtml(analysis, comparison) {
         function resetStudioDefaults() {
             document.getElementById('paperSizeSelect').value = 'A4';
             document.getElementById('marginSelect').value = 'standard';
+            document.getElementById('tableWidthSelect').value = '100%';
+            document.getElementById('tableDensitySelect').value = 'standard';
             document.getElementById('fontSizeSelect').value = '11px';
             document.getElementById('zoomSelect').value = '1.0';
             document.getElementById('chkSec1').checked = true;
             document.getElementById('chkSec2').checked = true;
             document.getElementById('chkSec3').checked = true;
             document.getElementById('chkSec4').checked = true;
-            document.getElementById('chkSec5').checked = true;
             document.getElementById('chkSecDisclaimer').checked = true;
             document.getElementById('chkHeatmap').checked = true;
 
-            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'secDisclaimer'].forEach(id => {
+            ['sec1', 'sec2', 'sec3', 'sec4', 'secDisclaimer'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = '';
             });
 
             setOrientation('portrait');
             updateMargins();
+            updateTableWidth();
+            updateTableDensity();
             updateFontSize();
             updateZoom();
             toggleHeatmaps(true);
