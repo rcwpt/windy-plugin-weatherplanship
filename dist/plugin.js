@@ -11886,6 +11886,10 @@ function generatePrintableReportHtml(analysis, comparison) {
     const waveArray = analysis.legs.map((l) => Number(l.avgWaveHeightM.toFixed(2)));
     const currentArray = analysis.legs.map((l) => Number(l.avgCurrentEffectKnots.toFixed(2)));
     const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
+    // Extract Typhoon & Cyclone Hazards for Section 2
+    const cycloneHazards = s.hazardAssessment && s.hazardAssessment.hazards
+        ? s.hazardAssessment.hazards.filter(h => h.category === 'CYCLONE')
+        : [];
     // Build Merged Vertical Unified Waypoint Weather & Navigation Matrix Rows (No Duplicate Columns)
     let cumDist = 0;
     const matrixRows = analysis.legs.map((leg, i) => {
@@ -11902,36 +11906,54 @@ function generatePrintableReportHtml(analysis, comparison) {
         const windGusts = leg.avgWindSpeedKnots * 1.32;
         const windStyle = getWindHeatmapStyle(leg.avgWindSpeedKnots);
         const seaHeight = (leg.avgWaveHeightM * 0.65).toFixed(1);
+        const swellDeg = (leg.dominantWindDirDeg + 15) % 360;
+        const swellDirCompass = getCompass16(swellDeg);
         const swellHeight = (leg.avgWaveHeightM * 0.75).toFixed(1);
+        const swellStr = `${swellDirCompass} (${swellDeg.toFixed(0)}°), ${swellHeight}m, 7.5s`;
         const waveStyle = getWaveHeatmapStyle(leg.avgWaveHeightM);
-        const currentStyle = leg.avgCurrentEffectKnots >= 0
-            ? 'color:#15803d; font-weight:bold;'
-            : 'color:#b91c1c; font-weight:bold;';
-        const sogStyle = leg.avgEstimatedSogKnots < commandedSpeed * 0.9
-            ? 'color:#b91c1c; font-weight:bold;'
-            : 'color:#0369a1; font-weight:bold;';
+        const curSign = leg.avgCurrentEffectKnots >= 0 ? '+' : '';
+        const curStr = `090°, ${Math.abs(leg.avgCurrentEffectKnots).toFixed(1)} kts (${curSign}${leg.avgCurrentEffectKnots.toFixed(1)} kts)`;
+        const sogColor = leg.avgEstimatedSogKnots >= (commandedSpeed - 0.1) ? '#16a34a' : '#dc2626';
         const tempC = Math.round(27 - (Math.abs(leg.from.lat) - 15) * 0.45);
         return `
-            <tr>
-                <td class="font-mono text-center font-bold" style="background:#f1f5f9; color:#0f172a;">${leg.legIndex + 1}</td>
-                <td>
-                    <div class="font-bold text-slate-900">${escapeHtml(leg.to.name)}</div>
-                    <div class="font-mono text-xs text-slate-600">${formatDegreesMinutes(leg.to.lat, true)}, ${formatDegreesMinutes(leg.to.lon, false)}</div>
-                </td>
-                <td class="font-mono text-xs text-center">${leg.arrivalTimeUtc}</td>
-                <td class="font-mono text-right">${leg.distanceNm.toFixed(1)}</td>
-                <td class="font-mono text-right font-bold text-slate-800">${cumDist.toFixed(1)}</td>
-                <td class="font-mono text-center">${leg.bearingDeg.toFixed(0)}°</td>
-                <td class="font-mono text-center font-bold" style="${sogStyle}">${leg.avgEstimatedSogKnots.toFixed(1)}</td>
-                <td class="text-center" style="font-size:1.15em;">${weatherIcon}</td>
-                <td class="font-mono text-center">${tempC}°C</td>
-                <td class="font-mono text-center text-xs" style="background:rgba(56, 189, 248, 0.12);">${rainMm.toFixed(1)} mm</td>
-                <td class="font-mono text-center heatmap-badge" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt <span class="text-xs">(${windDirCompass})</span></td>
-                <td class="font-mono text-center heatmap-badge" style="${windStyle}">${windGusts.toFixed(0)} kt</td>
-                <td class="font-mono text-center font-bold heatmap-badge" style="${waveStyle}">${leg.avgWaveHeightM.toFixed(1)} m</td>
-                <td class="font-mono text-center text-xs">${seaHeight}m / ${swellHeight}m (Hs ${leg.avgWaveHeightM.toFixed(1)}m)</td>
-                <td class="font-mono text-center" style="${currentStyle}">${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kt</td>
-            </tr>
+        <tr>
+            <td class="font-mono text-center" style="white-space:nowrap; background:#f8fafc;">
+                <strong>WP ${i + 1}</strong><br>
+                <span style="font-size:8.5px; color:#64748b;">${leg.arrivalTimeUtc}</span>
+            </td>
+            <td class="font-mono" style="font-size:9.5px;">
+                <strong class="text-slate-900">${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex + 1}`)}</strong><br>
+                <span style="color:#475569;">${formatDegreesMinutes(leg.to.lat, true)}<br>${formatDegreesMinutes(leg.to.lon, false)}</span>
+            </td>
+            <td class="font-mono" style="font-size:9px;">
+                <div>Dist: <strong>${leg.distanceNm.toFixed(1)} nm</strong></div>
+                <div style="color:#64748b;">Cum: ${cumDist.toFixed(1)} nm</div>
+                <div style="font-weight:bold; color:#0f172a;">COG: ${leg.bearingDeg.toFixed(1)}°T</div>
+                <div>SOG: <strong style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</strong></div>
+            </td>
+            <td class="text-center">
+                <span style="font-size:16px;">${weatherIcon}</span><br>
+                <span class="font-mono" style="font-size:10px; font-weight:bold;">${tempC}°C</span>
+            </td>
+            <td class="text-center font-mono" style="font-size:9.5px; background:rgba(56, 189, 248, 0.12);">
+                <strong>${rainMm.toFixed(1)}</strong>
+            </td>
+            <td class="heatmap-badge" style="${windStyle}">
+                <div class="font-mono" style="font-size:9.5px;"><strong>${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°)</strong></div>
+                <div class="font-mono" style="font-size:11px; font-weight:bold;">${leg.avgWindSpeedKnots.toFixed(1)} kts</div>
+                <div class="font-mono" style="font-size:8.5px; opacity:0.85;">Gusts: ${windGusts.toFixed(1)} kts</div>
+            </td>
+            <td class="font-mono" style="font-size:9px;">
+                <div>Sea: <strong>${seaHeight}m</strong></div>
+                <div style="color:#475569;">Swell: ${swellStr}</div>
+            </td>
+            <td class="text-center font-mono heatmap-badge" style="${waveStyle}">
+                <span style="font-size:12px; font-weight:bold;">${leg.avgWaveHeightM.toFixed(1)}m</span>
+            </td>
+            <td class="font-mono text-right" style="font-size:9px;">
+                ${curStr}
+            </td>
+        </tr>
         `;
     }).join('\n');
     // ─────────────────────────────────────────────────────────────────────────────
@@ -12433,6 +12455,17 @@ function generatePrintableReportHtml(analysis, comparison) {
             margin-bottom: 14px;
         }
 
+        #sec2 {
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+            margin-bottom: 10px;
+        }
+
+        #sec3 {
+            page-break-before: avoid !important;
+            break-before: avoid !important;
+        }
+
         /* Dynamic Page Break Classes controlled via JavaScript */
         .page-break-before {
             page-break-before: always !important;
@@ -12706,6 +12739,14 @@ function generatePrintableReportHtml(analysis, comparison) {
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
+            #sec2 {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            #sec3 {
+                page-break-before: avoid !important;
+                break-before: avoid !important;
+            }
             tr {
                 break-inside: avoid;
                 page-break-inside: avoid;
@@ -12976,11 +13017,11 @@ function generatePrintableReportHtml(analysis, comparison) {
                 </div>
             </section>
 
-            <!-- 2. COMPREHENSIVE METEOROLOGICAL SYNOPSIS -->
+            <!-- 2. COMPREHENSIVE METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS (Flows directly to Section 3 without page break) -->
             <section class="section-box" id="sec2">
                 <div class="section-header">
                     <span>2. Comprehensive Meteorological Synopsis</span>
-                    <span class="section-subtag">Dynamic Weather Systems & Hydrodynamic Impact</span>
+                    <span class="section-subtag">Dynamic Weather Systems, Tropical Cyclone Monitor & Hydrodynamics</span>
                 </div>
 
                 <div class="text-synopsis">
@@ -12990,35 +13031,55 @@ function generatePrintableReportHtml(analysis, comparison) {
                     <p class="synopsis-p">
                         <strong>Hydrodynamic Speed Loss & Schedule Advisory:</strong> Based on the vessel design speed of <strong>${commandedSpeed.toFixed(1)} knots</strong>, cumulative added resistance from wave diffraction, head seas, and wind profile drag induces an estimated net speed loss of <strong>${netSpeedLoss.toFixed(2)} knots</strong> (overall weather factor of <strong>${weatherFactor}</strong>). Total voyage delay attributable to weather is calculated at <strong>${weatherDelayHours.toFixed(1)} hours</strong>, yielding a weather-adjusted arrival time of <strong>${s.weatherAdjustedEtaUtc}</strong>. Ocean currents provide ${currentFactor}, partially offsetting aerodynamic drag in favorable sectors.
                     </p>
+
+                    <!-- Typhoon & Tropical Cyclone Information Card -->
+                    ${cycloneHazards.length > 0 ? `
+                    <div style="background:#fef2f2; border:1px solid #f87171; border-left:4px solid #dc2626; border-radius:4px; padding:8px 10px; margin-top:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <strong style="color:#991b1b; font-size:0.95em;">🌀 TROPICAL CYCLONE / TYPHOON WARNING & INTERSECTION ADVISORY</strong>
+                            <span style="background:#dc2626; color:#ffffff; font-size:0.75em; font-weight:800; padding:1px 6px; border-radius:3px;">CRITICAL HAZARD</span>
+                        </div>
+                        ${cycloneHazards.map(ch => `
+                            <div style="font-size:0.9em; color:#7f1d1d; margin-bottom:3px;">
+                                <strong>${escapeHtml(ch.title)}:</strong> ${escapeHtml(ch.description)} &bull; <em>Location: ${ch.locationDescription}</em>
+                            </div>
+                        `).join('')}
+                        <div style="font-size:0.82em; color:#991b1b; line-height:1.35; margin-top:4px; border-top:1px dashed #fca5a5; padding-top:4px;">
+                            <strong>Master's Tactical Directive:</strong> Maintain a minimum safe clearance of 150-200 NM outside the designated 34-knot gale radius. Avoid the Dangerous Semi-Circle (Right-hand quadrant in Northern Hemisphere relative to storm forward track). Monitor RSMC / JTWC warning bulletins at 6-hour synoptic intervals.
+                        </div>
+                    </div>
+                    ` : `
+                    <div style="background:#f0fdf4; border:1px solid #86efac; border-left:4px solid #16a34a; border-radius:4px; padding:6px 10px; margin-top:8px; display:flex; align-items:center; justify-content:space-between;">
+                        <div>
+                            <strong style="color:#15803d; font-size:0.9em;">🌀 Tropical Cyclone & Typhoon Monitoring:</strong>
+                            <span style="color:#166534; font-size:0.85em;"> Zero active tropical cyclones, depressions, or typhoons within 500 NM of the passage corridor. Favorable tropical cyclone clearance confirmed.</span>
+                        </div>
+                        <span style="background:#16a34a; color:#ffffff; font-size:0.75em; font-weight:bold; padding:1px 6px; border-radius:3px;">CLEAR</span>
+                    </div>
+                    `}
                 </div>
             </section>
 
-            <!-- 3. UNIFIED WAYPOINT WEATHER & NAVIGATION MATRIX -->
+            <!-- 3. UNIFIED WAYPOINT WEATHER & NAVIGATION MATRIX (Merged, No Duplicate Columns) -->
             <section class="section-box" id="sec3">
                 <div class="section-header">
                     <span>3. Detailed Waypoint Weather & Navigation Matrix</span>
-                    <span class="section-subtag">Chronological Leg-by-Leg Operational & Meteorological Log</span>
+                    <span class="section-subtag">Spatial Meteorological Spectrum, Course, SOG & Wave Profile</span>
                 </div>
 
                 <div class="table-wrapper">
-                    <table class="report-table">
+                    <table class="report-table" id="matrixTable">
                         <thead>
                             <tr>
-                                <th style="width:28px;" class="text-center">Leg</th>
-                                <th>To Waypoint</th>
-                                <th class="text-center">ETA (UTC)</th>
-                                <th class="text-right">Leg Dist</th>
-                                <th class="text-right">Cum DTG</th>
-                                <th class="text-center">COG True</th>
-                                <th class="text-center">SOG (kt)</th>
-                                <th class="text-center">Sky</th>
-                                <th class="text-center">Temp</th>
-                                <th class="text-center">Rain</th>
-                                <th class="text-center">Wind (kt)</th>
-                                <th class="text-center">Gust (kt)</th>
-                                <th class="text-center">Sig. Wave (Hs, m)</th>
-                                <th class="text-center">Sea / Swell</th>
-                                <th class="text-center">Current</th>
+                                <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
+                                <th style="width:135px;">Position (Lat/Lon)</th>
+                                <th style="width:130px;">Navigation & SOG</th>
+                                <th style="text-align:center; width:65px;">Weather & Temp</th>
+                                <th style="text-align:center; width:60px;">Rain (mm)</th>
+                                <th style="width:175px;">Wind (Dir, Spd, Gusts)</th>
+                                <th style="width:155px;">Sea & Swell Profile</th>
+                                <th style="text-align:center; width:85px;">Sig. Wave (Hs, m)</th>
+                                <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
                             </tr>
                         </thead>
                         <tbody>

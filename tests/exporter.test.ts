@@ -51,5 +51,6 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(html).toContain('6-Day 00:00 UTC Synoptic Progression');
         expect(html).toContain('Page Break on Headings');
         expect(html).toContain('DAY 1');
+        expect(html).toContain('Tropical Cyclone');
     });
 });
