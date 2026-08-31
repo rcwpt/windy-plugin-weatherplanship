@@ -144,8 +144,11 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
                 <span style="font-size:16px;">${weatherIcon}</span><br>
                 <span class="font-mono" style="font-size:10px; font-weight:bold;">${tempC}°C</span>
             </td>
-            <td class="text-center font-mono" style="font-size:9.5px; background:rgba(56, 189, 248, 0.12);">
-                <strong>${rainMm.toFixed(1)}</strong>
+            <td class="text-center font-mono" style="font-size:9.5px; padding:3px 4px;">
+                <div style="position:relative; background:rgba(56, 189, 248, 0.12); border:1px solid #38bdf8; border-radius:3px; height:18px; display:flex; align-items:center; justify-content:center; overflow:hidden; min-width:42px;">
+                    <div style="position:absolute; left:0; top:0; bottom:0; width:${Math.min(100, Math.max(12, rainMm * 18))}%; background:linear-gradient(90deg, #38bdf8, #0284c7); opacity:0.65;"></div>
+                    <strong style="position:relative; z-index:1; color:#0369a1; font-size:9px;">${rainMm.toFixed(1)} <span style="font-size:7.5px; font-weight:normal;">mm</span></strong>
+                </div>
             </td>
             <td class="heatmap-badge" style="${windStyle}">
                 <div class="font-mono" style="font-size:9.5px;"><strong>${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°)</strong></div>
@@ -698,21 +701,11 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
 
         /* ── SECTION BOXES & CARDS (LIGHT THEME) ── */
         .section-box {
-            margin-bottom: 14px;
+            margin-bottom: 12px;
+            break-inside: auto;
         }
 
-        #sec2 {
-            page-break-after: avoid !important;
-            break-after: avoid !important;
-            margin-bottom: 10px;
-        }
-
-        #sec3 {
-            page-break-before: avoid !important;
-            break-before: avoid !important;
-        }
-
-        /* Dynamic Page Break Classes controlled via JavaScript */
+        /* Dynamic Page Break Classes controlled via JavaScript (Only when checked by user) */
         .page-break-before {
             page-break-before: always !important;
             break-before: page !important;
@@ -979,19 +972,17 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
                 page-break-inside: avoid;
             }
             .section-box {
+                break-inside: auto;
+                page-break-inside: auto;
+                margin-bottom: 10px;
+            }
+            .chart-container-box {
                 break-inside: avoid;
+                page-break-inside: avoid;
             }
             .synoptic-map-card {
                 break-inside: avoid;
                 page-break-inside: avoid;
-            }
-            #sec2 {
-                page-break-after: avoid !important;
-                break-after: avoid !important;
-            }
-            #sec3 {
-                page-break-before: avoid !important;
-                break-before: avoid !important;
             }
             tr {
                 break-inside: avoid;

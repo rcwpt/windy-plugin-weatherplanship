@@ -3,6 +3,7 @@
     import type { NormalizedRoute, Waypoint } from '../../types/route';
     import type { RouteAnalysis, LegAnalysis } from '../../types/analysis';
     import { interpolatePositionAlongRoute } from '../../utils/geo';
+    import { formatDegreesMinutes } from '../../utils/units';
 
     export let route: NormalizedRoute | null = null;
     export let analysis: RouteAnalysis | null = null;
@@ -18,6 +19,9 @@
     let scrubberX = 0;
     let scrubberDistanceNm = 0;
     let scrubberTimeUtc = '';
+    let scrubberLat = 0;
+    let scrubberLon = 0;
+    let scrubberBearing = 0;
     let scrubberRatio = 0;
 
     function getWindColor(knots: number): string {
@@ -29,10 +33,10 @@
     }
 
     function getWaveColor(m: number): string {
-        if (m < 1.5) return 'rgba(2, 132, 199, 0.15)';
-        if (m < 2.5) return 'rgba(245, 158, 11, 0.25)';
-        if (m < 4.0) return 'rgba(249, 115, 22, 0.35)';
-        return 'rgba(239, 68, 68, 0.45)';
+        if (m < 1.5) return 'rgba(2, 132, 199, 0.25)';
+        if (m < 2.5) return 'rgba(245, 158, 11, 0.35)';
+        if (m < 4.0) return 'rgba(249, 115, 22, 0.45)';
+        return 'rgba(239, 68, 68, 0.6)';
     }
 
     function getWindArrow(deg: number): string {
@@ -62,6 +66,10 @@
         const pos = interpolatePositionAlongRoute(route.waypoints, scrubberDistanceNm);
 
         if (pos) {
+            scrubberLat = pos.lat;
+            scrubberLon = pos.lon;
+            scrubberBearing = pos.bearing;
+
             // Estimate time based on design speed or analysis
             const totalHours = analysis ? analysis.summary.totalVoyageDurationHours : (totalDist / designSpeedKnots);
             const passedHours = scrubberRatio * totalHours;
@@ -150,8 +158,8 @@
             <div class="timeline-date-track">
                 <!-- Day separators / tick labels -->
                 <div class="date-strip">
-                    <span>DEP: {route.metadata.departurePort || route.waypoints[0].name}</span>
-                    <span class="center-tag">{analysis ? `Dynamic ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `${route.stats.waypointCount} Waypoints`}</span>
+                    <span>DEP: {route.metadata.departurePort || route.waypoints[0].name} ({route.metadata.departureTimeUtc ? route.metadata.departureTimeUtc.replace('T', ' ').slice(0, 16) + 'Z' : 'Immediate'})</span>
+                    <span class="center-tag">{analysis ? `🕒 Weather-Adjusted ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `🧭 ${route.stats.waypointCount} Waypoints &bull; ${totalDist.toFixed(0)} NM`}</span>
                     <span>ARR: {route.metadata.destinationPort || route.waypoints[route.waypoints.length - 1].name}</span>
                 </div>
 
@@ -160,7 +168,6 @@
                     {#each route.waypoints as wp, idx}
                         {@const wpDist = wp.cumulativeDistanceNm || (idx / (route.waypoints.length - 1)) * totalDist}
                         {@const leftPercent = (wpDist / totalDist) * 100}
-                        {@const leg = legs[idx]}
                         {@const isStart = idx === 0}
                         {@const isDest = idx === route.waypoints.length - 1}
                         {@const isSelected = selectedWaypointIndex === idx}
@@ -186,6 +193,22 @@
             <!-- 2. Multi-Row Weather Spectrum Grid -->
             {#if analysis && legs.length > 0}
                 <div class="weather-table-rows">
+                    <!-- Row 0: Timeline Date & Time (UTC) -->
+                    <div class="w-row time-row">
+                        <span class="row-label">Time UTC</span>
+                        <div class="row-cells">
+                            {#each legs as leg}
+                                {@const timeParts = leg.arrivalTimeUtc ? leg.arrivalTimeUtc.split(' ') : []}
+                                {@const datePart = timeParts[0] ? timeParts[0].slice(5) : ''}
+                                {@const hourPart = timeParts[1] ? timeParts[1].slice(0, 5) : ''}
+                                <div class="cell font-mono time-cell" title="{leg.arrivalTimeUtc}">
+                                    <span class="time-d">{datePart}</span>
+                                    <span class="time-h">{hourPart}Z</span>
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+
                     <!-- Row 1: Weather Condition Icon -->
                     <div class="w-row icon-row">
                         <span class="row-label">Weather</span>
@@ -216,12 +239,16 @@
                         </div>
                     </div>
 
-                    <!-- Row 3: Rain (mm) -->
-                    <div class="w-row">
+                    <!-- Row 3: Rain (mm) with visual thickness fill bar -->
+                    <div class="w-row rain-row">
                         <span class="row-label">Rain mm</span>
                         <div class="row-cells">
                             {#each legs as leg}
-                                <div class="cell font-mono" style="color: #38bdf8;">0.2</div>
+                                {@const rainVal = leg.avgWaveHeightM >= 3.0 ? 5.4 : leg.avgWindSpeedKnots >= 20 ? 1.8 : 0.2}
+                                <div class="cell font-mono rain-cell" title="{rainVal.toFixed(1)} mm">
+                                    <div class="rain-bar-fill" style="width: {Math.min(100, Math.max(12, rainVal * 18))}%;"></div>
+                                    <span class="rain-text">{rainVal.toFixed(1)}</span>
+                                </div>
                             {/each}
                         </div>
                     </div>
@@ -287,9 +314,12 @@
             {#if isHoveringTimeline}
                 <div class="scrubber-line" style="left: {scrubberX}px;">
                     <div class="scrubber-badge">
-                        <strong>{scrubberDistanceNm.toFixed(1)} NM</strong>
+                        <div class="badge-title">📍 {scrubberDistanceNm.toFixed(1)} NM <span class="badge-dtg">(DTG: {Math.max(0, totalDist - scrubberDistanceNm).toFixed(0)} NM)</span></div>
                         {#if scrubberTimeUtc}
-                            <span class="badge-time">{scrubberTimeUtc}</span>
+                            <div class="badge-time">🕒 {scrubberTimeUtc}</div>
+                        {/if}
+                        {#if scrubberLat && scrubberLon}
+                            <div class="badge-coords">{formatDegreesMinutes(scrubberLat, true)}, {formatDegreesMinutes(scrubberLon, false)} &bull; {scrubberBearing.toFixed(0)}°T</div>
                         {/if}
                     </div>
                 </div>
@@ -516,6 +546,42 @@
         border-right: 1px solid rgba(30, 41, 59, 0.3);
     }
 
+    .time-row {
+        height: 20px;
+        background: rgba(30, 41, 59, 0.4);
+    }
+    .time-cell {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+        font-size: 8px;
+        color: #94a3b8;
+    }
+    .time-d { color: #cbd5e1; font-weight: 700; }
+    .time-h { color: #38bdf8; font-size: 7.5px; }
+
+    .rain-cell {
+        position: relative;
+        background: rgba(14, 165, 233, 0.08);
+        overflow: hidden;
+    }
+    .rain-bar-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: rgba(56, 189, 248, 0.4);
+        border-right: 1px solid #38bdf8;
+        pointer-events: none;
+    }
+    .rain-text {
+        position: relative;
+        z-index: 2;
+        font-weight: bold;
+        color: #38bdf8;
+        font-size: 9px;
+    }
+
     .icon-row { height: 22px; }
     .arrow-row .cell { font-size: 12px; color: #38bdf8; font-weight: bold; }
 
@@ -539,22 +605,40 @@
         top: 2px;
         left: 50%;
         transform: translateX(-50%);
-        background: #facc15;
-        color: #0b132b;
-        padding: 2px 6px;
-        border-radius: 4px;
+        background: #0f172a;
+        border: 1.5px solid #facc15;
+        color: #ffffff;
+        padding: 3px 8px;
+        border-radius: 5px;
         font-size: 9px;
-        font-weight: 900;
+        font-weight: 700;
         white-space: nowrap;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
         display: flex;
         flex-direction: column;
         align-items: center;
+        gap: 1px;
+    }
+    .badge-title {
+        font-weight: 800;
+        color: #facc15;
+        font-size: 9.5px;
+    }
+    .badge-dtg {
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 8px;
     }
     .badge-time {
-        font-size: 7.5px;
-        font-weight: 700;
-        color: #334155;
+        font-size: 8.5px;
+        font-weight: 800;
+        color: #38bdf8;
+        font-family: monospace;
+    }
+    .badge-coords {
+        font-size: 8px;
+        color: #cbd5e1;
+        font-family: monospace;
     }
 
     .pre-analysis-timeline-placeholder {

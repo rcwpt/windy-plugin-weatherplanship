@@ -2,6 +2,7 @@ import type { NormalizedRoute, Waypoint } from '../types/route';
 import type { RouteAnalysis, LegAnalysis } from '../types/analysis';
 import type { TropicalCyclone } from '../types/hazards';
 import { RISK_LEVEL_CONFIG } from '../hazards/riskScoring';
+import { formatDegreesMinutes } from '../utils/units';
 import { map as windyMap, whenMapInitialized } from '@windy/map';
 
 export interface WaypointMapCallbacks {
@@ -531,11 +532,13 @@ export class RouteMapRenderer {
         beamLine.addTo(this.vesselLayerGroup);
 
         // 2. Rotating Vessel Marker
+        const latStr = formatDegreesMinutes(lat, true);
+        const lonStr = formatDegreesMinutes(lon, false);
         const shipSvg = `
             <div style="
                 position: relative;
-                width: 36px;
-                height: 36px;
+                width: 40px;
+                height: 40px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -543,7 +546,7 @@ export class RouteMapRenderer {
             ">
                 <div style="
                     transform: rotate(${bearing}deg);
-                    font-size: 22px;
+                    font-size: 24px;
                     filter: drop-shadow(0 2px 8px rgba(0,0,0,0.9));
                     display: flex;
                     align-items: center;
@@ -553,18 +556,27 @@ export class RouteMapRenderer {
                 </div>
                 <div style="
                     position: absolute;
-                    top: -24px;
-                    background: rgba(11, 19, 43, 0.92);
-                    border: 1px solid #facc15;
-                    color: #facc15;
+                    top: -46px;
+                    background: rgba(15, 23, 42, 0.95);
+                    border: 1.5px solid #facc15;
+                    color: #ffffff;
                     font-size: 9px;
-                    font-weight: 800;
-                    padding: 1px 6px;
+                    font-weight: 700;
+                    padding: 3px 8px;
                     border-radius: 4px;
                     white-space: nowrap;
-                    box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+                    box-shadow: 0 3px 10px rgba(0,0,0,0.85);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 1px;
                 ">
-                    ${distanceNm.toFixed(1)} NM &bull; ${bearing.toFixed(0)}°
+                    <div style="color:#facc15; font-weight:800; font-size:9.5px;">
+                        ${timeUtc ? `🕒 ${timeUtc}` : `🚢 ${distanceNm.toFixed(1)} NM`}
+                    </div>
+                    <div style="color:#94a3b8; font-size:8px; font-family:monospace;">
+                        ${latStr}, ${lonStr} &bull; ${bearing.toFixed(0)}°T
+                    </div>
                 </div>
             </div>
         `;
