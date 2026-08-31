@@ -11360,7 +11360,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	}
 	function getWaveHeatmapStyle(m) {
 	    if (m < 1.0)
-	        return 'background:rgba(241, 245, 249, 0.8); color:#0f172a;';
+	        return 'background:rgba(241, 245, 249, 0.9); color:#0f172a;';
 	    if (m <= 2.0)
 	        return 'background:rgba(168, 85, 247, 0.25); color:#6b21a8; font-weight:bold;';
 	    if (m <= 3.0)
@@ -11368,8 +11368,9 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	    return 'background:#ef4444; color:#ffffff; font-weight:900;';
 	}
 	/**
-	 * Generates an Advanced Passage Weather & Routing Report strictly adhering to IMO Resolution A.893(21)
-	 * with a unified vertical Waypoint Weather & Meteogram Matrix and Multi-Layered Chart.js Visualization.
+	 * Generates an Advanced Passage Weather & Routing Report with an Interactive Print & Layout Studio Sidebar.
+	 * Allows live customization of Paper Size (A4, A3, Letter, Legal), Orientation (Portrait, Landscape),
+	 * Margins, Typography Scale, and Section Visibility.
 	 */
 	function generatePrintableReportHtml(analysis, comparison) {
 	    const s = analysis.summary;
@@ -11400,7 +11401,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	    const waveArray = analysis.legs.map(l => Number(l.avgWaveHeightM.toFixed(2)));
 	    const currentArray = analysis.legs.map(l => Number(l.avgCurrentEffectKnots.toFixed(2)));
 	    const designSpeedArray = analysis.legs.map(() => Number(commandedSpeed.toFixed(2)));
-	    // Build Merged Vertical Detailed Waypoint Weather & Meteogram Matrix Rows
+	    // Build Merged Vertical Detailed Waypoint Weather Matrix Rows
 	    const matrixRows = analysis.legs.map((leg, i) => {
 	        let weatherIcon = '☀️';
 	        if (leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30)
@@ -11442,21 +11443,21 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             </td>
             <td style="font-size:9.5px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-                    <span style="display:inline-block; font-size:13px; font-weight:900; color:#0284c7; transform:rotate(${leg.dominantWindDirDeg.toFixed(0)}deg);">&#8593;</span>
+                    <span class="wind-arrow" style="display:inline-block; font-size:13px; font-weight:900; color:#0284c7; transform:rotate(${leg.dominantWindDirDeg.toFixed(0)}deg);">&#8593;</span>
                     <span>${windDirCompass} (${leg.dominantWindDirDeg.toFixed(0)}°)</span>
-                    <span class="badge-tag font-mono" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt</span>
+                    <span class="badge-tag font-mono heatmap-badge" style="${windStyle}">${leg.avgWindSpeedKnots.toFixed(0)} kt</span>
                     <span class="font-mono" style="font-size:8.5px; color:#64748b;">G: ${windGusts.toFixed(0)}</span>
                 </div>
             </td>
             <td class="font-mono" style="font-size:9px;">
                 Sea: <strong>${seaHeight}m</strong><br>
                 <div style="display:flex; align-items:center; gap:2px;">
-                    <span style="display:inline-block; font-size:10px; transform:rotate(${swellDeg.toFixed(0)}deg);">&#8593;</span>
+                    <span class="swell-arrow" style="display:inline-block; font-size:10px; transform:rotate(${swellDeg.toFixed(0)}deg);">&#8593;</span>
                     <span>${swellStr}</span>
                 </div>
             </td>
             <td class="text-center font-mono">
-                <div class="badge-tag" style="${waveStyle} padding:3px 6px; border-radius:4px;">
+                <div class="badge-tag heatmap-badge" style="${waveStyle} padding:3px 6px; border-radius:4px;">
                     ${leg.avgWaveHeightM.toFixed(1)} m
                 </div>
                 <div style="font-size:8.5px; color:#64748b;">Peak: ${leg.maxWaveHeightM.toFixed(1)}m</div>
@@ -11466,16 +11467,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             </td>
         </tr>`;
 	    }).join('');
-	    // Build Major Waypoints & Navigation Plan (Master Intention)
+	    // Build Major Waypoints & Navigation Plan (Master Intention) - Without Nav Method column
+	    let cumDist = 0;
 	    const navPlanRows = analysis.legs.map((leg) => {
-	        const navMethod = leg.distanceNm > 300 ? 'Great Circle (GC)' : 'Rhumb Line (RL)';
+	        cumDist += leg.distanceNm;
 	        const sogColor = leg.avgEstimatedSogKnots >= (commandedSpeed - 0.1) ? '#16a34a' : '#dc2626';
 	        return `
         <tr>
             <td><strong>${escapeHtml(leg.to.name || `Waypoint ${leg.legIndex}`)}</strong></td>
             <td class="font-mono text-center">${leg.arrivalTimeUtc}</td>
-            <td class="text-center font-mono">${navMethod}</td>
             <td class="text-right font-mono">${leg.distanceNm.toFixed(1)} nm</td>
+            <td class="text-right font-mono font-bold" style="color:#0284c7;">${cumDist.toFixed(1)} nm</td>
             <td class="text-right font-mono font-bold" style="color:${sogColor};">${leg.avgEstimatedSogKnots.toFixed(2)} kts</td>
             <td class="text-center font-mono font-bold">${leg.bearingDeg.toFixed(1)}° True</td>
         </tr>`;
@@ -11485,62 +11487,241 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Passage Weather & Routing Report - ${vesselName}</title>
+    <title>Passage Report & Print Studio - ${vesselName}</title>
     
     <!-- Chart.js CDN for Multi-Layered Performance Visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-    <style>
+    <!-- Dynamic Print Page Style Tag -->
+    <style id="print-page-style">
         @page {
-            size: auto;
+            size: A4 portrait;
             margin: 12mm 10mm;
         }
+    </style>
+
+    <style>
         * { box-sizing: border-box; }
+        
+        :root {
+            --paper-width: 210mm;
+            --paper-min-height: 297mm;
+            --doc-font-size: 11px;
+            --doc-margin: 12mm 10mm;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            color: #0f172a;
-            background: #ffffff;
-            line-height: 1.5;
             margin: 0;
-            padding: 20px;
-            font-size: 11px;
+            padding: 0;
+            background: #0f172a;
+            color: #0f172a;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
         }
 
-        .report-toolbar {
+        /* ── SIDEBAR CONTROLS ── */
+        .studio-sidebar {
+            width: 320px;
+            min-width: 320px;
+            background: #1e293b;
+            color: #f8fafc;
+            height: 100vh;
+            overflow-y: auto;
+            border-right: 1px solid #334155;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #0f172a;
-            color: #ffffff;
-            padding: 10px 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+            flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.5);
+            z-index: 100;
         }
-        .btn-print {
+
+        .sidebar-header {
+            padding: 16px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sidebar-title {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sidebar-content {
+            padding: 16px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .control-group {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .group-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-row {
+            margin-bottom: 10px;
+        }
+        .control-row:last-child { margin-bottom: 0; }
+        
+        .field-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        .select-input, .range-input {
+            width: 100%;
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            padding: 6px 10px;
+            font-size: 11px;
+            outline: none;
+            cursor: pointer;
+        }
+        .select-input:focus { border-color: #38bdf8; }
+
+        .btn-group-toggle {
+            display: flex;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #475569;
+        }
+        .btn-toggle {
+            flex: 1;
+            background: #1e293b;
+            color: #94a3b8;
+            border: none;
+            padding: 7px 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+        }
+        .btn-toggle.active {
             background: #0284c7;
             color: #ffffff;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10.5px;
+            color: #e2e8f0;
+            cursor: pointer;
+            margin-bottom: 6px;
+            user-select: none;
+        }
+        .checkbox-label:last-child { margin-bottom: 0; }
+        .checkbox-label input { cursor: pointer; accent-color: #0284c7; }
+
+        .sidebar-footer {
+            padding: 16px;
+            background: #0f172a;
+            border-top: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-action-primary {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
             border: none;
-            padding: 8px 20px;
+            padding: 12px;
             border-radius: 6px;
-            font-weight: 700;
+            font-weight: 800;
             font-size: 12px;
             cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
             transition: all 0.2s;
         }
-        .btn-print:hover { background: #0369a1; }
+        .btn-action-primary:hover {
+            background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+            transform: translateY(-1px);
+        }
 
-        /* Report Header */
+        .btn-action-secondary {
+            background: #334155;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 10.5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .btn-action-secondary:hover { background: #475569; }
+
+        /* ── PREVIEW CANVAS WORKSPACE ── */
+        .studio-workspace {
+            flex: 1;
+            height: 100vh;
+            overflow: auto;
+            background: #0b1120;
+            display: flex;
+            justify-content: center;
+            padding: 30px 20px;
+        }
+
+        .paper-sheet {
+            width: var(--paper-width);
+            min-height: var(--paper-min-height);
+            background: #ffffff;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            border-radius: 2px;
+            padding: var(--doc-margin);
+            font-size: var(--doc-font-size);
+            line-height: 1.5;
+            transition: width 0.2s, min-height 0.2s, font-size 0.15s, padding 0.15s;
+            margin-bottom: 40px;
+        }
+
+        /* ── DOCUMENT STYLES ── */
         .report-header {
             border-bottom: 3px solid #0f172a;
             padding-bottom: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
         }
         .doc-title-main {
-            font-size: 20px;
+            font-size: 1.6em;
             font-weight: 900;
             color: #0f172a;
             letter-spacing: 0.5px;
@@ -11548,21 +11729,21 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             text-transform: uppercase;
         }
         .doc-sub {
-            font-size: 11px;
+            font-size: 0.9em;
             color: #475569;
             font-weight: 600;
             margin: 0;
         }
         .doc-meta {
             text-align: right;
-            font-size: 10px;
+            font-size: 0.85em;
             color: #334155;
         }
         .doc-badge {
             background: #0284c7;
             color: #ffffff;
             font-weight: 800;
-            font-size: 9px;
+            font-size: 0.75em;
             padding: 2px 8px;
             border-radius: 4px;
             text-transform: uppercase;
@@ -11570,9 +11751,8 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             margin-bottom: 4px;
         }
 
-        /* Section Headings */
         .section-box {
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             page-break-inside: avoid;
         }
         .section-header {
@@ -11580,7 +11760,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             color: #ffffff;
             padding: 6px 12px;
             border-radius: 4px;
-            font-size: 12px;
+            font-size: 1.05em;
             font-weight: 800;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -11590,12 +11770,11 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             align-items: center;
         }
         .section-subtag {
-            font-size: 9.5px;
+            font-size: 0.8em;
             color: #94a3b8;
             font-weight: normal;
         }
 
-        /* Executive Summary Grid */
         .exec-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -11618,7 +11797,6 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
         .exec-label { font-weight: 600; color: #475569; }
         .exec-val { font-weight: 700; color: #0f172a; }
 
-        /* KPI Banner */
         .kpi-banner {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -11633,11 +11811,10 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             padding: 8px 10px;
             text-align: center;
         }
-        .kpi-title { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
-        .kpi-num { font-size: 16px; font-weight: 900; color: #0f172a; font-family: monospace; margin: 2px 0; }
-        .kpi-sub { font-size: 8.5px; color: #64748b; }
+        .kpi-title { font-size: 0.75em; font-weight: 800; color: #64748b; text-transform: uppercase; }
+        .kpi-num { font-size: 1.45em; font-weight: 900; color: #0f172a; font-family: monospace; margin: 2px 0; }
+        .kpi-sub { font-size: 0.75em; color: #64748b; }
 
-        /* Tables */
         .table-wrapper {
             width: 100%;
             overflow-x: auto;
@@ -11646,16 +11823,16 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
         .report-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 10px;
+            font-size: 0.9em;
         }
         .report-table th {
             background: #1e293b;
             color: #ffffff;
             font-weight: 800;
-            padding: 6px 6px;
+            padding: 6px;
             text-align: left;
             text-transform: uppercase;
-            font-size: 9px;
+            font-size: 0.85em;
             border: 1px solid #334155;
         }
         .report-table td {
@@ -11666,14 +11843,13 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
         }
         .report-table tr:nth-child(even) { background: #f8fafc; }
 
-        /* Textual Synopsis Box */
         .text-synopsis {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
             border-left: 4px solid #0284c7;
             border-radius: 6px;
             padding: 12px 14px;
-            font-size: 10.5px;
+            font-size: 0.95em;
             line-height: 1.6;
             color: #1e293b;
             margin-bottom: 12px;
@@ -11685,11 +11861,10 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             display: inline-block;
             padding: 1px 5px;
             border-radius: 3px;
-            font-size: 9px;
+            font-size: 0.85em;
             font-weight: bold;
         }
 
-        /* Chart Canvas Box */
         .chart-container-box {
             position: relative;
             height: 380px;
@@ -11705,7 +11880,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
-            font-size: 9.5px;
+            font-size: 0.85em;
             padding: 8px 12px;
             background: #f1f5f9;
             border-radius: 4px;
@@ -11719,237 +11894,471 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
         .text-center { text-align: center; }
         .text-right { text-align: right; }
 
-        /* IMO Disclaimer */
         .disclaimer-container {
             border-top: 2px solid #0f172a;
             padding-top: 8px;
             margin-top: 20px;
-            font-size: 8.5px;
+            font-size: 0.75em;
             color: #475569;
             text-align: justify;
             line-height: 1.4;
         }
 
+        /* ── PRINT MEDIA OPTIMIZATION ── */
         @media print {
-            .report-toolbar { display: none; }
-            body { padding: 0; }
+            .studio-sidebar { display: none !important; }
+            .studio-workspace {
+                padding: 0 !important;
+                background: transparent !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .paper-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
             .section-box { page-break-inside: avoid; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Print / Export Action Bar -->
-    <div class="report-toolbar">
-        <div>
-            <strong>⚓ ADVANCED PASSAGE WEATHER & ROUTING ADVISORY</strong> &bull;
-            <span>IMO Resolution A.893(21) / SOLAS V Reg 34</span>
-        </div>
-        <button class="btn-print" onclick="window.print()">🖨️ Print / Save to PDF</button>
-    </div>
-
-    <!-- Official Report Header -->
-    <header class="report-header">
-        <div>
-            <span class="doc-badge">OFFICIAL VOYAGE WEATHER ADVISORY</span>
-            <h1 class="doc-title-main">Advanced Passage Weather & Routing Report</h1>
-            <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & Multi-Layered Chart Analysis</p>
-        </div>
-        <div class="doc-meta">
-            <div><strong>Issue Date:</strong> ${nowUtc}</div>
-            <div><strong>Meteorological Office:</strong> High-Resolution ECMWF IFS 9km / Wave Spectrum</div>
-            <div><strong>Advisory Ref:</strong> WPLAN-${Date.now().toString().slice(-6)}</div>
-        </div>
-    </header>
-
-    <!-- 1. VOYAGE EXECUTIVE SUMMARY -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>1. Voyage Executive Summary</span>
-            <span class="section-subtag">Operational Particulars & Performance Averages</span>
+    <!-- ── INTERACTIVE STUDIO SIDEBAR ── -->
+    <aside class="studio-sidebar" id="sidebarControls">
+        <div class="sidebar-header">
+            <div class="sidebar-title">🖨️ Print & Layout Studio</div>
         </div>
 
-        <div class="exec-grid">
-            <div class="exec-card">
-                <div class="exec-row">
-                    <span class="exec-label">Vessel Name:</span>
-                    <span class="exec-val">${vesselName}</span>
+        <div class="sidebar-content">
+            <!-- Paper Size & Orientation -->
+            <div class="control-group">
+                <div class="group-label">📄 Page Layout & Format</div>
+                
+                <div class="control-row">
+                    <label class="field-label" for="paperSizeSelect">Paper Size:</label>
+                    <select id="paperSizeSelect" class="select-input" onchange="updatePageLayout()">
+                        <option value="A4" selected>A4 (210 × 297 mm)</option>
+                        <option value="A3">A3 (297 × 420 mm)</option>
+                        <option value="Letter">Letter (8.5 × 11 in)</option>
+                        <option value="Legal">Legal (8.5 × 14 in)</option>
+                    </select>
                 </div>
-                <div class="exec-row">
-                    <span class="exec-label">Vessel Type & Particulars:</span>
-                    <span class="exec-val">${vesselType}</span>
+
+                <div class="control-row">
+                    <label class="field-label">Orientation:</label>
+                    <div class="btn-group-toggle">
+                        <button class="btn-toggle active" id="btnPortrait" onclick="setOrientation('portrait')">Portrait</button>
+                        <button class="btn-toggle" id="btnLandscape" onclick="setOrientation('landscape')">Landscape</button>
+                    </div>
                 </div>
-                <div class="exec-row">
-                    <span class="exec-label">Voyage Number:</span>
-                    <span class="exec-val">${voyageNum}</span>
-                </div>
-                <div class="exec-row">
-                    <span class="exec-label">Commanded Speed (CP):</span>
-                    <span class="exec-val font-mono">${commandedSpeed.toFixed(1)} kts</span>
+
+                <div class="control-row">
+                    <label class="field-label" for="marginSelect">Margins:</label>
+                    <select id="marginSelect" class="select-input" onchange="updateMargins()">
+                        <option value="narrow">Narrow (6 mm)</option>
+                        <option value="standard" selected>Standard (12 mm)</option>
+                        <option value="wide">Wide (20 mm)</option>
+                    </select>
                 </div>
             </div>
 
-            <div class="exec-card">
-                <div class="exec-row">
-                    <span class="exec-label">Departure Port (ETD):</span>
-                    <span class="exec-val">${depPortName} (${formatDegreesMinutes(depWp.lat, true)}, ${formatDegreesMinutes(depWp.lon, false)})</span>
+            <!-- Typography & Zoom -->
+            <div class="control-group">
+                <div class="group-label">🔠 Typography & Scale</div>
+
+                <div class="control-row">
+                    <label class="field-label" for="fontSizeSelect">Font Scaling:</label>
+                    <select id="fontSizeSelect" class="select-input" onchange="updateFontSize()">
+                        <option value="9.5px">Compact (9.5px)</option>
+                        <option value="11px" selected>Standard (11px)</option>
+                        <option value="12.5px">Large / Presentation (12.5px)</option>
+                    </select>
                 </div>
-                <div class="exec-row">
-                    <span class="exec-label">Arrival Port (ETA):</span>
-                    <span class="exec-val">${arrPortName} (${formatDegreesMinutes(arrWp.lat, true)}, ${formatDegreesMinutes(arrWp.lon, false)})</span>
-                </div>
-                <div class="exec-row">
-                    <span class="exec-label">Dynamic Weather ETA (UTC):</span>
-                    <span class="exec-val font-mono" style="color:#0284c7;">${s.weatherAdjustedEtaUtc}</span>
-                </div>
-                <div class="exec-row">
-                    <span class="exec-label">Weather Delay Variance:</span>
-                    <span class="exec-val font-mono" style="color:${weatherDelayHours > 0 ? '#dc2626' : '#16a34a'};">
-                        ${weatherDelayHours >= 0 ? '+' : ''}${weatherDelayHours.toFixed(1)} Hours (${((weatherDelayHours / ttgHours) * 100).toFixed(1)}%)
-                    </span>
+
+                <div class="control-row">
+                    <label class="field-label" for="zoomSelect">Preview Zoom:</label>
+                    <select id="zoomSelect" class="select-input" onchange="updateZoom()">
+                        <option value="0.75">75% (Overview)</option>
+                        <option value="0.9">90%</option>
+                        <option value="1.0" selected>100% (Actual Scale)</option>
+                        <option value="1.15">115%</option>
+                    </select>
                 </div>
             </div>
-        </div>
 
-        <!-- 4 Key Performance Indicators -->
-        <div class="kpi-banner">
-            <div class="kpi-box">
-                <div class="kpi-title">Distance to Go (DTG)</div>
-                <div class="kpi-num">${dtgNm.toFixed(1)} <span style="font-size:11px;">nm</span></div>
-                <div class="kpi-sub">${stats.waypointCount} Plotted Waypoints</div>
+            <!-- Section Visibility Toggles -->
+            <div class="control-group">
+                <div class="group-label">📑 Document Sections</div>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec1" checked onchange="toggleSection('sec1', this.checked)">
+                    <span>1. Executive Summary & KPIs</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec2" checked onchange="toggleSection('sec2', this.checked)">
+                    <span>2. Meteorological Synopsis</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec3" checked onchange="toggleSection('sec3', this.checked)">
+                    <span>3. Detailed Waypoint Weather Matrix</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec4" checked onchange="toggleSection('sec4', this.checked)">
+                    <span>4. Major Waypoints Plan</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSec5" checked onchange="toggleSection('sec5', this.checked)">
+                    <span>5. Multi-Layered Chart.js</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSecDisclaimer" checked onchange="toggleSection('secDisclaimer', this.checked)">
+                    <span>IMO Legal Disclaimer</span>
+                </label>
             </div>
 
-            <div class="kpi-box">
-                <div class="kpi-title">Expected Time to Go (TTG)</div>
-                <div class="kpi-num">${ttgHours.toFixed(1)} <span style="font-size:11px;">hrs</span></div>
-                <div class="kpi-sub font-mono">${(ttgHours / 24).toFixed(1)} Sea Days</div>
-            </div>
+            <!-- Color Options -->
+            <div class="control-group">
+                <div class="group-label">🎨 Styling Options</div>
 
-            <div class="kpi-box">
-                <div class="kpi-title">Predicted Average SOG</div>
-                <div class="kpi-num">${avgSog.toFixed(2)} <span style="font-size:11px;">kts</span></div>
-                <div class="kpi-sub">Loss: -${netSpeedLoss.toFixed(2)} kts (Wx.F: ${weatherFactor})</div>
-            </div>
-
-            <div class="kpi-box">
-                <div class="kpi-title">Current Factor (Cur.F)</div>
-                <div class="kpi-num" style="font-size:14px; color:#16a34a;">${currentFactor}</div>
-                <div class="kpi-sub">Dominant Ocean Vector</div>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkHeatmap" checked onchange="toggleHeatmaps(this.checked)">
+                    <span>Show Wind/Wave Heatmap Badges</span>
+                </label>
             </div>
         </div>
-    </section>
 
-    <!-- 2. METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>2. Meteorological & Oceanographic Synopsis</span>
-            <span class="section-subtag">5 to 10 Day Oceanic Synoptic Overview</span>
+        <div class="sidebar-footer">
+            <button class="btn-action-primary" onclick="window.print()">
+                <span>🖨️ PRINT / SAVE TO PDF</span>
+            </button>
+            <button class="btn-action-secondary" onclick="resetStudioDefaults()">
+                <span>🔄 Reset Defaults</span>
+            </button>
         </div>
+    </aside>
 
-        <div class="text-synopsis">
-            <p class="synopsis-p">
-                <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Height (Hs) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
-            </p>
-            <p class="synopsis-p">
-                <strong>Environmental Thresholds & Severe Weather Warnings:</strong>
-                ${s.maxWaveHeightM >= 3.0 ? `
-                <span style="color:#dc2626; font-weight:700;">⚠️ HEAVY SWELL ADVISORY:</span> Portions of the route experience Significant Wave Heights exceeding the 3.0-meter safety threshold. Wind-wave coupling generates steep sea states with dominant wave periods of 6.5s to 8.2s.
-                ` : `
-                <span style="color:#16a34a; font-weight:700;">✓ FAVORABLE PASSAGE REGIME:</span> Significant Wave Heights remain below the critical 3.0-meter commercial threshold across all planned waypoints.
-                `}
-                ${s.hazardAssessment.hazards.length > 0 ? `
-                <strong>Active Cyclone Monitor:</strong> ${s.hazardAssessment.hazards.length} tropical system(s) monitored in the oceanic basin. Safe clearance maintained outside the designated 150 nm danger radii.
-                ` : `
-                No active tropical depressions, typhoons, or cyclonic storms present a direct trajectory threat along the passage corridor.
-                `}
-            </p>
-            <p class="synopsis-p">
-                <strong>Ocean Current Vectoring:</strong> Current patterns indicate along-track assistance/resistance varying between <strong>-${(s.maxCurrentSpeedKnots * 0.5).toFixed(1)} kts and +${s.maxCurrentSpeedKnots.toFixed(1)} kts</strong>, integrated into the dynamic propulsion equation.
-            </p>
+    <!-- ── LIVE WORKSPACE / PAPER SHEET CANVAS ── -->
+    <main class="studio-workspace" id="workspaceArea">
+        <div class="paper-sheet" id="paperSheet">
+            
+            <!-- Official Report Header -->
+            <header class="report-header">
+                <div>
+                    <span class="doc-badge">OFFICIAL VOYAGE WEATHER ADVISORY</span>
+                    <h1 class="doc-title-main">Advanced Passage Weather & Routing Report</h1>
+                    <p class="doc-sub">Comprehensive Hydrodynamic Performance, Meteorological Matrix & Multi-Layered Chart Analysis</p>
+                </div>
+                <div class="doc-meta">
+                    <div><strong>Issue Date:</strong> ${nowUtc}</div>
+                    <div><strong>Meteorological Office:</strong> High-Resolution ECMWF IFS 9km / Wave Spectrum</div>
+                    <div><strong>Advisory Ref:</strong> WPLAN-${Date.now().toString().slice(-6)}</div>
+                </div>
+            </header>
+
+            <!-- 1. VOYAGE EXECUTIVE SUMMARY -->
+            <section class="section-box" id="sec1">
+                <div class="section-header">
+                    <span>1. Voyage Executive Summary</span>
+                    <span class="section-subtag">Operational Particulars & Performance Averages</span>
+                </div>
+
+                <div class="exec-grid">
+                    <div class="exec-card">
+                        <div class="exec-row">
+                            <span class="exec-label">Vessel Name:</span>
+                            <span class="exec-val">${vesselName}</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Vessel Type & Particulars:</span>
+                            <span class="exec-val">${vesselType}</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Voyage Number:</span>
+                            <span class="exec-val">${voyageNum}</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Commanded Speed (CP):</span>
+                            <span class="exec-val font-mono">${commandedSpeed.toFixed(1)} kts</span>
+                        </div>
+                    </div>
+
+                    <div class="exec-card">
+                        <div class="exec-row">
+                            <span class="exec-label">Departure Port (ETD):</span>
+                            <span class="exec-val">${depPortName} (${formatDegreesMinutes(depWp.lat, true)}, ${formatDegreesMinutes(depWp.lon, false)})</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Arrival Port (ETA):</span>
+                            <span class="exec-val">${arrPortName} (${formatDegreesMinutes(arrWp.lat, true)}, ${formatDegreesMinutes(arrWp.lon, false)})</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Dynamic Weather ETA (UTC):</span>
+                            <span class="exec-val font-mono" style="color:#0284c7;">${s.weatherAdjustedEtaUtc}</span>
+                        </div>
+                        <div class="exec-row">
+                            <span class="exec-label">Weather Delay Variance:</span>
+                            <span class="exec-val font-mono" style="color:${weatherDelayHours > 0 ? '#dc2626' : '#16a34a'};">
+                                ${weatherDelayHours >= 0 ? '+' : ''}${weatherDelayHours.toFixed(1)} Hours (${((weatherDelayHours / ttgHours) * 100).toFixed(1)}%)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Key Performance Indicators -->
+                <div class="kpi-banner">
+                    <div class="kpi-box">
+                        <div class="kpi-title">Distance to Go (DTG)</div>
+                        <div class="kpi-num">${dtgNm.toFixed(1)} <span style="font-size:11px;">nm</span></div>
+                        <div class="kpi-sub">${stats.waypointCount} Plotted Waypoints</div>
+                    </div>
+
+                    <div class="kpi-box">
+                        <div class="kpi-title">Expected Time to Go (TTG)</div>
+                        <div class="kpi-num">${ttgHours.toFixed(1)} <span style="font-size:11px;">hrs</span></div>
+                        <div class="kpi-sub font-mono">${(ttgHours / 24).toFixed(1)} Sea Days</div>
+                    </div>
+
+                    <div class="kpi-box">
+                        <div class="kpi-title">Predicted Average SOG</div>
+                        <div class="kpi-num">${avgSog.toFixed(2)} <span style="font-size:11px;">kts</span></div>
+                        <div class="kpi-sub">Loss: -${netSpeedLoss.toFixed(2)} kts (Wx.F: ${weatherFactor})</div>
+                    </div>
+
+                    <div class="kpi-box">
+                        <div class="kpi-title">Current Factor (Cur.F)</div>
+                        <div class="kpi-num" style="font-size:14px; color:#16a34a;">${currentFactor}</div>
+                        <div class="kpi-sub">Dominant Ocean Vector</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. METEOROLOGICAL & OCEANOGRAPHIC SYNOPSIS -->
+            <section class="section-box" id="sec2">
+                <div class="section-header">
+                    <span>2. Meteorological & Oceanographic Synopsis</span>
+                    <span class="section-subtag">5 to 10 Day Oceanic Synoptic Overview</span>
+                </div>
+
+                <div class="text-synopsis">
+                    <p class="synopsis-p">
+                        <strong>General Synoptic Regime:</strong> Numerical meteorological consensus from the ECMWF Integrated Forecasting System (IFS) and global ocean wave modeling shows prevailing oceanic circulation across the passage corridor. The planned transit encounters peak Significant Wave Height (Hs) up to <strong>${s.maxWaveHeightM.toFixed(1)} meters</strong> and maximum true wind speeds of <strong>${s.maxWindSpeedKnots.toFixed(1)} knots</strong>.
+                    </p>
+                    <p class="synopsis-p">
+                        <strong>Environmental Thresholds & Severe Weather Warnings:</strong>
+                        ${s.maxWaveHeightM >= 3.0 ? `
+                        <span style="color:#dc2626; font-weight:700;">⚠️ HEAVY SWELL ADVISORY:</span> Portions of the route experience Significant Wave Heights exceeding the 3.0-meter safety threshold. Wind-wave coupling generates steep sea states with dominant wave periods of 6.5s to 8.2s.
+                        ` : `
+                        <span style="color:#16a34a; font-weight:700;">✓ FAVORABLE PASSAGE REGIME:</span> Significant Wave Heights remain below the critical 3.0-meter commercial threshold across all planned waypoints.
+                        `}
+                        ${s.hazardAssessment.hazards.length > 0 ? `
+                        <strong>Active Cyclone Monitor:</strong> ${s.hazardAssessment.hazards.length} tropical system(s) monitored in the oceanic basin. Safe clearance maintained outside the designated 150 nm danger radii.
+                        ` : `
+                        No active tropical depressions, typhoons, or cyclonic storms present a direct trajectory threat along the passage corridor.
+                        `}
+                    </p>
+                    <p class="synopsis-p">
+                        <strong>Ocean Current Vectoring:</strong> Current patterns indicate along-track assistance/resistance varying between <strong>-${(s.maxCurrentSpeedKnots * 0.5).toFixed(1)} kts and +${s.maxCurrentSpeedKnots.toFixed(1)} kts</strong>, integrated into the dynamic propulsion equation.
+                    </p>
+                </div>
+            </section>
+
+            <!-- 3. DETAILED WAYPOINT WEATHER & OCEANOGRAPHIC MATRIX -->
+            <section class="section-box" id="sec3">
+                <div class="section-header">
+                    <span>3. Detailed Waypoint Weather & Oceanographic Matrix</span>
+                    <span class="section-subtag">Spatial Meteorological Spectrum, Wind Heatmap & Wave Profile</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
+                                <th style="width:140px;">Position (Lat/Lon)</th>
+                                <th style="text-align:center; width:65px;">Weather & Temp</th>
+                                <th style="text-align:center; width:60px;">Rain (mm)</th>
+                                <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
+                                <th style="width:160px;">Sea & Swell Profile</th>
+                                <th style="text-align:center; width:90px;">Sig. Wave (Hs, m)</th>
+                                <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${matrixRows}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. MAJOR WAYPOINTS & NAVIGATION PLAN (MASTER INTENTION) -->
+            <section class="section-box" id="sec4">
+                <div class="section-header">
+                    <span>4. Major Waypoints & Navigation Plan (Master Intention)</span>
+                    <span class="section-subtag">Critical Course Alterations & Steering Directives</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Major Waypoint Name / Area</th>
+                                <th style="width:125px; text-align:center;">ETA (UTC)</th>
+                                <th style="text-align:right; width:90px;">Leg Dist (nm)</th>
+                                <th style="text-align:right; width:95px;">Cum. DTG (nm)</th>
+                                <th style="text-align:right; width:95px;">Leg SOG (kts)</th>
+                                <th style="text-align:center; width:100px;">COG (True)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${navPlanRows}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 5. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
+            <section class="section-box" id="sec5">
+                <div class="section-header">
+                    <span>5. Multi-Layered Performance Visualization (Chart Generation)</span>
+                    <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
+                </div>
+
+                <div class="chart-container-box">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+
+                <div class="chart-legend-guide">
+                    <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
+                    <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
+                    <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
+                    <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height (Hs, m)</div>
+                    <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
+                </div>
+            </section>
+
+            <!-- Maritime Safety & Legal Disclaimer -->
+            <footer class="disclaimer-container" id="secDisclaimer">
+                <strong>IMO SOLAS CHAPTER V / MARITIME ADVISORY COMPLIANCE:</strong> This Advanced Passage Weather & Routing Report was generated by WeatherPlanShip (@c.wijaya.t, GitHub: @rcwpt) based on numerical atmospheric and oceanographic wave models (ECMWF IFS, Global Wave Model). While prepared with rigorous mathematical precision, meteorological predictions remain subject to synoptic evolution. This document is intended as navigational decision support under IMO Resolution A.893(21) and does not supersede official NAVAREA warnings, ECDIS alerts, or the Master's overriding statutory authority and professional nautical judgment for the safety of life at sea.
+            </footer>
         </div>
-    </section>
+    </main>
 
-    <!-- 3. DETAILED WAYPOINT WEATHER & OCEANOGRAPHIC MATRIX -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>3. Detailed Waypoint Weather & Oceanographic Matrix</span>
-            <span class="section-subtag">Spatial Meteorological Spectrum, Wind Heatmap & Wave Profile</span>
-        </div>
-
-        <div class="table-wrapper">
-            <table class="report-table">
-                <thead>
-                    <tr>
-                        <th style="width:105px; text-align:center;">WP & ETA (UTC)</th>
-                        <th style="width:140px;">Position (Lat/Lon)</th>
-                        <th style="text-align:center; width:65px;">Weather & Temp</th>
-                        <th style="text-align:center; width:60px;">Rain (mm)</th>
-                        <th style="width:190px;">Wind (Dir, Spd, Gusts)</th>
-                        <th style="width:160px;">Sea & Swell Profile</th>
-                        <th style="text-align:center; width:90px;">Sig. Wave (Hs, m)</th>
-                        <th style="text-align:right; width:110px;">Current (Dir, Spd, Factor)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${matrixRows}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- 4. MAJOR WAYPOINTS & NAVIGATION PLAN (MASTER INTENTION) -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>4. Major Waypoints & Navigation Plan (Master Intention)</span>
-            <span class="section-subtag">Critical Course Alterations & Steering Directives</span>
-        </div>
-
-        <div class="table-wrapper">
-            <table class="report-table">
-                <thead>
-                    <tr>
-                        <th>Major Waypoint Name / Area</th>
-                        <th style="width:115px; text-align:center;">Time (UTC)</th>
-                        <th style="text-align:center; width:130px;">Nav Method (RL/GC)</th>
-                        <th style="text-align:right; width:80px;">Dist (nm)</th>
-                        <th style="text-align:right; width:95px;">Leg SOG (kts)</th>
-                        <th style="text-align:center; width:95px;">COG (True)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${navPlanRows}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- 5. MULTI-LAYERED PERFORMANCE VISUALIZATION (CHART GENERATION) -->
-    <section class="section-box">
-        <div class="section-header">
-            <span>5. Multi-Layered Performance Visualization (Chart Generation)</span>
-            <span class="section-subtag">Temporal Dynamic Vessel Hydrodynamics & Environmental Coupling</span>
-        </div>
-
-        <div class="chart-container-box">
-            <canvas id="performanceChart"></canvas>
-        </div>
-
-        <div class="chart-legend-guide">
-            <div class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span> <strong>Solid Red:</strong> Realized SOG (kts)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#94a3b8; border-top:1px dashed #64748b;"></span> <strong>Dashed Grey:</strong> Commanded Design Speed (${commandedSpeed.toFixed(1)} kts)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#16a34a; border-top:1px dashed #16a34a;"></span> <strong>Dashed Green:</strong> Wind Speed (kts)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#2563eb; border-top:1px dotted #2563eb;"></span> <strong>Dotted Blue (Right Axis):</strong> Sig. Wave Height (Hs, m)</div>
-            <div class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> <strong>Bottom Bars:</strong> Ocean Current Factor (kts)</div>
-        </div>
-    </section>
-
-    <!-- Maritime Safety & Legal Disclaimer -->
-    <footer class="disclaimer-container">
-        <strong>IMO SOLAS CHAPTER V / MARITIME ADVISORY COMPLIANCE:</strong> This Advanced Passage Weather & Routing Report was generated by WeatherPlanShip (@c.wijaya.t, GitHub: @rcwpt) based on numerical atmospheric and oceanographic wave models (ECMWF IFS, Global Wave Model). While prepared with rigorous mathematical precision, meteorological predictions remain subject to synoptic evolution. This document is intended as navigational decision support under IMO Resolution A.893(21) and does not supersede official NAVAREA warnings, ECDIS alerts, or the Master's overriding statutory authority and professional nautical judgment for the safety of life at sea.
-    </footer>
-
-    <!-- Chart.js Performance Chart Robust Initialization -->
+    <!-- Studio Interactive Scripts -->
     <script>
+        let currentOrientation = 'portrait';
+        let chartInstance = null;
+
+        const paperDimensions = {
+            'A4': { portrait: { w: '210mm', h: '297mm' }, landscape: { w: '297mm', h: '210mm' } },
+            'A3': { portrait: { w: '297mm', h: '420mm' }, landscape: { w: '420mm', h: '297mm' } },
+            'Letter': { portrait: { w: '8.5in', h: '11in' }, landscape: { w: '11in', h: '8.5in' } },
+            'Legal': { portrait: { w: '8.5in', h: '14in' }, landscape: { w: '14in', h: '8.5in' } }
+        };
+
+        const marginSizes = {
+            'narrow': '6mm 6mm',
+            'standard': '12mm 10mm',
+            'wide': '20mm 16mm'
+        };
+
+        function updatePageLayout() {
+            const size = document.getElementById('paperSizeSelect').value;
+            const dim = paperDimensions[size][currentOrientation];
+            const sheet = document.getElementById('paperSheet');
+            const styleTag = document.getElementById('print-page-style');
+            
+            sheet.style.setProperty('--paper-width', dim.w);
+            sheet.style.setProperty('--paper-min-height', dim.h);
+            
+            const marginVal = marginSizes[document.getElementById('marginSelect').value] || '12mm 10mm';
+            styleTag.textContent = \`@page { size: \${size} \${currentOrientation}; margin: \${marginVal}; }\`;
+            
+            if (chartInstance) {
+                setTimeout(() => chartInstance.resize(), 100);
+            }
+        }
+
+        function setOrientation(orientation) {
+            currentOrientation = orientation;
+            document.getElementById('btnPortrait').classList.toggle('active', orientation === 'portrait');
+            document.getElementById('btnLandscape').classList.toggle('active', orientation === 'landscape');
+            updatePageLayout();
+        }
+
+        function updateMargins() {
+            const val = document.getElementById('marginSelect').value;
+            const marginVal = marginSizes[val] || '12mm 10mm';
+            document.getElementById('paperSheet').style.setProperty('--doc-margin', marginVal);
+            updatePageLayout();
+        }
+
+        function updateFontSize() {
+            const size = document.getElementById('fontSizeSelect').value;
+            document.getElementById('paperSheet').style.setProperty('--doc-font-size', size);
+        }
+
+        function updateZoom() {
+            const zoom = document.getElementById('zoomSelect').value;
+            document.getElementById('paperSheet').style.transform = \`scale(\${zoom})\`;
+            document.getElementById('paperSheet').style.transformOrigin = 'top center';
+        }
+
+        function toggleSection(secId, isVisible) {
+            const el = document.getElementById(secId);
+            if (el) {
+                el.style.display = isVisible ? '' : 'none';
+            }
+            if (secId === 'sec5' && isVisible && chartInstance) {
+                setTimeout(() => chartInstance.resize(), 100);
+            }
+        }
+
+        function toggleHeatmaps(show) {
+            document.querySelectorAll('.heatmap-badge').forEach(b => {
+                if (!show) {
+                    b.setAttribute('data-orig-style', b.getAttribute('style') || '');
+                    b.setAttribute('style', 'background:#f1f5f9; color:#0f172a;');
+                } else {
+                    const orig = b.getAttribute('data-orig-style');
+                    if (orig) b.setAttribute('style', orig);
+                }
+            });
+        }
+
+        function resetStudioDefaults() {
+            document.getElementById('paperSizeSelect').value = 'A4';
+            document.getElementById('marginSelect').value = 'standard';
+            document.getElementById('fontSizeSelect').value = '11px';
+            document.getElementById('zoomSelect').value = '1.0';
+            document.getElementById('chkSec1').checked = true;
+            document.getElementById('chkSec2').checked = true;
+            document.getElementById('chkSec3').checked = true;
+            document.getElementById('chkSec4').checked = true;
+            document.getElementById('chkSec5').checked = true;
+            document.getElementById('chkSecDisclaimer').checked = true;
+            document.getElementById('chkHeatmap').checked = true;
+
+            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'secDisclaimer'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = '';
+            });
+
+            setOrientation('portrait');
+            updateMargins();
+            updateFontSize();
+            updateZoom();
+            toggleHeatmaps(true);
+        }
+
         function renderVoyageChart() {
             if (typeof Chart === 'undefined') {
                 setTimeout(renderVoyageChart, 100);
@@ -11966,7 +12375,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
                 const currentData = ${JSON.stringify(currentArray)};
                 const designData = ${JSON.stringify(designSpeedArray)};
 
-                new Chart(ctx, {
+                chartInstance = new Chart(ctx, {
                     type: 'line',
                     data: {
                         labels: labels,
@@ -12002,7 +12411,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
                                 yAxisID: 'ySpeed'
                             },
                             {
-                                label: 'Sig. Wave Height (m)',
+                                label: 'Sig. Wave Height (Hs, m)',
                                 data: waveData,
                                 borderColor: '#2563eb',
                                 borderWidth: 2,
@@ -12074,8 +12483,12 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
         }
 
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', renderVoyageChart);
+            document.addEventListener('DOMContentLoaded', () => {
+                updatePageLayout();
+                renderVoyageChart();
+            });
         } else {
+            updatePageLayout();
             renderVoyageChart();
         }
     </script>
@@ -12150,14 +12563,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			c: function create() {
 				div2 = element("div");
 				div0 = element("div");
-				div0.textContent = "📄 1. EXECUTIVE PASSAGE PLAN & REPORT (PDF / HTML)";
+				div0.textContent = "📄 1. EXECUTIVE PASSAGE REPORT & PRINT STUDIO";
 				t1 = space();
 				p0 = element("p");
-				p0.textContent = "Generate an executive marine weather analysis dashboard with KPI metric cards, waypoint spectrum logs, hazard advisories, and SOLAS compliance signatures.";
+				p0.textContent = "Interactive Print & Layout Studio with customizable paper sizes (A4, A3, Letter, Legal), orientation (Portrait/Landscape), margin controls, font scaling, and multi-layered Chart.js visualization.";
 				t3 = space();
 				div1 = element("div");
 				button0 = element("button");
-				button0.textContent = "🖨️ OPEN PASSAGE REPORT IN NEW TAB (PREVIEW & PRINT)";
+				button0.textContent = "🖨️ OPEN PRINT & LAYOUT STUDIO (WITH CUSTOM SIDEBAR)";
 				t5 = space();
 				button1 = element("button");
 				button1.textContent = "💾 Download Standalone HTML Report File";
@@ -12224,65 +12637,65 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				attr_dev(div0, "class", "card-title svelte-ju5pz5");
 				add_location(div0, file$4, 83, 12, 2885);
 				attr_dev(p0, "class", "card-desc svelte-ju5pz5");
-				add_location(p0, file$4, 84, 12, 2978);
+				add_location(p0, file$4, 84, 12, 2973);
 				attr_dev(button0, "class", "btn btn-action svelte-ju5pz5");
-				add_location(button0, file$4, 87, 16, 3211);
+				add_location(button0, file$4, 87, 16, 3247);
 				attr_dev(button1, "class", "btn btn-secondary svelte-ju5pz5");
 				set_style(button1, "margin-top", "6px");
 				set_style(button1, "width", "100%");
-				add_location(button1, file$4, 90, 16, 3381);
+				add_location(button1, file$4, 90, 16, 3417);
 				attr_dev(div1, "class", "btn-group");
-				add_location(div1, file$4, 86, 12, 3171);
+				add_location(div1, file$4, 86, 12, 3207);
 				attr_dev(div2, "class", "section-card svelte-ju5pz5");
 				add_location(div2, file$4, 82, 8, 2846);
 				attr_dev(div3, "class", "card-title svelte-ju5pz5");
-				add_location(div3, file$4, 97, 12, 3649);
+				add_location(div3, file$4, 97, 12, 3685);
 				attr_dev(p1, "class", "card-desc svelte-ju5pz5");
-				add_location(p1, file$4, 98, 12, 3726);
+				add_location(p1, file$4, 98, 12, 3762);
 				attr_dev(div4, "class", "exp-icon svelte-ju5pz5");
-				add_location(div4, file$4, 102, 20, 3952);
+				add_location(div4, file$4, 102, 20, 3988);
 				attr_dev(div5, "class", "exp-title svelte-ju5pz5");
-				add_location(div5, file$4, 103, 20, 4003);
+				add_location(div5, file$4, 103, 20, 4039);
 				attr_dev(div6, "class", "exp-desc svelte-ju5pz5");
-				add_location(div6, file$4, 104, 20, 4066);
+				add_location(div6, file$4, 104, 20, 4102);
 				attr_dev(button2, "class", "btn btn-sm btn-primary svelte-ju5pz5");
-				add_location(button2, file$4, 105, 20, 4183);
+				add_location(button2, file$4, 105, 20, 4219);
 				attr_dev(div7, "class", "export-box svelte-ju5pz5");
-				add_location(div7, file$4, 101, 16, 3907);
+				add_location(div7, file$4, 101, 16, 3943);
 				attr_dev(div8, "class", "exp-icon svelte-ju5pz5");
-				add_location(div8, file$4, 109, 20, 4350);
+				add_location(div8, file$4, 109, 20, 4386);
 				attr_dev(div9, "class", "exp-title svelte-ju5pz5");
-				add_location(div9, file$4, 110, 20, 4401);
+				add_location(div9, file$4, 110, 20, 4437);
 				attr_dev(div10, "class", "exp-desc svelte-ju5pz5");
-				add_location(div10, file$4, 111, 20, 4464);
+				add_location(div10, file$4, 111, 20, 4500);
 				attr_dev(button3, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
-				add_location(button3, file$4, 112, 20, 4579);
+				add_location(button3, file$4, 112, 20, 4615);
 				attr_dev(div11, "class", "export-box svelte-ju5pz5");
-				add_location(div11, file$4, 108, 16, 4305);
+				add_location(div11, file$4, 108, 16, 4341);
 				attr_dev(div12, "class", "exp-icon svelte-ju5pz5");
-				add_location(div12, file$4, 116, 20, 4748);
+				add_location(div12, file$4, 116, 20, 4784);
 				attr_dev(div13, "class", "exp-title svelte-ju5pz5");
-				add_location(div13, file$4, 117, 20, 4799);
+				add_location(div13, file$4, 117, 20, 4835);
 				attr_dev(div14, "class", "exp-desc svelte-ju5pz5");
-				add_location(div14, file$4, 118, 20, 4861);
+				add_location(div14, file$4, 118, 20, 4897);
 				attr_dev(button4, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
-				add_location(button4, file$4, 119, 20, 4978);
+				add_location(button4, file$4, 119, 20, 5014);
 				attr_dev(div15, "class", "export-box svelte-ju5pz5");
-				add_location(div15, file$4, 115, 16, 4703);
+				add_location(div15, file$4, 115, 16, 4739);
 				attr_dev(div16, "class", "exp-icon svelte-ju5pz5");
-				add_location(div16, file$4, 123, 20, 5147);
+				add_location(div16, file$4, 123, 20, 5183);
 				attr_dev(div17, "class", "exp-title svelte-ju5pz5");
-				add_location(div17, file$4, 124, 20, 5198);
+				add_location(div17, file$4, 124, 20, 5234);
 				attr_dev(div18, "class", "exp-desc svelte-ju5pz5");
-				add_location(div18, file$4, 125, 20, 5262);
+				add_location(div18, file$4, 125, 20, 5298);
 				attr_dev(button5, "class", "btn btn-sm btn-secondary svelte-ju5pz5");
-				add_location(button5, file$4, 126, 20, 5382);
+				add_location(button5, file$4, 126, 20, 5418);
 				attr_dev(div19, "class", "export-box svelte-ju5pz5");
-				add_location(div19, file$4, 122, 16, 5102);
+				add_location(div19, file$4, 122, 16, 5138);
 				attr_dev(div20, "class", "export-grid svelte-ju5pz5");
-				add_location(div20, file$4, 100, 12, 3865);
+				add_location(div20, file$4, 100, 12, 3901);
 				attr_dev(div21, "class", "section-card svelte-ju5pz5");
-				add_location(div21, file$4, 96, 8, 3610);
+				add_location(div21, file$4, 96, 8, 3646);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div2, anchor);

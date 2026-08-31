@@ -81,12 +81,12 @@
         </div>
     {:else}
         <div class="section-card">
-            <div class="card-title">📄 1. EXECUTIVE PASSAGE PLAN & REPORT (PDF / HTML)</div>
-            <p class="card-desc">Generate an executive marine weather analysis dashboard with KPI metric cards, waypoint spectrum logs, hazard advisories, and SOLAS compliance signatures.</p>
+            <div class="card-title">📄 1. EXECUTIVE PASSAGE REPORT & PRINT STUDIO</div>
+            <p class="card-desc">Interactive Print & Layout Studio with customizable paper sizes (A4, A3, Letter, Legal), orientation (Portrait/Landscape), margin controls, font scaling, and multi-layered Chart.js visualization.</p>
 
             <div class="btn-group">
                 <button class="btn btn-action" on:click={printReport}>
-                    🖨️ OPEN PASSAGE REPORT IN NEW TAB (PREVIEW & PRINT)
+                    🖨️ OPEN PRINT & LAYOUT STUDIO (WITH CUSTOM SIDEBAR)
                 </button>
                 <button class="btn btn-secondary" on:click={downloadReportHtml} style="margin-top:6px;width:100%;">
                     💾 Download Standalone HTML Report File
