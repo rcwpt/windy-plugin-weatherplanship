@@ -72,6 +72,8 @@ export function normalizeRoute(
         departurePort: metadataPartial.departurePort || updatedWaypoints[0].name,
         destinationPort: metadataPartial.destinationPort || updatedWaypoints[updatedWaypoints.length - 1].name,
         departureTimeUtc: defaultDeparture,
+        departureTimezoneOffsetHours: metadataPartial.departureTimezoneOffsetHours !== undefined ? metadataPartial.departureTimezoneOffsetHours : 7,
+        vesselType: metadataPartial.vesselType || 'Container Vessel',
         designSpeedKnots: defaultSpeed,
         format: metadataPartial.format || 'MANUAL',
         sourceFileName: metadataPartial.sourceFileName,

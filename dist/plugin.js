@@ -3988,6 +3988,8 @@ function normalizeRoute(waypoints, metadataPartial = {}) {
         departurePort: metadataPartial.departurePort || updatedWaypoints[0].name,
         destinationPort: metadataPartial.destinationPort || updatedWaypoints[updatedWaypoints.length - 1].name,
         departureTimeUtc: defaultDeparture,
+        departureTimezoneOffsetHours: metadataPartial.departureTimezoneOffsetHours !== undefined ? metadataPartial.departureTimezoneOffsetHours : 7,
+        vesselType: metadataPartial.vesselType || 'Container Vessel',
         designSpeedKnots: defaultSpeed,
         format: metadataPartial.format || 'MANUAL',
         sourceFileName: metadataPartial.sourceFileName,
@@ -4121,35 +4123,35 @@ function getBeaufortScale(windSpeedKnots) {
 const file$a = "src\\ui\\tabs\\PlanTab.svelte";
 
 function add_css$a(target) {
-	append_styles(target, "svelte-1veq95q", ".tab-content.svelte-1veq95q.svelte-1veq95q{display:flex;flex-direction:column;gap:14px}.section-card.svelte-1veq95q.svelte-1veq95q{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-1veq95q.svelte-1veq95q{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-1veq95q.svelte-1veq95q{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.btn-group.svelte-1veq95q.svelte-1veq95q{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.btn.svelte-1veq95q.svelte-1veq95q{padding:8px 14px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;transition:all 0.2s}.btn-primary.svelte-1veq95q.svelte-1veq95q{background:#0284c7;color:#ffffff}.btn-primary.svelte-1veq95q.svelte-1veq95q:hover{background:#0369a1}.btn-secondary.svelte-1veq95q.svelte-1veq95q{background:#334155;color:#f1f5f9}.btn-outline.svelte-1veq95q.svelte-1veq95q{background:transparent;border:1px solid #475569;color:#cbd5e1}.btn-sm.svelte-1veq95q.svelte-1veq95q{padding:4px 10px;font-size:11px}.btn-action.svelte-1veq95q.svelte-1veq95q{width:100%;padding:12px;background:#10b981;color:#ffffff;font-size:13px;letter-spacing:0.5px}.btn-action.svelte-1veq95q.svelte-1veq95q:hover{background:#059669}.btn-pulse.svelte-1veq95q.svelte-1veq95q{animation:svelte-1veq95q-pulse 2s infinite}@keyframes svelte-1veq95q-pulse{0%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0.4)}70%{box-shadow:0 0 0 10px rgba(16, 185, 129, 0)}100%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0)}}.preset-section.svelte-1veq95q.svelte-1veq95q{margin-top:8px}.preset-label.svelte-1veq95q.svelte-1veq95q{font-size:11px;color:#64748b;margin-bottom:4px}.preset-buttons.svelte-1veq95q.svelte-1veq95q{display:flex;gap:6px;flex-wrap:wrap}.preset-chip.svelte-1veq95q.svelte-1veq95q{background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:10.5px;padding:4px 8px;border-radius:4px;cursor:pointer}.preset-chip.svelte-1veq95q.svelte-1veq95q:hover{background:#0f172a;border-color:#38bdf8}.manual-input-area.svelte-1veq95q.svelte-1veq95q{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:11px}.manual-input-area.svelte-1veq95q textarea.svelte-1veq95q{background:#0f172a;border:1px solid #334155;color:#f8fafc;border-radius:4px;padding:6px;font-family:monospace;font-size:11px}.modal-actions.svelte-1veq95q.svelte-1veq95q{display:flex;gap:6px;justify-content:flex-end}.alert.svelte-1veq95q.svelte-1veq95q{padding:8px 12px;border-radius:6px;font-size:11px;margin-top:10px}.alert-error.svelte-1veq95q.svelte-1veq95q{background:rgba(239, 68, 68, 0.15);border:1px solid #ef4444;color:#fca5a5}.alert-warning.svelte-1veq95q.svelte-1veq95q{background:rgba(245, 158, 11, 0.15);border:1px solid #f59e0b;color:#fcd34d}.alert-header.svelte-1veq95q.svelte-1veq95q{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.validation-list.svelte-1veq95q.svelte-1veq95q{margin:0;padding-left:18px;line-height:1.4}.btn-xs.svelte-1veq95q.svelte-1veq95q{padding:2px 6px;font-size:10px}.text-rose.svelte-1veq95q.svelte-1veq95q{color:#f43f5e}.form-row.svelte-1veq95q.svelte-1veq95q{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-group.svelte-1veq95q.svelte-1veq95q{display:flex;flex-direction:column;gap:4px}.form-group.svelte-1veq95q label.svelte-1veq95q{font-size:11px;color:#94a3b8;font-weight:600}.form-group.svelte-1veq95q input.svelte-1veq95q{background:#0f172a;border:1px solid #334155;color:#ffffff;padding:6px 10px;border-radius:4px;font-size:12px}.input-with-unit.svelte-1veq95q.svelte-1veq95q{position:relative;display:flex;align-items:center}.input-with-unit.svelte-1veq95q input.svelte-1veq95q{width:100%}.unit-badge.svelte-1veq95q.svelte-1veq95q{position:absolute;right:10px;font-size:11px;color:#64748b;font-weight:700}.stats-grid.svelte-1veq95q.svelte-1veq95q{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;margin-bottom:12px}.stat-box.svelte-1veq95q.svelte-1veq95q{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:8px;text-align:center}.stat-label.svelte-1veq95q.svelte-1veq95q{font-size:10px;color:#64748b;text-transform:uppercase}.stat-value.svelte-1veq95q.svelte-1veq95q{font-size:13px;font-weight:700;color:#f8fafc;margin-top:2px}.text-cyan.svelte-1veq95q.svelte-1veq95q{color:#00d2d3}.text-emerald.svelte-1veq95q.svelte-1veq95q{color:#10b981}.route-header-info.svelte-1veq95q.svelte-1veq95q{font-size:11.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.waypoint-preview-table.svelte-1veq95q.svelte-1veq95q{font-size:11px;overflow-x:auto;margin-bottom:14px}table.svelte-1veq95q.svelte-1veq95q{width:100%;border-collapse:collapse;text-align:left}th.svelte-1veq95q.svelte-1veq95q{color:#64748b;border-bottom:1px solid #334155;padding:4px 6px;font-weight:600;font-size:10.5px}td.svelte-1veq95q.svelte-1veq95q{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:4px 6px}.table-footer.svelte-1veq95q.svelte-1veq95q{font-size:10.5px;color:#64748b;text-align:center;padding:4px;font-style:italic}.action-bar.svelte-1veq95q.svelte-1veq95q{margin-top:6px}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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LHlDQUFZLENBQUUsUUFBUSxDQUFFLFFBQVEsQ0FBRSxLQUFLLENBQUUsSUFBSSxDQUFFLFNBQVMsQ0FBRSxJQUFJLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxXQUFXLENBQUUsR0FBSyxDQUNsRyx5Q0FBWSxDQUFFLE9BQU8sQ0FBRSxJQUFJLENBQUUscUJBQXFCLENBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBRSxHQUFHLENBQUUsR0FBRyxDQUFFLGFBQWEsQ0FBRSxJQUFNLENBQ25HLHVDQUFVLENBQUUsVUFBVSxDQUFFLE9BQU8sQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsYUFBYSxDQUFFLEdBQUcsQ0FBRSxPQUFPLENBQUUsR0FBRyxDQUFFLFVBQVUsQ0FBRSxNQUFRLENBQ2xILHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGNBQWMsQ0FBRSxTQUFXLENBQzFFLHlDQUFZLENBQUUsU0FBUyxDQUFFLElBQUksQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLEtBQUssQ0FBRSxPQUFPLENBQUUsVUFBVSxDQUFFLEdBQUssQ0FDbEYsd0NBQVcsQ0FBRSxLQUFLLENBQUUsT0FBUyxDQUM3QiwyQ0FBYyxDQUFFLEtBQUssQ0FBRSxPQUFTLENBQ2hDLGdEQUFtQixDQUFFLFNBQVMsQ0FBRSxNQUFNLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxPQUFPLENBQUUsSUFBSSxDQUFFLGNBQWMsQ0FBRSxNQUFNLENBQUUsR0FBRyxDQUFFLEdBQUcsQ0FBRSxhQUFhLENBQUUsSUFBTSxDQUM5SCxxREFBd0IsQ0FBRSxTQUFTLENBQUUsSUFBSSxDQUFFLFVBQVUsQ0FBRSxJQUFJLENBQUUsYUFBYSxDQUFFLElBQU0sQ0FDbEYsbUNBQU0sQ0FBRSxLQUFLLENBQUUsSUFBSSxDQUFFLGVBQWUsQ0FBRSxRQUFRLENBQUUsVUFBVSxDQUFFLElBQU0sQ0FDbEUsZ0NBQUcsQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBRSxPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FBRSxXQUFXLENBQUUsR0FBRyxDQUFFLFNBQVMsQ0FBRSxNQUFRLENBQzlHLGdDQUFHLENBQUUsS0FBSyxDQUFFLE9BQU8sQ0FBRSxhQUFhLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBQyxHQUFLLENBQ3pFLDJDQUFjLENBQUUsU0FBUyxDQUFFLE1BQU0sQ0FBRSxLQUFLLENBQUUsT0FBTyxDQUFFLFVBQVUsQ0FBRSxNQUFNLENBQUUsT0FBTyxDQUFFLEdBQUcsQ0FBRSxVQUFVLENBQUUsTUFBUSxDQUN6Ryx5Q0FBWSxDQUFFLFVBQVUsQ0FBRSxHQUFLIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIlBsYW5UYWIuc3ZlbHRlIl19 */");
+	append_styles(target, "svelte-5ijta4", ".tab-content.svelte-5ijta4.svelte-5ijta4{display:flex;flex-direction:column;gap:14px}.section-card.svelte-5ijta4.svelte-5ijta4{background:#162032;border:1px solid #22344d;border-radius:8px;padding:14px}.card-title.svelte-5ijta4.svelte-5ijta4{font-size:13px;font-weight:700;color:#00d2d3;letter-spacing:0.5px;margin-bottom:4px}.card-desc.svelte-5ijta4.svelte-5ijta4{font-size:11px;color:#94a3b8;margin:0 0 10px 0}.btn-group.svelte-5ijta4.svelte-5ijta4{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.btn.svelte-5ijta4.svelte-5ijta4{padding:8px 14px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;transition:all 0.2s}.btn-primary.svelte-5ijta4.svelte-5ijta4{background:#0284c7;color:#ffffff}.btn-primary.svelte-5ijta4.svelte-5ijta4:hover{background:#0369a1}.btn-secondary.svelte-5ijta4.svelte-5ijta4{background:#334155;color:#f1f5f9}.btn-outline.svelte-5ijta4.svelte-5ijta4{background:transparent;border:1px solid #475569;color:#cbd5e1}.btn-sm.svelte-5ijta4.svelte-5ijta4{padding:4px 10px;font-size:11px}.btn-action.svelte-5ijta4.svelte-5ijta4{width:100%;padding:12px;background:#10b981;color:#ffffff;font-size:13px;letter-spacing:0.5px}.btn-action.svelte-5ijta4.svelte-5ijta4:hover{background:#059669}.btn-pulse.svelte-5ijta4.svelte-5ijta4{animation:svelte-5ijta4-pulse 2s infinite}@keyframes svelte-5ijta4-pulse{0%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0.4)}70%{box-shadow:0 0 0 10px rgba(16, 185, 129, 0)}100%{box-shadow:0 0 0 0 rgba(16, 185, 129, 0)}}.preset-section.svelte-5ijta4.svelte-5ijta4{margin-top:8px}.preset-label.svelte-5ijta4.svelte-5ijta4{font-size:11px;color:#64748b;margin-bottom:4px}.preset-buttons.svelte-5ijta4.svelte-5ijta4{display:flex;gap:6px;flex-wrap:wrap}.preset-chip.svelte-5ijta4.svelte-5ijta4{background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:10.5px;padding:4px 8px;border-radius:4px;cursor:pointer}.preset-chip.svelte-5ijta4.svelte-5ijta4:hover{background:#0f172a;border-color:#38bdf8}.manual-input-area.svelte-5ijta4.svelte-5ijta4{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:11px}.manual-input-area.svelte-5ijta4 textarea.svelte-5ijta4{background:#0f172a;border:1px solid #334155;color:#f8fafc;border-radius:4px;padding:6px;font-family:monospace;font-size:11px}.modal-actions.svelte-5ijta4.svelte-5ijta4{display:flex;gap:6px;justify-content:flex-end}.alert.svelte-5ijta4.svelte-5ijta4{padding:8px 12px;border-radius:6px;font-size:11px;margin-top:10px}.alert-error.svelte-5ijta4.svelte-5ijta4{background:rgba(239, 68, 68, 0.15);border:1px solid #ef4444;color:#fca5a5}.alert-warning.svelte-5ijta4.svelte-5ijta4{background:rgba(245, 158, 11, 0.15);border:1px solid #f59e0b;color:#fcd34d}.alert-header.svelte-5ijta4.svelte-5ijta4{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.validation-list.svelte-5ijta4.svelte-5ijta4{margin:0;padding-left:18px;line-height:1.4}.btn-xs.svelte-5ijta4.svelte-5ijta4{padding:2px 6px;font-size:10px}.text-rose.svelte-5ijta4.svelte-5ijta4{color:#f43f5e}.form-row.svelte-5ijta4.svelte-5ijta4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-group.svelte-5ijta4.svelte-5ijta4{display:flex;flex-direction:column;gap:4px}.form-group.svelte-5ijta4 label.svelte-5ijta4{font-size:11px;color:#94a3b8;font-weight:600}.form-group.svelte-5ijta4 input.svelte-5ijta4,.form-group.svelte-5ijta4 select.svelte-5ijta4{background:#0f172a;border:1px solid #334155;color:#ffffff;padding:6px 10px;border-radius:4px;font-size:12px;outline:none}.form-group.svelte-5ijta4 select.svelte-5ijta4:focus,.form-group.svelte-5ijta4 input.svelte-5ijta4:focus{border-color:#38bdf8}.input-with-unit.svelte-5ijta4.svelte-5ijta4{position:relative;display:flex;align-items:center}.input-with-unit.svelte-5ijta4 input.svelte-5ijta4{width:100%}.unit-badge.svelte-5ijta4.svelte-5ijta4{position:absolute;right:10px;font-size:11px;color:#64748b;font-weight:700}.schedule-summary-badge.svelte-5ijta4.svelte-5ijta4{margin-top:10px;background:#0f172a;border:1px solid #1e293b;border-left:3px solid #38bdf8;border-radius:4px;padding:8px 10px;font-size:11px;color:#cbd5e1;display:flex;flex-direction:column;gap:3px;font-family:monospace}.stats-grid.svelte-5ijta4.svelte-5ijta4{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;margin-bottom:12px}.stat-box.svelte-5ijta4.svelte-5ijta4{background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:8px;text-align:center}.stat-label.svelte-5ijta4.svelte-5ijta4{font-size:10px;color:#64748b;text-transform:uppercase}.stat-value.svelte-5ijta4.svelte-5ijta4{font-size:13px;font-weight:700;color:#f8fafc;margin-top:2px}.text-cyan.svelte-5ijta4.svelte-5ijta4{color:#00d2d3}.text-emerald.svelte-5ijta4.svelte-5ijta4{color:#10b981}.route-header-info.svelte-5ijta4.svelte-5ijta4{font-size:11.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.waypoint-preview-table.svelte-5ijta4.svelte-5ijta4{font-size:11px;overflow-x:auto;margin-bottom:14px}table.svelte-5ijta4.svelte-5ijta4{width:100%;border-collapse:collapse;text-align:left}th.svelte-5ijta4.svelte-5ijta4{color:#64748b;border-bottom:1px solid #334155;padding:4px 6px;font-weight:600;font-size:10.5px}td.svelte-5ijta4.svelte-5ijta4{color:#cbd5e1;border-bottom:1px solid #1e293b;padding:4px 6px}.table-footer.svelte-5ijta4.svelte-5ijta4{font-size:10.5px;color:#64748b;text-align:center;padding:4px;font-style:italic}.action-bar.svelte-5ijta4.svelte-5ijta4{margin-top:6px}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
 }
 
 function get_each_context$7(ctx, list, i) {
 	const child_ctx = ctx.slice();
-	child_ctx[27] = list[i];
+	child_ctx[34] = list[i];
 	return child_ctx;
 }
 
 function get_each_context_1$2(ctx, list, i) {
 	const child_ctx = ctx.slice();
-	child_ctx[30] = list[i];
+	child_ctx[37] = list[i];
 	return child_ctx;
 }
 
 function get_each_context_2$1(ctx, list, i) {
 	const child_ctx = ctx.slice();
-	child_ctx[33] = list[i];
+	child_ctx[40] = list[i];
 	return child_ctx;
 }
 
 function get_each_context_3$1(ctx, list, i) {
 	const child_ctx = ctx.slice();
-	child_ctx[36] = list[i];
-	child_ctx[38] = i;
+	child_ctx[43] = list[i];
+	child_ctx[45] = i;
 	return child_ctx;
 }
 
-// (112:8) {#if showManualModal}
+// (158:8) {#if showManualModal}
 function create_if_block_5$2(ctx) {
 	let div1;
 	let label;
@@ -4178,27 +4180,27 @@ function create_if_block_5$2(ctx) {
 			button1 = element("button");
 			button1.textContent = "Cancel";
 			attr_dev(label, "for", "manual-paste-input");
-			add_location(label, file$a, 125, 16, 4195);
+			add_location(label, file$a, 173, 16, 6149);
 			attr_dev(textarea, "id", "manual-paste-input");
 			attr_dev(textarea, "rows", "5");
 			attr_dev(textarea, "placeholder", "WP01, 35.15, 139.75 WP02, 38.00, 160.00");
-			attr_dev(textarea, "class", "svelte-1veq95q");
-			add_location(textarea, file$a, 126, 16, 4297);
-			attr_dev(button0, "class", "btn btn-sm btn-primary svelte-1veq95q");
-			add_location(button0, file$a, 128, 20, 4503);
-			attr_dev(button1, "class", "btn btn-sm btn-outline svelte-1veq95q");
-			add_location(button1, file$a, 129, 20, 4681);
-			attr_dev(div0, "class", "modal-actions svelte-1veq95q");
-			add_location(div0, file$a, 127, 16, 4455);
-			attr_dev(div1, "class", "manual-input-area svelte-1veq95q");
-			add_location(div1, file$a, 124, 12, 4147);
+			attr_dev(textarea, "class", "svelte-5ijta4");
+			add_location(textarea, file$a, 174, 16, 6251);
+			attr_dev(button0, "class", "btn btn-sm btn-primary svelte-5ijta4");
+			add_location(button0, file$a, 176, 20, 6457);
+			attr_dev(button1, "class", "btn btn-sm btn-outline svelte-5ijta4");
+			add_location(button1, file$a, 177, 20, 6635);
+			attr_dev(div0, "class", "modal-actions svelte-5ijta4");
+			add_location(div0, file$a, 175, 16, 6409);
+			attr_dev(div1, "class", "manual-input-area svelte-5ijta4");
+			add_location(div1, file$a, 172, 12, 6101);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, div1, anchor);
 			append_dev(div1, label);
 			append_dev(div1, t1);
 			append_dev(div1, textarea);
-			set_input_value(textarea, /*manualInputText*/ ctx[7]);
+			set_input_value(textarea, /*manualInputText*/ ctx[9]);
 			append_dev(div1, t2);
 			append_dev(div1, div0);
 			append_dev(div0, button0);
@@ -4207,17 +4209,17 @@ function create_if_block_5$2(ctx) {
 
 			if (!mounted) {
 				dispose = [
-					listen_dev(textarea, "input", /*textarea_input_handler*/ ctx[20]),
-					listen_dev(button0, "click", /*click_handler_2*/ ctx[21], false, false, false, false),
-					listen_dev(button1, "click", /*click_handler_3*/ ctx[22], false, false, false, false)
+					listen_dev(textarea, "input", /*textarea_input_handler*/ ctx[25]),
+					listen_dev(button0, "click", /*click_handler_2*/ ctx[26], false, false, false, false),
+					listen_dev(button1, "click", /*click_handler_3*/ ctx[27], false, false, false, false)
 				];
 
 				mounted = true;
 			}
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*manualInputText*/ 128) {
-				set_input_value(textarea, /*manualInputText*/ ctx[7]);
+			if (dirty[0] & /*manualInputText*/ 512) {
+				set_input_value(textarea, /*manualInputText*/ ctx[9]);
 			}
 		},
 		d: function destroy(detaching) {
@@ -4234,29 +4236,29 @@ function create_if_block_5$2(ctx) {
 		block,
 		id: create_if_block_5$2.name,
 		type: "if",
-		source: "(112:8) {#if showManualModal}",
+		source: "(158:8) {#if showManualModal}",
 		ctx
 	});
 
 	return block;
 }
 
-// (126:16) {#each PRESET_ROUTES as preset, i}
+// (172:16) {#each PRESET_ROUTES as preset, i}
 function create_each_block_3$1(ctx) {
 	let button;
 	let mounted;
 	let dispose;
 
 	function click_handler_4() {
-		return /*click_handler_4*/ ctx[23](/*i*/ ctx[38]);
+		return /*click_handler_4*/ ctx[28](/*i*/ ctx[45]);
 	}
 
 	const block = {
 		c: function create() {
 			button = element("button");
-			button.textContent = `${/*preset*/ ctx[36].name.split(':')[0]} `;
-			attr_dev(button, "class", "preset-chip svelte-1veq95q");
-			add_location(button, file$a, 138, 20, 5053);
+			button.textContent = `${/*preset*/ ctx[43].name.split(':')[0]} `;
+			attr_dev(button, "class", "preset-chip svelte-5ijta4");
+			add_location(button, file$a, 186, 20, 7007);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, button, anchor);
@@ -4283,14 +4285,14 @@ function create_each_block_3$1(ctx) {
 		block,
 		id: create_each_block_3$1.name,
 		type: "each",
-		source: "(126:16) {#each PRESET_ROUTES as preset, i}",
+		source: "(172:16) {#each PRESET_ROUTES as preset, i}",
 		ctx
 	});
 
 	return block;
 }
 
-// (134:8) {#if importError}
+// (180:8) {#if importError}
 function create_if_block_4$2(ctx) {
 	let div;
 	let strong;
@@ -4303,10 +4305,10 @@ function create_if_block_4$2(ctx) {
 			strong = element("strong");
 			strong.textContent = "⚠️ Import Notice:";
 			t1 = space();
-			t2 = text(/*importError*/ ctx[6]);
-			add_location(strong, file$a, 147, 16, 5340);
-			attr_dev(div, "class", "alert alert-error svelte-1veq95q");
-			add_location(div, file$a, 146, 12, 5292);
+			t2 = text(/*importError*/ ctx[8]);
+			add_location(strong, file$a, 195, 16, 7294);
+			attr_dev(div, "class", "alert alert-error svelte-5ijta4");
+			add_location(div, file$a, 194, 12, 7246);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, div, anchor);
@@ -4315,7 +4317,7 @@ function create_if_block_4$2(ctx) {
 			append_dev(div, t2);
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*importError*/ 64) set_data_dev(t2, /*importError*/ ctx[6]);
+			if (dirty[0] & /*importError*/ 256) set_data_dev(t2, /*importError*/ ctx[8]);
 		},
 		d: function destroy(detaching) {
 			if (detaching) {
@@ -4328,36 +4330,36 @@ function create_if_block_4$2(ctx) {
 		block,
 		id: create_if_block_4$2.name,
 		type: "if",
-		source: "(134:8) {#if importError}",
+		source: "(180:8) {#if importError}",
 		ctx
 	});
 
 	return block;
 }
 
-// (140:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}
+// (186:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}
 function create_if_block_2$4(ctx) {
 	let div1;
 	let div0;
 	let strong;
 	let t0;
-	let t1_value = /*validation*/ ctx[3].warnings.length + /*validation*/ ctx[3].errors.length + "";
+	let t1_value = /*validation*/ ctx[4].warnings.length + /*validation*/ ctx[4].errors.length + "";
 	let t1;
 	let t2;
 	let t3;
-	let show_if = /*validation*/ ctx[3].warnings.some(func);
+	let show_if = /*validation*/ ctx[4].warnings.some(func);
 	let t4;
 	let ul;
 	let t5;
 	let if_block = show_if && create_if_block_3$3(ctx);
-	let each_value_2 = ensure_array_like_dev(/*validation*/ ctx[3].errors);
+	let each_value_2 = ensure_array_like_dev(/*validation*/ ctx[4].errors);
 	let each_blocks_1 = [];
 
 	for (let i = 0; i < each_value_2.length; i += 1) {
 		each_blocks_1[i] = create_each_block_2$1(get_each_context_2$1(ctx, each_value_2, i));
 	}
 
-	let each_value_1 = ensure_array_like_dev(/*validation*/ ctx[3].warnings);
+	let each_value_1 = ensure_array_like_dev(/*validation*/ ctx[4].warnings);
 	let each_blocks = [];
 
 	for (let i = 0; i < each_value_1.length; i += 1) {
@@ -4387,13 +4389,13 @@ function create_if_block_2$4(ctx) {
 				each_blocks[i].c();
 			}
 
-			add_location(strong, file$a, 154, 20, 5625);
-			attr_dev(div0, "class", "alert-header svelte-1veq95q");
-			add_location(div0, file$a, 153, 16, 5578);
-			attr_dev(ul, "class", "validation-list svelte-1veq95q");
-			add_location(ul, file$a, 159, 16, 5972);
-			attr_dev(div1, "class", "alert alert-warning svelte-1veq95q");
-			add_location(div1, file$a, 152, 12, 5528);
+			add_location(strong, file$a, 202, 20, 7579);
+			attr_dev(div0, "class", "alert-header svelte-5ijta4");
+			add_location(div0, file$a, 201, 16, 7532);
+			attr_dev(ul, "class", "validation-list svelte-5ijta4");
+			add_location(ul, file$a, 207, 16, 7926);
+			attr_dev(div1, "class", "alert alert-warning svelte-5ijta4");
+			add_location(div1, file$a, 200, 12, 7482);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, div1, anchor);
@@ -4422,8 +4424,8 @@ function create_if_block_2$4(ctx) {
 			}
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*validation*/ 8 && t1_value !== (t1_value = /*validation*/ ctx[3].warnings.length + /*validation*/ ctx[3].errors.length + "")) set_data_dev(t1, t1_value);
-			if (dirty[0] & /*validation*/ 8) show_if = /*validation*/ ctx[3].warnings.some(func);
+			if (dirty[0] & /*validation*/ 16 && t1_value !== (t1_value = /*validation*/ ctx[4].warnings.length + /*validation*/ ctx[4].errors.length + "")) set_data_dev(t1, t1_value);
+			if (dirty[0] & /*validation*/ 16) show_if = /*validation*/ ctx[4].warnings.some(func);
 
 			if (show_if) {
 				if (if_block) {
@@ -4438,8 +4440,8 @@ function create_if_block_2$4(ctx) {
 				if_block = null;
 			}
 
-			if (dirty[0] & /*validation*/ 8) {
-				each_value_2 = ensure_array_like_dev(/*validation*/ ctx[3].errors);
+			if (dirty[0] & /*validation*/ 16) {
+				each_value_2 = ensure_array_like_dev(/*validation*/ ctx[4].errors);
 				let i;
 
 				for (i = 0; i < each_value_2.length; i += 1) {
@@ -4461,8 +4463,8 @@ function create_if_block_2$4(ctx) {
 				each_blocks_1.length = each_value_2.length;
 			}
 
-			if (dirty[0] & /*validation*/ 8) {
-				each_value_1 = ensure_array_like_dev(/*validation*/ ctx[3].warnings);
+			if (dirty[0] & /*validation*/ 16) {
+				each_value_1 = ensure_array_like_dev(/*validation*/ ctx[4].warnings);
 				let i;
 
 				for (i = 0; i < each_value_1.length; i += 1) {
@@ -4499,14 +4501,14 @@ function create_if_block_2$4(ctx) {
 		block,
 		id: create_if_block_2$4.name,
 		type: "if",
-		source: "(140:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}",
+		source: "(186:8) {#if validation && (validation.warnings.length > 0 || validation.errors.length > 0)}",
 		ctx
 	});
 
 	return block;
 }
 
-// (144:20) {#if validation.warnings.some(w => w.canAutoFix)}
+// (190:20) {#if validation.warnings.some(w => w.canAutoFix)}
 function create_if_block_3$3(ctx) {
 	let button;
 	let mounted;
@@ -4516,14 +4518,14 @@ function create_if_block_3$3(ctx) {
 		c: function create() {
 			button = element("button");
 			button.textContent = "Auto-Fix";
-			attr_dev(button, "class", "btn btn-xs btn-primary svelte-1veq95q");
-			add_location(button, file$a, 156, 24, 5825);
+			attr_dev(button, "class", "btn btn-xs btn-primary svelte-5ijta4");
+			add_location(button, file$a, 204, 24, 7779);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, button, anchor);
 
 			if (!mounted) {
-				dispose = listen_dev(button, "click", /*handleAutoFix*/ ctx[14], false, false, false, false);
+				dispose = listen_dev(button, "click", /*handleAutoFix*/ ctx[17], false, false, false, false);
 				mounted = true;
 			}
 		},
@@ -4542,32 +4544,32 @@ function create_if_block_3$3(ctx) {
 		block,
 		id: create_if_block_3$3.name,
 		type: "if",
-		source: "(144:20) {#if validation.warnings.some(w => w.canAutoFix)}",
+		source: "(190:20) {#if validation.warnings.some(w => w.canAutoFix)}",
 		ctx
 	});
 
 	return block;
 }
 
-// (149:20) {#each validation.errors as err}
+// (195:20) {#each validation.errors as err}
 function create_each_block_2$1(ctx) {
 	let li;
-	let t_value = /*err*/ ctx[33].message + "";
+	let t_value = /*err*/ ctx[40].message + "";
 	let t;
 
 	const block = {
 		c: function create() {
 			li = element("li");
 			t = text(t_value);
-			attr_dev(li, "class", "text-rose svelte-1veq95q");
-			add_location(li, file$a, 161, 24, 6078);
+			attr_dev(li, "class", "text-rose svelte-5ijta4");
+			add_location(li, file$a, 209, 24, 8032);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, li, anchor);
 			append_dev(li, t);
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*validation*/ 8 && t_value !== (t_value = /*err*/ ctx[33].message + "")) set_data_dev(t, t_value);
+			if (dirty[0] & /*validation*/ 16 && t_value !== (t_value = /*err*/ ctx[40].message + "")) set_data_dev(t, t_value);
 		},
 		d: function destroy(detaching) {
 			if (detaching) {
@@ -4580,31 +4582,31 @@ function create_each_block_2$1(ctx) {
 		block,
 		id: create_each_block_2$1.name,
 		type: "each",
-		source: "(149:20) {#each validation.errors as err}",
+		source: "(195:20) {#each validation.errors as err}",
 		ctx
 	});
 
 	return block;
 }
 
-// (152:20) {#each validation.warnings as warn}
+// (198:20) {#each validation.warnings as warn}
 function create_each_block_1$2(ctx) {
 	let li;
-	let t_value = /*warn*/ ctx[30].message + "";
+	let t_value = /*warn*/ ctx[37].message + "";
 	let t;
 
 	const block = {
 		c: function create() {
 			li = element("li");
 			t = text(t_value);
-			add_location(li, file$a, 164, 24, 6227);
+			add_location(li, file$a, 212, 24, 8181);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, li, anchor);
 			append_dev(li, t);
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*validation*/ 8 && t_value !== (t_value = /*warn*/ ctx[30].message + "")) set_data_dev(t, t_value);
+			if (dirty[0] & /*validation*/ 16 && t_value !== (t_value = /*warn*/ ctx[37].message + "")) set_data_dev(t, t_value);
 		},
 		d: function destroy(detaching) {
 			if (detaching) {
@@ -4617,413 +4619,749 @@ function create_each_block_1$2(ctx) {
 		block,
 		id: create_each_block_1$2.name,
 		type: "each",
-		source: "(152:20) {#each validation.warnings as warn}",
+		source: "(198:20) {#each validation.warnings as warn}",
 		ctx
 	});
 
 	return block;
 }
 
-// (160:4) {#if route}
+// (206:4) {#if route}
 function create_if_block$8(ctx) {
-	let div5;
+	let div11;
 	let div0;
 	let t1;
 	let div4;
-	let div2;
+	let div1;
 	let label0;
 	let t3;
-	let div1;
-	let input0;
-	let t4;
-	let span;
-	let t6;
+	let select0;
+	let option0;
+	let option1;
+	let option2;
+	let option3;
+	let option4;
+	let option5;
+	let option6;
+	let option7;
+	let option8;
+	let option9;
+	let t14;
 	let div3;
 	let label1;
-	let t8;
-	let input1;
-	let t9;
-	let div26;
-	let div6;
-	let t11;
-	let div19;
-	let div9;
-	let div7;
-	let t13;
-	let div8;
-	let t14_value = /*route*/ ctx[2].stats.totalDistanceNm.toFixed(1) + "";
-	let t14;
-	let t15;
 	let t16;
-	let div12;
-	let div10;
-	let t18;
-	let div11;
-	let t19_value = /*route*/ ctx[2].stats.waypointCount + "";
+	let div2;
+	let input0;
+	let t17;
+	let span;
 	let t19;
-	let t20;
+	let div7;
+	let div5;
+	let label2;
 	let t21;
+	let input1;
+	let t22;
+	let div6;
+	let label3;
+	let t24;
+	let select1;
+	let option10;
+	let option11;
+	let option12;
+	let option13;
+	let option14;
+	let option15;
+	let option16;
+	let option17;
+	let option18;
+	let option19;
+	let option20;
+	let option21;
+	let option22;
+	let option23;
+	let option24;
+	let option25;
+	let t41;
+	let div10;
+	let div8;
+	let t42;
+	let strong0;
+	let t44;
+	let t45_value = /*localDepartureTime*/ ctx[6].replace('T', ' ') + "";
+	let t45;
+	let t46;
+	let t47_value = (/*departureTimezoneOffsetHours*/ ctx[0] >= 0 ? '+' : '') + "";
+	let t47;
+	let t48;
+	let t49;
+	let t50;
+	let div9;
+	let t51;
+	let strong1;
+	let t53;
+	let t54;
+	let t55;
+	let div33;
+	let div12;
+	let t57;
+	let div25;
 	let div15;
 	let div13;
-	let t23;
+	let t59;
 	let div14;
-	let t24_value = /*route*/ ctx[2].stats.initialBearingDeg.toFixed(1) + "";
-	let t24;
-	let t25;
-	let t26;
+	let t60_value = /*route*/ ctx[3].stats.totalDistanceNm.toFixed(1) + "";
+	let t60;
+	let t61;
+	let t62;
 	let div18;
 	let div16;
-	let t28;
+	let t64;
 	let div17;
-	let t29_value = /*route*/ ctx[2].metadata.format + "";
-	let t29;
-	let t30;
-	let div23;
-	let div20;
-	let strong0;
-	let t32;
-	let t33_value = /*route*/ ctx[2].metadata.routeName + "";
-	let t33;
-	let t34;
+	let t65_value = /*route*/ ctx[3].stats.waypointCount + "";
+	let t65;
+	let t66;
+	let t67;
 	let div21;
-	let strong1;
-	let t36;
-	let t37_value = (/*route*/ ctx[2].metadata.departurePort || /*route*/ ctx[2].waypoints[0].name) + "";
-	let t37;
-	let t38;
-	let div22;
-	let strong2;
-	let t40;
-	let t41_value = (/*route*/ ctx[2].metadata.destinationPort || /*route*/ ctx[2].waypoints[/*route*/ ctx[2].waypoints.length - 1].name) + "";
-	let t41;
-	let t42;
+	let div19;
+	let t69;
+	let div20;
+	let t70_value = /*route*/ ctx[3].stats.initialBearingDeg.toFixed(1) + "";
+	let t70;
+	let t71;
+	let t72;
 	let div24;
+	let div22;
+	let t74;
+	let div23;
+	let t75_value = /*route*/ ctx[3].metadata.format + "";
+	let t75;
+	let t76;
+	let div30;
+	let div26;
+	let strong2;
+	let t78;
+	let t79_value = /*route*/ ctx[3].metadata.routeName + "";
+	let t79;
+	let t80;
+	let div27;
+	let strong3;
+	let t82;
+	let t83;
+	let t84;
+	let strong4;
+	let t86;
+	let t87;
+	let t88;
+	let t89;
+	let div28;
+	let strong5;
+	let t91;
+	let t92_value = (/*route*/ ctx[3].metadata.departurePort || /*route*/ ctx[3].waypoints[0].name) + "";
+	let t92;
+	let t93;
+	let div29;
+	let strong6;
+	let t95;
+	let t96_value = (/*route*/ ctx[3].metadata.destinationPort || /*route*/ ctx[3].waypoints[/*route*/ ctx[3].waypoints.length - 1].name) + "";
+	let t96;
+	let t97;
+	let div31;
 	let table;
 	let thead;
 	let tr;
 	let th0;
-	let t44;
+	let t99;
 	let th1;
-	let t46;
+	let t101;
 	let th2;
-	let t48;
+	let t103;
 	let th3;
-	let t50;
+	let t105;
 	let th4;
-	let t52;
+	let t107;
 	let th5;
-	let t54;
+	let t109;
 	let tbody;
-	let t55;
-	let t56;
-	let div25;
+	let t110;
+	let t111;
+	let div32;
 	let button;
 
-	let t57_value = (/*isAnalyzing*/ ctx[4]
+	let t112_value = (/*isAnalyzing*/ ctx[5]
 	? '⟳ Calculating Weather & Speed...'
 	: '⚡ ANALYZE ROUTE WEATHER & ETA') + "";
 
-	let t57;
+	let t112;
 	let mounted;
 	let dispose;
-	let each_value = ensure_array_like_dev(/*route*/ ctx[2].waypoints.slice(0, 8));
+	let each_value = ensure_array_like_dev(/*route*/ ctx[3].waypoints.slice(0, 8));
 	let each_blocks = [];
 
 	for (let i = 0; i < each_value.length; i += 1) {
 		each_blocks[i] = create_each_block$7(get_each_context$7(ctx, each_value, i));
 	}
 
-	let if_block = /*route*/ ctx[2].waypoints.length > 8 && create_if_block_1$5(ctx);
+	let if_block = /*route*/ ctx[3].waypoints.length > 8 && create_if_block_1$5(ctx);
 
 	const block = {
 		c: function create() {
-			div5 = element("div");
+			div11 = element("div");
 			div0 = element("div");
-			div0.textContent = "⚙️ 2. VESSEL DESIGN SPEED & DEPARTURE";
+			div0.textContent = "⚙️ 2. VESSEL CONFIGURATION & DEPARTURE SCHEDULE";
 			t1 = space();
 			div4 = element("div");
-			div2 = element("div");
-			label0 = element("label");
-			label0.textContent = "Design Speed (Knots):";
-			t3 = space();
 			div1 = element("div");
-			input0 = element("input");
-			t4 = space();
-			span = element("span");
-			span.textContent = "kn";
-			t6 = space();
+			label0 = element("label");
+			label0.textContent = "Vessel Type:";
+			t3 = space();
+			select0 = element("select");
+			option0 = element("option");
+			option0.textContent = "Container Vessel";
+			option1 = element("option");
+			option1.textContent = "Bulk Carrier";
+			option2 = element("option");
+			option2.textContent = "Oil / Chemical Tanker";
+			option3 = element("option");
+			option3.textContent = "LNG / LPG Gas Carrier";
+			option4 = element("option");
+			option4.textContent = "General Cargo Ship";
+			option5 = element("option");
+			option5.textContent = "Ro-Ro / Vehicle Carrier";
+			option6 = element("option");
+			option6.textContent = "Tug / Offshore Supply Vessel";
+			option7 = element("option");
+			option7.textContent = "Passenger / Cruise Ship";
+			option8 = element("option");
+			option8.textContent = "Yacht / Sailing Vessel";
+			option9 = element("option");
+			option9.textContent = "Naval / Patrol Vessel";
+			t14 = space();
 			div3 = element("div");
 			label1 = element("label");
-			label1.textContent = "Departure Time (UTC):";
-			t8 = space();
-			input1 = element("input");
-			t9 = space();
-			div26 = element("div");
-			div6 = element("div");
-			div6.textContent = "📊 3. PASSAGE OVERVIEW";
-			t11 = space();
-			div19 = element("div");
-			div9 = element("div");
-			div7 = element("div");
-			div7.textContent = "Total Distance";
-			t13 = space();
-			div8 = element("div");
-			t14 = text(t14_value);
-			t15 = text(" NM");
+			label1.textContent = "Design Speed (Knots):";
 			t16 = space();
-			div12 = element("div");
-			div10 = element("div");
-			div10.textContent = "Waypoints";
-			t18 = space();
-			div11 = element("div");
-			t19 = text(t19_value);
-			t20 = text(" WPs");
+			div2 = element("div");
+			input0 = element("input");
+			t17 = space();
+			span = element("span");
+			span.textContent = "kn";
+			t19 = space();
+			div7 = element("div");
+			div5 = element("div");
+			label2 = element("label");
+			label2.textContent = "Local Departure Time (LT):";
 			t21 = space();
+			input1 = element("input");
+			t22 = space();
+			div6 = element("div");
+			label3 = element("label");
+			label3.textContent = "Departure Timezone Offset:";
+			t24 = space();
+			select1 = element("select");
+			option10 = element("option");
+			option10.textContent = "UTC +07:00 (WIB / Jakarta / Bangkok)";
+			option11 = element("option");
+			option11.textContent = "UTC +08:00 (WITA / Singapore / Shanghai / Manila)";
+			option12 = element("option");
+			option12.textContent = "UTC +09:00 (WIT / Tokyo / Seoul)";
+			option13 = element("option");
+			option13.textContent = "UTC +00:00 (GMT / London / Zulu)";
+			option14 = element("option");
+			option14.textContent = "UTC +01:00 (CET / Rotterdam / Hamburg)";
+			option15 = element("option");
+			option15.textContent = "UTC +02:00 (EET / Suez / Athens)";
+			option16 = element("option");
+			option16.textContent = "UTC +03:00 (MSK / Jeddah / Red Sea)";
+			option17 = element("option");
+			option17.textContent = "UTC +04:00 (GST / Dubai / Oman)";
+			option18 = element("option");
+			option18.textContent = "UTC +05:30 (IST / Mumbai / Colombo)";
+			option19 = element("option");
+			option19.textContent = "UTC -05:00 (EST / New York / Panama)";
+			option20 = element("option");
+			option20.textContent = "UTC -06:00 (CST / Houston / Gulf of Mexico)";
+			option21 = element("option");
+			option21.textContent = "UTC -08:00 (PST / Los Angeles / San Francisco)";
+			option22 = element("option");
+			option22.textContent = "UTC -04:00 (AST / Caribbean)";
+			option23 = element("option");
+			option23.textContent = "UTC -03:00 (BRT / Santos / Buenos Aires)";
+			option24 = element("option");
+			option24.textContent = "UTC +10:00 (AEST / Sydney / Melbourne)";
+			option25 = element("option");
+			option25.textContent = "UTC +12:00 (NZST / Auckland)";
+			t41 = space();
+			div10 = element("div");
+			div8 = element("div");
+			t42 = text("🕒 ");
+			strong0 = element("strong");
+			strong0.textContent = "Field Local Time:";
+			t44 = space();
+			t45 = text(t45_value);
+			t46 = text(" (UTC");
+			t47 = text(t47_value);
+			t48 = text(/*departureTimezoneOffsetHours*/ ctx[0]);
+			t49 = text(":00)");
+			t50 = space();
+			div9 = element("div");
+			t51 = text("🌐 ");
+			strong1 = element("strong");
+			strong1.textContent = "Calculated UTC:";
+			t53 = space();
+			t54 = text(/*calculatedUtcDisplay*/ ctx[11]);
+			t55 = space();
+			div33 = element("div");
+			div12 = element("div");
+			div12.textContent = "📊 3. PASSAGE OVERVIEW";
+			t57 = space();
+			div25 = element("div");
 			div15 = element("div");
 			div13 = element("div");
-			div13.textContent = "Initial Course";
-			t23 = space();
+			div13.textContent = "Total Distance";
+			t59 = space();
 			div14 = element("div");
-			t24 = text(t24_value);
-			t25 = text("°");
-			t26 = space();
+			t60 = text(t60_value);
+			t61 = text(" NM");
+			t62 = space();
 			div18 = element("div");
 			div16 = element("div");
-			div16.textContent = "Format";
-			t28 = space();
+			div16.textContent = "Waypoints";
+			t64 = space();
 			div17 = element("div");
-			t29 = text(t29_value);
-			t30 = space();
-			div23 = element("div");
-			div20 = element("div");
-			strong0 = element("strong");
-			strong0.textContent = "Route:";
-			t32 = space();
-			t33 = text(t33_value);
-			t34 = space();
+			t65 = text(t65_value);
+			t66 = text(" WPs");
+			t67 = space();
 			div21 = element("div");
-			strong1 = element("strong");
-			strong1.textContent = "From:";
-			t36 = space();
-			t37 = text(t37_value);
-			t38 = space();
-			div22 = element("div");
-			strong2 = element("strong");
-			strong2.textContent = "To:";
-			t40 = space();
-			t41 = text(t41_value);
-			t42 = space();
+			div19 = element("div");
+			div19.textContent = "Initial Course";
+			t69 = space();
+			div20 = element("div");
+			t70 = text(t70_value);
+			t71 = text("°");
+			t72 = space();
 			div24 = element("div");
+			div22 = element("div");
+			div22.textContent = "Format";
+			t74 = space();
+			div23 = element("div");
+			t75 = text(t75_value);
+			t76 = space();
+			div30 = element("div");
+			div26 = element("div");
+			strong2 = element("strong");
+			strong2.textContent = "Route:";
+			t78 = space();
+			t79 = text(t79_value);
+			t80 = space();
+			div27 = element("div");
+			strong3 = element("strong");
+			strong3.textContent = "Vessel Type:";
+			t82 = space();
+			t83 = text(/*vesselType*/ ctx[2]);
+			t84 = text(" • ");
+			strong4 = element("strong");
+			strong4.textContent = "Design Speed:";
+			t86 = space();
+			t87 = text(/*designSpeedKnots*/ ctx[1]);
+			t88 = text(" kn");
+			t89 = space();
+			div28 = element("div");
+			strong5 = element("strong");
+			strong5.textContent = "From:";
+			t91 = space();
+			t92 = text(t92_value);
+			t93 = space();
+			div29 = element("div");
+			strong6 = element("strong");
+			strong6.textContent = "To:";
+			t95 = space();
+			t96 = text(t96_value);
+			t97 = space();
+			div31 = element("div");
 			table = element("table");
 			thead = element("thead");
 			tr = element("tr");
 			th0 = element("th");
 			th0.textContent = "#";
-			t44 = space();
+			t99 = space();
 			th1 = element("th");
 			th1.textContent = "Waypoint";
-			t46 = space();
+			t101 = space();
 			th2 = element("th");
 			th2.textContent = "Latitude";
-			t48 = space();
+			t103 = space();
 			th3 = element("th");
 			th3.textContent = "Longitude";
-			t50 = space();
+			t105 = space();
 			th4 = element("th");
 			th4.textContent = "Leg Dist";
-			t52 = space();
+			t107 = space();
 			th5 = element("th");
 			th5.textContent = "Bearing";
-			t54 = space();
+			t109 = space();
 			tbody = element("tbody");
 
 			for (let i = 0; i < each_blocks.length; i += 1) {
 				each_blocks[i].c();
 			}
 
-			t55 = space();
+			t110 = space();
 			if (if_block) if_block.c();
-			t56 = space();
-			div25 = element("div");
+			t111 = space();
+			div32 = element("div");
 			button = element("button");
-			t57 = text(t57_value);
-			attr_dev(div0, "class", "card-title svelte-1veq95q");
-			add_location(div0, file$a, 173, 12, 6409);
-			attr_dev(label0, "for", "speed-input");
-			attr_dev(label0, "class", "svelte-1veq95q");
-			add_location(label0, file$a, 177, 20, 6586);
+			t112 = text(t112_value);
+			attr_dev(div0, "class", "card-title svelte-5ijta4");
+			add_location(div0, file$a, 221, 12, 8363);
+			attr_dev(label0, "for", "vessel-type-select");
+			attr_dev(label0, "class", "svelte-5ijta4");
+			add_location(label0, file$a, 225, 20, 8579);
+			option0.__value = "Container Vessel";
+			set_input_value(option0, option0.__value);
+			add_location(option0, file$a, 227, 24, 8768);
+			option1.__value = "Bulk Carrier";
+			set_input_value(option1, option1.__value);
+			add_location(option1, file$a, 228, 24, 8851);
+			option2.__value = "Oil / Chemical Tanker";
+			set_input_value(option2, option2.__value);
+			add_location(option2, file$a, 229, 24, 8926);
+			option3.__value = "LNG / LPG Gas Carrier";
+			set_input_value(option3, option3.__value);
+			add_location(option3, file$a, 230, 24, 9019);
+			option4.__value = "General Cargo Ship";
+			set_input_value(option4, option4.__value);
+			add_location(option4, file$a, 231, 24, 9112);
+			option5.__value = "Ro-Ro / Vehicle Carrier";
+			set_input_value(option5, option5.__value);
+			add_location(option5, file$a, 232, 24, 9199);
+			option6.__value = "Tug / Offshore Supply Vessel";
+			set_input_value(option6, option6.__value);
+			add_location(option6, file$a, 233, 24, 9296);
+			option7.__value = "Passenger / Cruise Ship";
+			set_input_value(option7, option7.__value);
+			add_location(option7, file$a, 234, 24, 9403);
+			option8.__value = "Yacht / Sailing Vessel";
+			set_input_value(option8, option8.__value);
+			add_location(option8, file$a, 235, 24, 9500);
+			option9.__value = "Naval / Patrol Vessel";
+			set_input_value(option9, option9.__value);
+			add_location(option9, file$a, 236, 24, 9595);
+			attr_dev(select0, "id", "vessel-type-select");
+			attr_dev(select0, "class", "svelte-5ijta4");
+			if (/*vesselType*/ ctx[2] === void 0) add_render_callback(() => /*select0_change_handler*/ ctx[29].call(select0));
+			add_location(select0, file$a, 226, 20, 8652);
+			attr_dev(div1, "class", "form-group svelte-5ijta4");
+			add_location(div1, file$a, 224, 16, 8534);
+			attr_dev(label1, "for", "speed-input");
+			attr_dev(label1, "class", "svelte-5ijta4");
+			add_location(label1, file$a, 241, 20, 9779);
 			attr_dev(input0, "id", "speed-input");
 			attr_dev(input0, "type", "number");
 			attr_dev(input0, "step", "0.25");
 			attr_dev(input0, "min", "1");
 			attr_dev(input0, "max", "40");
-			attr_dev(input0, "class", "svelte-1veq95q");
-			add_location(input0, file$a, 179, 24, 6715);
-			attr_dev(span, "class", "unit-badge svelte-1veq95q");
-			add_location(span, file$a, 180, 24, 6868);
-			attr_dev(div1, "class", "input-with-unit svelte-1veq95q");
-			add_location(div1, file$a, 178, 20, 6661);
-			attr_dev(div2, "class", "form-group svelte-1veq95q");
-			add_location(div2, file$a, 176, 16, 6541);
-			attr_dev(label1, "for", "departure-input");
-			attr_dev(label1, "class", "svelte-1veq95q");
-			add_location(label1, file$a, 185, 20, 7015);
+			attr_dev(input0, "class", "svelte-5ijta4");
+			add_location(input0, file$a, 243, 24, 9908);
+			attr_dev(span, "class", "unit-badge svelte-5ijta4");
+			add_location(span, file$a, 244, 24, 10091);
+			attr_dev(div2, "class", "input-with-unit svelte-5ijta4");
+			add_location(div2, file$a, 242, 20, 9854);
+			attr_dev(div3, "class", "form-group svelte-5ijta4");
+			add_location(div3, file$a, 240, 16, 9734);
+			attr_dev(div4, "class", "form-row svelte-5ijta4");
+			set_style(div4, "margin-bottom", "10px");
+			add_location(div4, file$a, 223, 12, 8466);
+			attr_dev(label2, "for", "departure-input");
+			attr_dev(label2, "class", "svelte-5ijta4");
+			add_location(label2, file$a, 251, 20, 10292);
 			attr_dev(input1, "id", "departure-input");
 			attr_dev(input1, "type", "datetime-local");
-			attr_dev(input1, "class", "svelte-1veq95q");
-			add_location(input1, file$a, 186, 20, 7094);
-			attr_dev(div3, "class", "form-group svelte-1veq95q");
-			add_location(div3, file$a, 184, 16, 6970);
-			attr_dev(div4, "class", "form-row svelte-1veq95q");
-			add_location(div4, file$a, 175, 12, 6502);
-			attr_dev(div5, "class", "section-card svelte-1veq95q");
-			add_location(div5, file$a, 172, 8, 6370);
-			attr_dev(div6, "class", "card-title svelte-1veq95q");
-			add_location(div6, file$a, 192, 12, 7316);
-			attr_dev(div7, "class", "stat-label svelte-1veq95q");
-			add_location(div7, file$a, 196, 20, 7478);
-			attr_dev(div8, "class", "stat-value text-cyan svelte-1veq95q");
-			add_location(div8, file$a, 197, 20, 7543);
-			attr_dev(div9, "class", "stat-box svelte-1veq95q");
-			add_location(div9, file$a, 195, 16, 7435);
-			attr_dev(div10, "class", "stat-label svelte-1veq95q");
-			add_location(div10, file$a, 200, 20, 7709);
-			attr_dev(div11, "class", "stat-value svelte-1veq95q");
-			add_location(div11, file$a, 201, 20, 7769);
-			attr_dev(div12, "class", "stat-box svelte-1veq95q");
-			add_location(div12, file$a, 199, 16, 7666);
-			attr_dev(div13, "class", "stat-label svelte-1veq95q");
-			add_location(div13, file$a, 204, 20, 7913);
-			attr_dev(div14, "class", "stat-value svelte-1veq95q");
-			add_location(div14, file$a, 205, 20, 7978);
-			attr_dev(div15, "class", "stat-box svelte-1veq95q");
-			add_location(div15, file$a, 203, 16, 7870);
-			attr_dev(div16, "class", "stat-label svelte-1veq95q");
-			add_location(div16, file$a, 208, 20, 8134);
-			attr_dev(div17, "class", "stat-value text-emerald svelte-1veq95q");
-			add_location(div17, file$a, 209, 20, 8191);
-			attr_dev(div18, "class", "stat-box svelte-1veq95q");
-			add_location(div18, file$a, 207, 16, 8091);
-			attr_dev(div19, "class", "stats-grid svelte-1veq95q");
-			add_location(div19, file$a, 194, 12, 7394);
-			add_location(strong0, file$a, 214, 21, 8366);
-			add_location(div20, file$a, 214, 16, 8361);
-			add_location(strong1, file$a, 215, 21, 8444);
-			add_location(div21, file$a, 215, 16, 8439);
-			add_location(strong2, file$a, 216, 21, 8552);
-			add_location(div22, file$a, 216, 16, 8547);
-			attr_dev(div23, "class", "route-header-info svelte-1veq95q");
-			add_location(div23, file$a, 213, 12, 8313);
-			attr_dev(th0, "class", "svelte-1veq95q");
-			add_location(th0, file$a, 223, 28, 8842);
-			attr_dev(th1, "class", "svelte-1veq95q");
-			add_location(th1, file$a, 224, 28, 8881);
-			attr_dev(th2, "class", "svelte-1veq95q");
-			add_location(th2, file$a, 225, 28, 8927);
-			attr_dev(th3, "class", "svelte-1veq95q");
-			add_location(th3, file$a, 226, 28, 8973);
-			attr_dev(th4, "class", "svelte-1veq95q");
-			add_location(th4, file$a, 227, 28, 9020);
-			attr_dev(th5, "class", "svelte-1veq95q");
-			add_location(th5, file$a, 228, 28, 9066);
-			add_location(tr, file$a, 222, 24, 8809);
-			add_location(thead, file$a, 221, 20, 8777);
-			add_location(tbody, file$a, 231, 20, 9162);
-			attr_dev(table, "class", "svelte-1veq95q");
-			add_location(table, file$a, 220, 16, 8749);
-			attr_dev(div24, "class", "waypoint-preview-table svelte-1veq95q");
-			add_location(div24, file$a, 219, 12, 8696);
-			attr_dev(button, "class", "btn btn-action btn-pulse svelte-1veq95q");
-			button.disabled = /*isAnalyzing*/ ctx[4];
-			add_location(button, file$a, 250, 16, 10117);
-			attr_dev(div25, "class", "action-bar svelte-1veq95q");
-			add_location(div25, file$a, 249, 12, 10076);
-			attr_dev(div26, "class", "section-card svelte-1veq95q");
-			add_location(div26, file$a, 191, 8, 7277);
+			attr_dev(input1, "class", "svelte-5ijta4");
+			add_location(input1, file$a, 252, 20, 10376);
+			attr_dev(div5, "class", "form-group svelte-5ijta4");
+			add_location(div5, file$a, 250, 16, 10247);
+			attr_dev(label3, "for", "tz-select");
+			attr_dev(label3, "class", "svelte-5ijta4");
+			add_location(label3, file$a, 256, 20, 10580);
+			option10.__value = 7;
+			set_input_value(option10, option10.__value);
+			add_location(option10, file$a, 258, 24, 10782);
+			option11.__value = 8;
+			set_input_value(option11, option11.__value);
+			add_location(option11, file$a, 259, 24, 10870);
+			option12.__value = 9;
+			set_input_value(option12, option12.__value);
+			add_location(option12, file$a, 260, 24, 10971);
+			option13.__value = 0;
+			set_input_value(option13, option13.__value);
+			add_location(option13, file$a, 261, 24, 11055);
+			option14.__value = 1;
+			set_input_value(option14, option14.__value);
+			add_location(option14, file$a, 262, 24, 11139);
+			option15.__value = 2;
+			set_input_value(option15, option15.__value);
+			add_location(option15, file$a, 263, 24, 11229);
+			option16.__value = 3;
+			set_input_value(option16, option16.__value);
+			add_location(option16, file$a, 264, 24, 11313);
+			option17.__value = 4;
+			set_input_value(option17, option17.__value);
+			add_location(option17, file$a, 265, 24, 11400);
+			option18.__value = 5.5;
+			set_input_value(option18, option18.__value);
+			add_location(option18, file$a, 266, 24, 11483);
+			option19.__value = -5;
+			set_input_value(option19, option19.__value);
+			add_location(option19, file$a, 267, 24, 11572);
+			option20.__value = -6;
+			set_input_value(option20, option20.__value);
+			add_location(option20, file$a, 268, 24, 11661);
+			option21.__value = -8;
+			set_input_value(option21, option21.__value);
+			add_location(option21, file$a, 269, 24, 11757);
+			option22.__value = -4;
+			set_input_value(option22, option22.__value);
+			add_location(option22, file$a, 270, 24, 11856);
+			option23.__value = -3;
+			set_input_value(option23, option23.__value);
+			add_location(option23, file$a, 271, 24, 11937);
+			option24.__value = 10;
+			set_input_value(option24, option24.__value);
+			add_location(option24, file$a, 272, 24, 12030);
+			option25.__value = 12;
+			set_input_value(option25, option25.__value);
+			add_location(option25, file$a, 273, 24, 12121);
+			attr_dev(select1, "id", "tz-select");
+			attr_dev(select1, "class", "svelte-5ijta4");
+			if (/*departureTimezoneOffsetHours*/ ctx[0] === void 0) add_render_callback(() => /*select1_change_handler*/ ctx[32].call(select1));
+			add_location(select1, file$a, 257, 20, 10658);
+			attr_dev(div6, "class", "form-group svelte-5ijta4");
+			add_location(div6, file$a, 255, 16, 10535);
+			attr_dev(div7, "class", "form-row svelte-5ijta4");
+			add_location(div7, file$a, 249, 12, 10208);
+			add_location(strong0, file$a, 279, 24, 12324);
+			add_location(div8, file$a, 279, 16, 12316);
+			add_location(strong1, file$a, 280, 24, 12513);
+			add_location(div9, file$a, 280, 16, 12505);
+			attr_dev(div10, "class", "schedule-summary-badge svelte-5ijta4");
+			add_location(div10, file$a, 278, 12, 12263);
+			attr_dev(div11, "class", "section-card svelte-5ijta4");
+			add_location(div11, file$a, 220, 8, 8324);
+			attr_dev(div12, "class", "card-title svelte-5ijta4");
+			add_location(div12, file$a, 285, 12, 12657);
+			attr_dev(div13, "class", "stat-label svelte-5ijta4");
+			add_location(div13, file$a, 289, 20, 12819);
+			attr_dev(div14, "class", "stat-value text-cyan svelte-5ijta4");
+			add_location(div14, file$a, 290, 20, 12884);
+			attr_dev(div15, "class", "stat-box svelte-5ijta4");
+			add_location(div15, file$a, 288, 16, 12776);
+			attr_dev(div16, "class", "stat-label svelte-5ijta4");
+			add_location(div16, file$a, 293, 20, 13050);
+			attr_dev(div17, "class", "stat-value svelte-5ijta4");
+			add_location(div17, file$a, 294, 20, 13110);
+			attr_dev(div18, "class", "stat-box svelte-5ijta4");
+			add_location(div18, file$a, 292, 16, 13007);
+			attr_dev(div19, "class", "stat-label svelte-5ijta4");
+			add_location(div19, file$a, 297, 20, 13254);
+			attr_dev(div20, "class", "stat-value svelte-5ijta4");
+			add_location(div20, file$a, 298, 20, 13319);
+			attr_dev(div21, "class", "stat-box svelte-5ijta4");
+			add_location(div21, file$a, 296, 16, 13211);
+			attr_dev(div22, "class", "stat-label svelte-5ijta4");
+			add_location(div22, file$a, 301, 20, 13475);
+			attr_dev(div23, "class", "stat-value text-emerald svelte-5ijta4");
+			add_location(div23, file$a, 302, 20, 13532);
+			attr_dev(div24, "class", "stat-box svelte-5ijta4");
+			add_location(div24, file$a, 300, 16, 13432);
+			attr_dev(div25, "class", "stats-grid svelte-5ijta4");
+			add_location(div25, file$a, 287, 12, 12735);
+			add_location(strong2, file$a, 307, 21, 13707);
+			add_location(div26, file$a, 307, 16, 13702);
+			add_location(strong3, file$a, 308, 21, 13785);
+			add_location(strong4, file$a, 308, 71, 13835);
+			add_location(div27, file$a, 308, 16, 13780);
+			add_location(strong5, file$a, 309, 21, 13915);
+			add_location(div28, file$a, 309, 16, 13910);
+			add_location(strong6, file$a, 310, 21, 14023);
+			add_location(div29, file$a, 310, 16, 14018);
+			attr_dev(div30, "class", "route-header-info svelte-5ijta4");
+			add_location(div30, file$a, 306, 12, 13654);
+			attr_dev(th0, "class", "svelte-5ijta4");
+			add_location(th0, file$a, 317, 28, 14313);
+			attr_dev(th1, "class", "svelte-5ijta4");
+			add_location(th1, file$a, 318, 28, 14352);
+			attr_dev(th2, "class", "svelte-5ijta4");
+			add_location(th2, file$a, 319, 28, 14398);
+			attr_dev(th3, "class", "svelte-5ijta4");
+			add_location(th3, file$a, 320, 28, 14444);
+			attr_dev(th4, "class", "svelte-5ijta4");
+			add_location(th4, file$a, 321, 28, 14491);
+			attr_dev(th5, "class", "svelte-5ijta4");
+			add_location(th5, file$a, 322, 28, 14537);
+			add_location(tr, file$a, 316, 24, 14280);
+			add_location(thead, file$a, 315, 20, 14248);
+			add_location(tbody, file$a, 325, 20, 14633);
+			attr_dev(table, "class", "svelte-5ijta4");
+			add_location(table, file$a, 314, 16, 14220);
+			attr_dev(div31, "class", "waypoint-preview-table svelte-5ijta4");
+			add_location(div31, file$a, 313, 12, 14167);
+			attr_dev(button, "class", "btn btn-action btn-pulse svelte-5ijta4");
+			button.disabled = /*isAnalyzing*/ ctx[5];
+			add_location(button, file$a, 344, 16, 15588);
+			attr_dev(div32, "class", "action-bar svelte-5ijta4");
+			add_location(div32, file$a, 343, 12, 15547);
+			attr_dev(div33, "class", "section-card svelte-5ijta4");
+			add_location(div33, file$a, 284, 8, 12618);
 		},
 		m: function mount(target, anchor) {
-			insert_dev(target, div5, anchor);
-			append_dev(div5, div0);
-			append_dev(div5, t1);
-			append_dev(div5, div4);
-			append_dev(div4, div2);
-			append_dev(div2, label0);
-			append_dev(div2, t3);
-			append_dev(div2, div1);
-			append_dev(div1, input0);
-			set_input_value(input0, /*designSpeedKnots*/ ctx[0]);
-			append_dev(div1, t4);
-			append_dev(div1, span);
-			append_dev(div4, t6);
+			insert_dev(target, div11, anchor);
+			append_dev(div11, div0);
+			append_dev(div11, t1);
+			append_dev(div11, div4);
+			append_dev(div4, div1);
+			append_dev(div1, label0);
+			append_dev(div1, t3);
+			append_dev(div1, select0);
+			append_dev(select0, option0);
+			append_dev(select0, option1);
+			append_dev(select0, option2);
+			append_dev(select0, option3);
+			append_dev(select0, option4);
+			append_dev(select0, option5);
+			append_dev(select0, option6);
+			append_dev(select0, option7);
+			append_dev(select0, option8);
+			append_dev(select0, option9);
+			select_option(select0, /*vesselType*/ ctx[2], true);
+			append_dev(div4, t14);
 			append_dev(div4, div3);
 			append_dev(div3, label1);
-			append_dev(div3, t8);
-			append_dev(div3, input1);
-			set_input_value(input1, /*departureTimeUtc*/ ctx[1]);
-			insert_dev(target, t9, anchor);
-			insert_dev(target, div26, anchor);
-			append_dev(div26, div6);
-			append_dev(div26, t11);
-			append_dev(div26, div19);
-			append_dev(div19, div9);
-			append_dev(div9, div7);
-			append_dev(div9, t13);
-			append_dev(div9, div8);
-			append_dev(div8, t14);
-			append_dev(div8, t15);
-			append_dev(div19, t16);
-			append_dev(div19, div12);
-			append_dev(div12, div10);
-			append_dev(div12, t18);
-			append_dev(div12, div11);
+			append_dev(div3, t16);
+			append_dev(div3, div2);
+			append_dev(div2, input0);
+			set_input_value(input0, /*designSpeedKnots*/ ctx[1]);
+			append_dev(div2, t17);
+			append_dev(div2, span);
 			append_dev(div11, t19);
-			append_dev(div11, t20);
-			append_dev(div19, t21);
-			append_dev(div19, div15);
+			append_dev(div11, div7);
+			append_dev(div7, div5);
+			append_dev(div5, label2);
+			append_dev(div5, t21);
+			append_dev(div5, input1);
+			set_input_value(input1, /*localDepartureTime*/ ctx[6]);
+			append_dev(div7, t22);
+			append_dev(div7, div6);
+			append_dev(div6, label3);
+			append_dev(div6, t24);
+			append_dev(div6, select1);
+			append_dev(select1, option10);
+			append_dev(select1, option11);
+			append_dev(select1, option12);
+			append_dev(select1, option13);
+			append_dev(select1, option14);
+			append_dev(select1, option15);
+			append_dev(select1, option16);
+			append_dev(select1, option17);
+			append_dev(select1, option18);
+			append_dev(select1, option19);
+			append_dev(select1, option20);
+			append_dev(select1, option21);
+			append_dev(select1, option22);
+			append_dev(select1, option23);
+			append_dev(select1, option24);
+			append_dev(select1, option25);
+			select_option(select1, /*departureTimezoneOffsetHours*/ ctx[0], true);
+			append_dev(div11, t41);
+			append_dev(div11, div10);
+			append_dev(div10, div8);
+			append_dev(div8, t42);
+			append_dev(div8, strong0);
+			append_dev(div8, t44);
+			append_dev(div8, t45);
+			append_dev(div8, t46);
+			append_dev(div8, t47);
+			append_dev(div8, t48);
+			append_dev(div8, t49);
+			append_dev(div10, t50);
+			append_dev(div10, div9);
+			append_dev(div9, t51);
+			append_dev(div9, strong1);
+			append_dev(div9, t53);
+			append_dev(div9, t54);
+			insert_dev(target, t55, anchor);
+			insert_dev(target, div33, anchor);
+			append_dev(div33, div12);
+			append_dev(div33, t57);
+			append_dev(div33, div25);
+			append_dev(div25, div15);
 			append_dev(div15, div13);
-			append_dev(div15, t23);
+			append_dev(div15, t59);
 			append_dev(div15, div14);
-			append_dev(div14, t24);
-			append_dev(div14, t25);
-			append_dev(div19, t26);
-			append_dev(div19, div18);
+			append_dev(div14, t60);
+			append_dev(div14, t61);
+			append_dev(div25, t62);
+			append_dev(div25, div18);
 			append_dev(div18, div16);
-			append_dev(div18, t28);
+			append_dev(div18, t64);
 			append_dev(div18, div17);
-			append_dev(div17, t29);
-			append_dev(div26, t30);
-			append_dev(div26, div23);
-			append_dev(div23, div20);
-			append_dev(div20, strong0);
-			append_dev(div20, t32);
-			append_dev(div20, t33);
-			append_dev(div23, t34);
-			append_dev(div23, div21);
-			append_dev(div21, strong1);
-			append_dev(div21, t36);
-			append_dev(div21, t37);
-			append_dev(div23, t38);
-			append_dev(div23, div22);
-			append_dev(div22, strong2);
-			append_dev(div22, t40);
-			append_dev(div22, t41);
-			append_dev(div26, t42);
-			append_dev(div26, div24);
-			append_dev(div24, table);
+			append_dev(div17, t65);
+			append_dev(div17, t66);
+			append_dev(div25, t67);
+			append_dev(div25, div21);
+			append_dev(div21, div19);
+			append_dev(div21, t69);
+			append_dev(div21, div20);
+			append_dev(div20, t70);
+			append_dev(div20, t71);
+			append_dev(div25, t72);
+			append_dev(div25, div24);
+			append_dev(div24, div22);
+			append_dev(div24, t74);
+			append_dev(div24, div23);
+			append_dev(div23, t75);
+			append_dev(div33, t76);
+			append_dev(div33, div30);
+			append_dev(div30, div26);
+			append_dev(div26, strong2);
+			append_dev(div26, t78);
+			append_dev(div26, t79);
+			append_dev(div30, t80);
+			append_dev(div30, div27);
+			append_dev(div27, strong3);
+			append_dev(div27, t82);
+			append_dev(div27, t83);
+			append_dev(div27, t84);
+			append_dev(div27, strong4);
+			append_dev(div27, t86);
+			append_dev(div27, t87);
+			append_dev(div27, t88);
+			append_dev(div30, t89);
+			append_dev(div30, div28);
+			append_dev(div28, strong5);
+			append_dev(div28, t91);
+			append_dev(div28, t92);
+			append_dev(div30, t93);
+			append_dev(div30, div29);
+			append_dev(div29, strong6);
+			append_dev(div29, t95);
+			append_dev(div29, t96);
+			append_dev(div33, t97);
+			append_dev(div33, div31);
+			append_dev(div31, table);
 			append_dev(table, thead);
 			append_dev(thead, tr);
 			append_dev(tr, th0);
-			append_dev(tr, t44);
+			append_dev(tr, t99);
 			append_dev(tr, th1);
-			append_dev(tr, t46);
+			append_dev(tr, t101);
 			append_dev(tr, th2);
-			append_dev(tr, t48);
+			append_dev(tr, t103);
 			append_dev(tr, th3);
-			append_dev(tr, t50);
+			append_dev(tr, t105);
 			append_dev(tr, th4);
-			append_dev(tr, t52);
+			append_dev(tr, t107);
 			append_dev(tr, th5);
-			append_dev(table, t54);
+			append_dev(table, t109);
 			append_dev(table, tbody);
 
 			for (let i = 0; i < each_blocks.length; i += 1) {
@@ -5032,44 +5370,63 @@ function create_if_block$8(ctx) {
 				}
 			}
 
-			append_dev(div24, t55);
-			if (if_block) if_block.m(div24, null);
-			append_dev(div26, t56);
-			append_dev(div26, div25);
-			append_dev(div25, button);
-			append_dev(button, t57);
+			append_dev(div31, t110);
+			if (if_block) if_block.m(div31, null);
+			append_dev(div33, t111);
+			append_dev(div33, div32);
+			append_dev(div32, button);
+			append_dev(button, t112);
 
 			if (!mounted) {
 				dispose = [
-					listen_dev(input0, "input", /*input0_input_handler*/ ctx[24]),
-					listen_dev(input0, "input", /*handleSpeedChange*/ ctx[15], false, false, false, false),
-					listen_dev(input1, "input", /*input1_input_handler*/ ctx[25]),
-					listen_dev(input1, "change", /*handleDepartureChange*/ ctx[16], false, false, false, false),
-					listen_dev(button, "click", /*click_handler_5*/ ctx[26], false, false, false, false)
+					listen_dev(select0, "change", /*select0_change_handler*/ ctx[29]),
+					listen_dev(select0, "change", /*handleVesselTypeChange*/ ctx[19], false, false, false, false),
+					listen_dev(input0, "input", /*input0_input_handler*/ ctx[30]),
+					listen_dev(input0, "input", /*handleSpeedChange*/ ctx[18], false, false, false, false),
+					listen_dev(input0, "change", /*handleSpeedChange*/ ctx[18], false, false, false, false),
+					listen_dev(input1, "input", /*input1_input_handler*/ ctx[31]),
+					listen_dev(input1, "change", /*handleDepartureChange*/ ctx[20], false, false, false, false),
+					listen_dev(select1, "change", /*select1_change_handler*/ ctx[32]),
+					listen_dev(select1, "change", /*handleDepartureChange*/ ctx[20], false, false, false, false),
+					listen_dev(button, "click", /*click_handler_5*/ ctx[33], false, false, false, false)
 				];
 
 				mounted = true;
 			}
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*designSpeedKnots*/ 1 && to_number(input0.value) !== /*designSpeedKnots*/ ctx[0]) {
-				set_input_value(input0, /*designSpeedKnots*/ ctx[0]);
+			if (dirty[0] & /*vesselType*/ 4) {
+				select_option(select0, /*vesselType*/ ctx[2]);
 			}
 
-			if (dirty[0] & /*departureTimeUtc*/ 2) {
-				set_input_value(input1, /*departureTimeUtc*/ ctx[1]);
+			if (dirty[0] & /*designSpeedKnots*/ 2 && to_number(input0.value) !== /*designSpeedKnots*/ ctx[1]) {
+				set_input_value(input0, /*designSpeedKnots*/ ctx[1]);
 			}
 
-			if (dirty[0] & /*route*/ 4 && t14_value !== (t14_value = /*route*/ ctx[2].stats.totalDistanceNm.toFixed(1) + "")) set_data_dev(t14, t14_value);
-			if (dirty[0] & /*route*/ 4 && t19_value !== (t19_value = /*route*/ ctx[2].stats.waypointCount + "")) set_data_dev(t19, t19_value);
-			if (dirty[0] & /*route*/ 4 && t24_value !== (t24_value = /*route*/ ctx[2].stats.initialBearingDeg.toFixed(1) + "")) set_data_dev(t24, t24_value);
-			if (dirty[0] & /*route*/ 4 && t29_value !== (t29_value = /*route*/ ctx[2].metadata.format + "")) set_data_dev(t29, t29_value);
-			if (dirty[0] & /*route*/ 4 && t33_value !== (t33_value = /*route*/ ctx[2].metadata.routeName + "")) set_data_dev(t33, t33_value);
-			if (dirty[0] & /*route*/ 4 && t37_value !== (t37_value = (/*route*/ ctx[2].metadata.departurePort || /*route*/ ctx[2].waypoints[0].name) + "")) set_data_dev(t37, t37_value);
-			if (dirty[0] & /*route*/ 4 && t41_value !== (t41_value = (/*route*/ ctx[2].metadata.destinationPort || /*route*/ ctx[2].waypoints[/*route*/ ctx[2].waypoints.length - 1].name) + "")) set_data_dev(t41, t41_value);
+			if (dirty[0] & /*localDepartureTime*/ 64) {
+				set_input_value(input1, /*localDepartureTime*/ ctx[6]);
+			}
 
-			if (dirty[0] & /*route*/ 4) {
-				each_value = ensure_array_like_dev(/*route*/ ctx[2].waypoints.slice(0, 8));
+			if (dirty[0] & /*departureTimezoneOffsetHours*/ 1) {
+				select_option(select1, /*departureTimezoneOffsetHours*/ ctx[0]);
+			}
+
+			if (dirty[0] & /*localDepartureTime*/ 64 && t45_value !== (t45_value = /*localDepartureTime*/ ctx[6].replace('T', ' ') + "")) set_data_dev(t45, t45_value);
+			if (dirty[0] & /*departureTimezoneOffsetHours*/ 1 && t47_value !== (t47_value = (/*departureTimezoneOffsetHours*/ ctx[0] >= 0 ? '+' : '') + "")) set_data_dev(t47, t47_value);
+			if (dirty[0] & /*departureTimezoneOffsetHours*/ 1) set_data_dev(t48, /*departureTimezoneOffsetHours*/ ctx[0]);
+			if (dirty[0] & /*calculatedUtcDisplay*/ 2048) set_data_dev(t54, /*calculatedUtcDisplay*/ ctx[11]);
+			if (dirty[0] & /*route*/ 8 && t60_value !== (t60_value = /*route*/ ctx[3].stats.totalDistanceNm.toFixed(1) + "")) set_data_dev(t60, t60_value);
+			if (dirty[0] & /*route*/ 8 && t65_value !== (t65_value = /*route*/ ctx[3].stats.waypointCount + "")) set_data_dev(t65, t65_value);
+			if (dirty[0] & /*route*/ 8 && t70_value !== (t70_value = /*route*/ ctx[3].stats.initialBearingDeg.toFixed(1) + "")) set_data_dev(t70, t70_value);
+			if (dirty[0] & /*route*/ 8 && t75_value !== (t75_value = /*route*/ ctx[3].metadata.format + "")) set_data_dev(t75, t75_value);
+			if (dirty[0] & /*route*/ 8 && t79_value !== (t79_value = /*route*/ ctx[3].metadata.routeName + "")) set_data_dev(t79, t79_value);
+			if (dirty[0] & /*vesselType*/ 4) set_data_dev(t83, /*vesselType*/ ctx[2]);
+			if (dirty[0] & /*designSpeedKnots*/ 2) set_data_dev(t87, /*designSpeedKnots*/ ctx[1]);
+			if (dirty[0] & /*route*/ 8 && t92_value !== (t92_value = (/*route*/ ctx[3].metadata.departurePort || /*route*/ ctx[3].waypoints[0].name) + "")) set_data_dev(t92, t92_value);
+			if (dirty[0] & /*route*/ 8 && t96_value !== (t96_value = (/*route*/ ctx[3].metadata.destinationPort || /*route*/ ctx[3].waypoints[/*route*/ ctx[3].waypoints.length - 1].name) + "")) set_data_dev(t96, t96_value);
+
+			if (dirty[0] & /*route*/ 8) {
+				each_value = ensure_array_like_dev(/*route*/ ctx[3].waypoints.slice(0, 8));
 				let i;
 
 				for (i = 0; i < each_value.length; i += 1) {
@@ -5091,32 +5448,32 @@ function create_if_block$8(ctx) {
 				each_blocks.length = each_value.length;
 			}
 
-			if (/*route*/ ctx[2].waypoints.length > 8) {
+			if (/*route*/ ctx[3].waypoints.length > 8) {
 				if (if_block) {
 					if_block.p(ctx, dirty);
 				} else {
 					if_block = create_if_block_1$5(ctx);
 					if_block.c();
-					if_block.m(div24, null);
+					if_block.m(div31, null);
 				}
 			} else if (if_block) {
 				if_block.d(1);
 				if_block = null;
 			}
 
-			if (dirty[0] & /*isAnalyzing*/ 16 && t57_value !== (t57_value = (/*isAnalyzing*/ ctx[4]
+			if (dirty[0] & /*isAnalyzing*/ 32 && t112_value !== (t112_value = (/*isAnalyzing*/ ctx[5]
 			? '⟳ Calculating Weather & Speed...'
-			: '⚡ ANALYZE ROUTE WEATHER & ETA') + "")) set_data_dev(t57, t57_value);
+			: '⚡ ANALYZE ROUTE WEATHER & ETA') + "")) set_data_dev(t112, t112_value);
 
-			if (dirty[0] & /*isAnalyzing*/ 16) {
-				prop_dev(button, "disabled", /*isAnalyzing*/ ctx[4]);
+			if (dirty[0] & /*isAnalyzing*/ 32) {
+				prop_dev(button, "disabled", /*isAnalyzing*/ ctx[5]);
 			}
 		},
 		d: function destroy(detaching) {
 			if (detaching) {
-				detach_dev(div5);
-				detach_dev(t9);
-				detach_dev(div26);
+				detach_dev(div11);
+				detach_dev(t55);
+				detach_dev(div33);
 			}
 
 			destroy_each(each_blocks, detaching);
@@ -5130,45 +5487,45 @@ function create_if_block$8(ctx) {
 		block,
 		id: create_if_block$8.name,
 		type: "if",
-		source: "(160:4) {#if route}",
+		source: "(206:4) {#if route}",
 		ctx
 	});
 
 	return block;
 }
 
-// (221:24) {#each route.waypoints.slice(0, 8) as wp}
+// (313:24) {#each route.waypoints.slice(0, 8) as wp}
 function create_each_block$7(ctx) {
 	let tr;
 	let td0;
-	let t0_value = /*wp*/ ctx[27].index + "";
+	let t0_value = /*wp*/ ctx[34].index + "";
 	let t0;
 	let t1;
 	let td1;
 	let strong;
-	let t2_value = /*wp*/ ctx[27].name + "";
+	let t2_value = /*wp*/ ctx[34].name + "";
 	let t2;
 	let t3;
 	let td2;
-	let t4_value = formatDegreesMinutes(/*wp*/ ctx[27].lat, true) + "";
+	let t4_value = formatDegreesMinutes(/*wp*/ ctx[34].lat, true) + "";
 	let t4;
 	let t5;
 	let td3;
-	let t6_value = formatDegreesMinutes(/*wp*/ ctx[27].lon, false) + "";
+	let t6_value = formatDegreesMinutes(/*wp*/ ctx[34].lon, false) + "";
 	let t6;
 	let t7;
 	let td4;
 
-	let t8_value = (/*wp*/ ctx[27].legDistanceNm
-	? `${/*wp*/ ctx[27].legDistanceNm.toFixed(1)} NM`
+	let t8_value = (/*wp*/ ctx[34].legDistanceNm
+	? `${/*wp*/ ctx[34].legDistanceNm.toFixed(1)} NM`
 	: '—') + "";
 
 	let t8;
 	let t9;
 	let td5;
 
-	let t10_value = (/*wp*/ ctx[27].legBearingDeg
-	? `${/*wp*/ ctx[27].legBearingDeg.toFixed(1)}°`
+	let t10_value = (/*wp*/ ctx[34].legBearingDeg
+	? `${/*wp*/ ctx[34].legBearingDeg.toFixed(1)}°`
 	: '—') + "";
 
 	let t10;
@@ -5196,20 +5553,20 @@ function create_each_block$7(ctx) {
 			td5 = element("td");
 			t10 = text(t10_value);
 			t11 = space();
-			attr_dev(td0, "class", "svelte-1veq95q");
-			add_location(td0, file$a, 234, 32, 9301);
-			add_location(strong, file$a, 235, 36, 9357);
-			attr_dev(td1, "class", "svelte-1veq95q");
-			add_location(td1, file$a, 235, 32, 9353);
-			attr_dev(td2, "class", "svelte-1veq95q");
-			add_location(td2, file$a, 236, 32, 9421);
-			attr_dev(td3, "class", "svelte-1veq95q");
-			add_location(td3, file$a, 237, 32, 9499);
-			attr_dev(td4, "class", "svelte-1veq95q");
-			add_location(td4, file$a, 238, 32, 9578);
-			attr_dev(td5, "class", "svelte-1veq95q");
-			add_location(td5, file$a, 239, 32, 9682);
-			add_location(tr, file$a, 233, 28, 9264);
+			attr_dev(td0, "class", "svelte-5ijta4");
+			add_location(td0, file$a, 328, 32, 14772);
+			add_location(strong, file$a, 329, 36, 14828);
+			attr_dev(td1, "class", "svelte-5ijta4");
+			add_location(td1, file$a, 329, 32, 14824);
+			attr_dev(td2, "class", "svelte-5ijta4");
+			add_location(td2, file$a, 330, 32, 14892);
+			attr_dev(td3, "class", "svelte-5ijta4");
+			add_location(td3, file$a, 331, 32, 14970);
+			attr_dev(td4, "class", "svelte-5ijta4");
+			add_location(td4, file$a, 332, 32, 15049);
+			attr_dev(td5, "class", "svelte-5ijta4");
+			add_location(td5, file$a, 333, 32, 15153);
+			add_location(tr, file$a, 327, 28, 14735);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, tr, anchor);
@@ -5234,17 +5591,17 @@ function create_each_block$7(ctx) {
 			append_dev(tr, t11);
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*route*/ 4 && t0_value !== (t0_value = /*wp*/ ctx[27].index + "")) set_data_dev(t0, t0_value);
-			if (dirty[0] & /*route*/ 4 && t2_value !== (t2_value = /*wp*/ ctx[27].name + "")) set_data_dev(t2, t2_value);
-			if (dirty[0] & /*route*/ 4 && t4_value !== (t4_value = formatDegreesMinutes(/*wp*/ ctx[27].lat, true) + "")) set_data_dev(t4, t4_value);
-			if (dirty[0] & /*route*/ 4 && t6_value !== (t6_value = formatDegreesMinutes(/*wp*/ ctx[27].lon, false) + "")) set_data_dev(t6, t6_value);
+			if (dirty[0] & /*route*/ 8 && t0_value !== (t0_value = /*wp*/ ctx[34].index + "")) set_data_dev(t0, t0_value);
+			if (dirty[0] & /*route*/ 8 && t2_value !== (t2_value = /*wp*/ ctx[34].name + "")) set_data_dev(t2, t2_value);
+			if (dirty[0] & /*route*/ 8 && t4_value !== (t4_value = formatDegreesMinutes(/*wp*/ ctx[34].lat, true) + "")) set_data_dev(t4, t4_value);
+			if (dirty[0] & /*route*/ 8 && t6_value !== (t6_value = formatDegreesMinutes(/*wp*/ ctx[34].lon, false) + "")) set_data_dev(t6, t6_value);
 
-			if (dirty[0] & /*route*/ 4 && t8_value !== (t8_value = (/*wp*/ ctx[27].legDistanceNm
-			? `${/*wp*/ ctx[27].legDistanceNm.toFixed(1)} NM`
+			if (dirty[0] & /*route*/ 8 && t8_value !== (t8_value = (/*wp*/ ctx[34].legDistanceNm
+			? `${/*wp*/ ctx[34].legDistanceNm.toFixed(1)} NM`
 			: '—') + "")) set_data_dev(t8, t8_value);
 
-			if (dirty[0] & /*route*/ 4 && t10_value !== (t10_value = (/*wp*/ ctx[27].legBearingDeg
-			? `${/*wp*/ ctx[27].legBearingDeg.toFixed(1)}°`
+			if (dirty[0] & /*route*/ 8 && t10_value !== (t10_value = (/*wp*/ ctx[34].legBearingDeg
+			? `${/*wp*/ ctx[34].legBearingDeg.toFixed(1)}°`
 			: '—') + "")) set_data_dev(t10, t10_value);
 		},
 		d: function destroy(detaching) {
@@ -5258,18 +5615,18 @@ function create_each_block$7(ctx) {
 		block,
 		id: create_each_block$7.name,
 		type: "each",
-		source: "(221:24) {#each route.waypoints.slice(0, 8) as wp}",
+		source: "(313:24) {#each route.waypoints.slice(0, 8) as wp}",
 		ctx
 	});
 
 	return block;
 }
 
-// (233:16) {#if route.waypoints.length > 8}
+// (325:16) {#if route.waypoints.length > 8}
 function create_if_block_1$5(ctx) {
 	let div;
 	let t0;
-	let t1_value = /*route*/ ctx[2].waypoints.length - 8 + "";
+	let t1_value = /*route*/ ctx[3].waypoints.length - 8 + "";
 	let t1;
 	let t2;
 
@@ -5279,8 +5636,8 @@ function create_if_block_1$5(ctx) {
 			t0 = text("+ ");
 			t1 = text(t1_value);
 			t2 = text(" more waypoints...");
-			attr_dev(div, "class", "table-footer svelte-1veq95q");
-			add_location(div, file$a, 245, 20, 9941);
+			attr_dev(div, "class", "table-footer svelte-5ijta4");
+			add_location(div, file$a, 339, 20, 15412);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, div, anchor);
@@ -5289,7 +5646,7 @@ function create_if_block_1$5(ctx) {
 			append_dev(div, t2);
 		},
 		p: function update(ctx, dirty) {
-			if (dirty[0] & /*route*/ 4 && t1_value !== (t1_value = /*route*/ ctx[2].waypoints.length - 8 + "")) set_data_dev(t1, t1_value);
+			if (dirty[0] & /*route*/ 8 && t1_value !== (t1_value = /*route*/ ctx[3].waypoints.length - 8 + "")) set_data_dev(t1, t1_value);
 		},
 		d: function destroy(detaching) {
 			if (detaching) {
@@ -5302,7 +5659,7 @@ function create_if_block_1$5(ctx) {
 		block,
 		id: create_if_block_1$5.name,
 		type: "if",
-		source: "(233:16) {#if route.waypoints.length > 8}",
+		source: "(325:16) {#if route.waypoints.length > 8}",
 		ctx
 	});
 
@@ -5333,17 +5690,17 @@ function create_fragment$a(ctx) {
 	let t14;
 	let mounted;
 	let dispose;
-	let if_block0 = /*showManualModal*/ ctx[8] && create_if_block_5$2(ctx);
-	let each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[10]);
+	let if_block0 = /*showManualModal*/ ctx[10] && create_if_block_5$2(ctx);
+	let each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[13]);
 	let each_blocks = [];
 
 	for (let i = 0; i < each_value_3.length; i += 1) {
 		each_blocks[i] = create_each_block_3$1(get_each_context_3$1(ctx, each_value_3, i));
 	}
 
-	let if_block1 = /*importError*/ ctx[6] && create_if_block_4$2(ctx);
-	let if_block2 = /*validation*/ ctx[3] && (/*validation*/ ctx[3].warnings.length > 0 || /*validation*/ ctx[3].errors.length > 0) && create_if_block_2$4(ctx);
-	let if_block3 = /*route*/ ctx[2] && create_if_block$8(ctx);
+	let if_block1 = /*importError*/ ctx[8] && create_if_block_4$2(ctx);
+	let if_block2 = /*validation*/ ctx[4] && (/*validation*/ ctx[4].warnings.length > 0 || /*validation*/ ctx[4].errors.length > 0) && create_if_block_2$4(ctx);
+	let if_block3 = /*route*/ ctx[3] && create_if_block$8(ctx);
 
 	const block = {
 		c: function create() {
@@ -5382,30 +5739,30 @@ function create_fragment$a(ctx) {
 			if (if_block2) if_block2.c();
 			t14 = space();
 			if (if_block3) if_block3.c();
-			attr_dev(div0, "class", "card-title svelte-1veq95q");
-			add_location(div0, file$a, 109, 8, 3381);
-			attr_dev(p, "class", "card-desc svelte-1veq95q");
-			add_location(p, file$a, 110, 8, 3453);
-			attr_dev(button0, "class", "btn btn-primary svelte-1veq95q");
-			add_location(button0, file$a, 113, 12, 3625);
+			attr_dev(div0, "class", "card-title svelte-5ijta4");
+			add_location(div0, file$a, 157, 8, 5335);
+			attr_dev(p, "class", "card-desc svelte-5ijta4");
+			add_location(p, file$a, 158, 8, 5407);
+			attr_dev(button0, "class", "btn btn-primary svelte-5ijta4");
+			add_location(button0, file$a, 161, 12, 5579);
 			attr_dev(input, "type", "file");
 			attr_dev(input, "accept", ".rtz,.xml,.gpx,.csv,.txt");
 			set_style(input, "display", "none");
-			add_location(input, file$a, 116, 12, 3789);
-			attr_dev(button1, "class", "btn btn-secondary svelte-1veq95q");
-			add_location(button1, file$a, 118, 12, 3943);
-			attr_dev(div1, "class", "btn-group svelte-1veq95q");
-			add_location(div1, file$a, 112, 8, 3589);
-			attr_dev(div2, "class", "preset-label svelte-1veq95q");
-			add_location(div2, file$a, 135, 12, 4883);
-			attr_dev(div3, "class", "preset-buttons svelte-1veq95q");
-			add_location(div3, file$a, 136, 12, 4953);
-			attr_dev(div4, "class", "preset-section svelte-1veq95q");
-			add_location(div4, file$a, 134, 8, 4842);
-			attr_dev(div5, "class", "section-card svelte-1veq95q");
-			add_location(div5, file$a, 108, 4, 3346);
-			attr_dev(div6, "class", "tab-content svelte-1veq95q");
-			add_location(div6, file$a, 107, 0, 3316);
+			add_location(input, file$a, 164, 12, 5743);
+			attr_dev(button1, "class", "btn btn-secondary svelte-5ijta4");
+			add_location(button1, file$a, 166, 12, 5897);
+			attr_dev(div1, "class", "btn-group svelte-5ijta4");
+			add_location(div1, file$a, 160, 8, 5543);
+			attr_dev(div2, "class", "preset-label svelte-5ijta4");
+			add_location(div2, file$a, 183, 12, 6837);
+			attr_dev(div3, "class", "preset-buttons svelte-5ijta4");
+			add_location(div3, file$a, 184, 12, 6907);
+			attr_dev(div4, "class", "preset-section svelte-5ijta4");
+			add_location(div4, file$a, 182, 8, 6796);
+			attr_dev(div5, "class", "section-card svelte-5ijta4");
+			add_location(div5, file$a, 156, 4, 5300);
+			attr_dev(div6, "class", "tab-content svelte-5ijta4");
+			add_location(div6, file$a, 155, 0, 5270);
 		},
 		l: function claim(nodes) {
 			throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
@@ -5421,7 +5778,7 @@ function create_fragment$a(ctx) {
 			append_dev(div1, button0);
 			append_dev(div1, t5);
 			append_dev(div1, input);
-			/*input_binding*/ ctx[18](input);
+			/*input_binding*/ ctx[23](input);
 			append_dev(div1, t6);
 			append_dev(div1, button1);
 			append_dev(div5, t8);
@@ -5447,16 +5804,16 @@ function create_fragment$a(ctx) {
 
 			if (!mounted) {
 				dispose = [
-					listen_dev(button0, "click", /*click_handler*/ ctx[17], false, false, false, false),
-					listen_dev(input, "change", /*handleFileUpload*/ ctx[11], false, false, false, false),
-					listen_dev(button1, "click", /*click_handler_1*/ ctx[19], false, false, false, false)
+					listen_dev(button0, "click", /*click_handler*/ ctx[22], false, false, false, false),
+					listen_dev(input, "change", /*handleFileUpload*/ ctx[14], false, false, false, false),
+					listen_dev(button1, "click", /*click_handler_1*/ ctx[24], false, false, false, false)
 				];
 
 				mounted = true;
 			}
 		},
 		p: function update(ctx, dirty) {
-			if (/*showManualModal*/ ctx[8]) {
+			if (/*showManualModal*/ ctx[10]) {
 				if (if_block0) {
 					if_block0.p(ctx, dirty);
 				} else {
@@ -5469,8 +5826,8 @@ function create_fragment$a(ctx) {
 				if_block0 = null;
 			}
 
-			if (dirty[0] & /*loadPreset, PRESET_ROUTES*/ 5120) {
-				each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[10]);
+			if (dirty[0] & /*loadPreset, PRESET_ROUTES*/ 40960) {
+				each_value_3 = ensure_array_like_dev(/*PRESET_ROUTES*/ ctx[13]);
 				let i;
 
 				for (i = 0; i < each_value_3.length; i += 1) {
@@ -5492,7 +5849,7 @@ function create_fragment$a(ctx) {
 				each_blocks.length = each_value_3.length;
 			}
 
-			if (/*importError*/ ctx[6]) {
+			if (/*importError*/ ctx[8]) {
 				if (if_block1) {
 					if_block1.p(ctx, dirty);
 				} else {
@@ -5505,7 +5862,7 @@ function create_fragment$a(ctx) {
 				if_block1 = null;
 			}
 
-			if (/*validation*/ ctx[3] && (/*validation*/ ctx[3].warnings.length > 0 || /*validation*/ ctx[3].errors.length > 0)) {
+			if (/*validation*/ ctx[4] && (/*validation*/ ctx[4].warnings.length > 0 || /*validation*/ ctx[4].errors.length > 0)) {
 				if (if_block2) {
 					if_block2.p(ctx, dirty);
 				} else {
@@ -5518,7 +5875,7 @@ function create_fragment$a(ctx) {
 				if_block2 = null;
 			}
 
-			if (/*route*/ ctx[2]) {
+			if (/*route*/ ctx[3]) {
 				if (if_block3) {
 					if_block3.p(ctx, dirty);
 				} else {
@@ -5538,7 +5895,7 @@ function create_fragment$a(ctx) {
 				detach_dev(div6);
 			}
 
-			/*input_binding*/ ctx[18](null);
+			/*input_binding*/ ctx[23](null);
 			if (if_block0) if_block0.d();
 			destroy_each(each_blocks, detaching);
 			if (if_block1) if_block1.d();
@@ -5560,21 +5917,51 @@ function create_fragment$a(ctx) {
 	return block;
 }
 
+function computeLocalTimeStr(utcIso, offsetHours) {
+	try {
+		const d = new Date(utcIso.includes('Z') ? utcIso : `${utcIso}Z`);
+		const localMs = d.getTime() + offsetHours * 3600 * 1000;
+		const localDate = new Date(localMs);
+		return localDate.toISOString().slice(0, 16);
+	} catch {
+		return new Date().toISOString().slice(0, 16);
+	}
+}
+
+function computeUtcFromLocal(localStr, offsetHours) {
+	try {
+		const [datePart, timePart] = localStr.split('T');
+		const [year, month, day] = datePart.split('-').map(Number);
+		const [hours, minutes] = timePart.split(':').map(Number);
+		const localUtcMs = Date.UTC(year, month - 1, day, hours, minutes);
+		const trueUtcMs = localUtcMs - offsetHours * 3600 * 1000;
+		return new Date(trueUtcMs).toISOString();
+	} catch {
+		return new Date().toISOString();
+	}
+}
+
 const func = w => w.canAutoFix;
 
 function instance$a($$self, $$props, $$invalidate) {
+	let calculatedUtcDisplay;
 	let { $$slots: slots = {}, $$scope } = $$props;
 	validate_slots('PlanTab', slots, []);
 	let { route = null } = $$props;
 	let { validation = null } = $$props;
 	let { designSpeedKnots = 13.5 } = $$props;
+	let { vesselType = 'Container Vessel' } = $$props;
 	let { departureTimeUtc = new Date().toISOString().slice(0, 16) } = $$props;
+	let { departureTimezoneOffsetHours = 7 } = $$props;
 	let { isAnalyzing = false } = $$props;
 	const dispatch = createEventDispatcher();
 	let fileInput;
 	let importError = '';
 	let manualInputText = '';
 	let showManualModal = false;
+
+	// Local Departure Time string (YYYY-MM-DDTHH:mm) computed from UTC and offset
+	let localDepartureTime = computeLocalTimeStr(departureTimeUtc, departureTimezoneOffsetHours);
 
 	// Built-in commercial route presets for quick evaluation
 	const PRESET_ROUTES = [
@@ -5633,21 +6020,25 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	}
 
 	function processImport(content, fileName = 'imported_route') {
-		$$invalidate(6, importError = '');
+		$$invalidate(8, importError = '');
+		const utcIso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
 
 		const res = importRouteData(content, fileName, {
 			designSpeedKnots,
-			departureTimeUtc: new Date(departureTimeUtc).toISOString(),
+			departureTimeUtc: utcIso,
 			autoFix: false
 		});
 
 		if (res.success && res.route) {
+			res.route.metadata.vesselType = vesselType;
+			res.route.metadata.departureTimezoneOffsetHours = departureTimezoneOffsetHours;
+
 			dispatch('routeLoaded', {
 				route: res.route,
 				validation: res.validation
 			});
 		} else {
-			$$invalidate(6, importError = res.error || 'Failed to import route.');
+			$$invalidate(8, importError = res.error || 'Failed to import route.');
 
 			if (res.validation) {
 				dispatch('validationFailed', {
@@ -5666,14 +6057,32 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	}
 
 	function handleSpeedChange() {
-		dispatch('speedChanged', { speed: designSpeedKnots });
+		dispatch('speedChanged', { speed: Number(designSpeedKnots) });
+	}
+
+	function handleVesselTypeChange() {
+		dispatch('vesselTypeChanged', { vesselType });
 	}
 
 	function handleDepartureChange() {
-		dispatch('departureChanged', { departure: departureTimeUtc });
+		const utcIso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
+		$$invalidate(21, departureTimeUtc = utcIso);
+
+		dispatch('departureChanged', {
+			departure: departureTimeUtc,
+			offset: Number(departureTimezoneOffsetHours)
+		});
 	}
 
-	const writable_props = ['route', 'validation', 'designSpeedKnots', 'departureTimeUtc', 'isAnalyzing'];
+	const writable_props = [
+		'route',
+		'validation',
+		'designSpeedKnots',
+		'vesselType',
+		'departureTimeUtc',
+		'departureTimezoneOffsetHours',
+		'isAnalyzing'
+	];
 
 	Object.keys($$props).forEach(key => {
 		if (!~writable_props.indexOf(key) && key.slice(0, 2) !== '$$' && key !== 'slot') console.warn(`<PlanTab> was created with unknown prop '${key}'`);
@@ -5684,43 +6093,55 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	function input_binding($$value) {
 		binding_callbacks[$$value ? 'unshift' : 'push'](() => {
 			fileInput = $$value;
-			$$invalidate(5, fileInput);
+			$$invalidate(7, fileInput);
 		});
 	}
 
-	const click_handler_1 = () => $$invalidate(8, showManualModal = !showManualModal);
+	const click_handler_1 = () => $$invalidate(10, showManualModal = !showManualModal);
 
 	function textarea_input_handler() {
 		manualInputText = this.value;
-		$$invalidate(7, manualInputText);
+		$$invalidate(9, manualInputText);
 	}
 
 	const click_handler_2 = () => {
 		processImport(manualInputText, 'manual_input.csv');
-		$$invalidate(8, showManualModal = false);
+		$$invalidate(10, showManualModal = false);
 	};
 
-	const click_handler_3 = () => $$invalidate(8, showManualModal = false);
+	const click_handler_3 = () => $$invalidate(10, showManualModal = false);
 	const click_handler_4 = i => loadPreset(i);
+
+	function select0_change_handler() {
+		vesselType = select_value(this);
+		$$invalidate(2, vesselType);
+	}
 
 	function input0_input_handler() {
 		designSpeedKnots = to_number(this.value);
-		$$invalidate(0, designSpeedKnots);
+		$$invalidate(1, designSpeedKnots);
 	}
 
 	function input1_input_handler() {
-		departureTimeUtc = this.value;
-		$$invalidate(1, departureTimeUtc);
+		localDepartureTime = this.value;
+		$$invalidate(6, localDepartureTime);
+	}
+
+	function select1_change_handler() {
+		departureTimezoneOffsetHours = select_value(this);
+		$$invalidate(0, departureTimezoneOffsetHours);
 	}
 
 	const click_handler_5 = () => dispatch('analyzeRequested');
 
 	$$self.$$set = $$props => {
-		if ('route' in $$props) $$invalidate(2, route = $$props.route);
-		if ('validation' in $$props) $$invalidate(3, validation = $$props.validation);
-		if ('designSpeedKnots' in $$props) $$invalidate(0, designSpeedKnots = $$props.designSpeedKnots);
-		if ('departureTimeUtc' in $$props) $$invalidate(1, departureTimeUtc = $$props.departureTimeUtc);
-		if ('isAnalyzing' in $$props) $$invalidate(4, isAnalyzing = $$props.isAnalyzing);
+		if ('route' in $$props) $$invalidate(3, route = $$props.route);
+		if ('validation' in $$props) $$invalidate(4, validation = $$props.validation);
+		if ('designSpeedKnots' in $$props) $$invalidate(1, designSpeedKnots = $$props.designSpeedKnots);
+		if ('vesselType' in $$props) $$invalidate(2, vesselType = $$props.vesselType);
+		if ('departureTimeUtc' in $$props) $$invalidate(21, departureTimeUtc = $$props.departureTimeUtc);
+		if ('departureTimezoneOffsetHours' in $$props) $$invalidate(0, departureTimezoneOffsetHours = $$props.departureTimezoneOffsetHours);
+		if ('isAnalyzing' in $$props) $$invalidate(5, isAnalyzing = $$props.isAnalyzing);
 	};
 
 	$$self.$capture_state = () => ({
@@ -5730,48 +6151,76 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		route,
 		validation,
 		designSpeedKnots,
+		vesselType,
 		departureTimeUtc,
+		departureTimezoneOffsetHours,
 		isAnalyzing,
 		dispatch,
 		fileInput,
 		importError,
 		manualInputText,
 		showManualModal,
+		localDepartureTime,
+		computeLocalTimeStr,
+		computeUtcFromLocal,
 		PRESET_ROUTES,
 		handleFileUpload,
 		loadPreset,
 		processImport,
 		handleAutoFix,
 		handleSpeedChange,
-		handleDepartureChange
+		handleVesselTypeChange,
+		handleDepartureChange,
+		calculatedUtcDisplay
 	});
 
 	$$self.$inject_state = $$props => {
-		if ('route' in $$props) $$invalidate(2, route = $$props.route);
-		if ('validation' in $$props) $$invalidate(3, validation = $$props.validation);
-		if ('designSpeedKnots' in $$props) $$invalidate(0, designSpeedKnots = $$props.designSpeedKnots);
-		if ('departureTimeUtc' in $$props) $$invalidate(1, departureTimeUtc = $$props.departureTimeUtc);
-		if ('isAnalyzing' in $$props) $$invalidate(4, isAnalyzing = $$props.isAnalyzing);
-		if ('fileInput' in $$props) $$invalidate(5, fileInput = $$props.fileInput);
-		if ('importError' in $$props) $$invalidate(6, importError = $$props.importError);
-		if ('manualInputText' in $$props) $$invalidate(7, manualInputText = $$props.manualInputText);
-		if ('showManualModal' in $$props) $$invalidate(8, showManualModal = $$props.showManualModal);
+		if ('route' in $$props) $$invalidate(3, route = $$props.route);
+		if ('validation' in $$props) $$invalidate(4, validation = $$props.validation);
+		if ('designSpeedKnots' in $$props) $$invalidate(1, designSpeedKnots = $$props.designSpeedKnots);
+		if ('vesselType' in $$props) $$invalidate(2, vesselType = $$props.vesselType);
+		if ('departureTimeUtc' in $$props) $$invalidate(21, departureTimeUtc = $$props.departureTimeUtc);
+		if ('departureTimezoneOffsetHours' in $$props) $$invalidate(0, departureTimezoneOffsetHours = $$props.departureTimezoneOffsetHours);
+		if ('isAnalyzing' in $$props) $$invalidate(5, isAnalyzing = $$props.isAnalyzing);
+		if ('fileInput' in $$props) $$invalidate(7, fileInput = $$props.fileInput);
+		if ('importError' in $$props) $$invalidate(8, importError = $$props.importError);
+		if ('manualInputText' in $$props) $$invalidate(9, manualInputText = $$props.manualInputText);
+		if ('showManualModal' in $$props) $$invalidate(10, showManualModal = $$props.showManualModal);
+		if ('localDepartureTime' in $$props) $$invalidate(6, localDepartureTime = $$props.localDepartureTime);
+		if ('calculatedUtcDisplay' in $$props) $$invalidate(11, calculatedUtcDisplay = $$props.calculatedUtcDisplay);
 	};
 
 	if ($$props && "$$inject" in $$props) {
 		$$self.$inject_state($$props.$$inject);
 	}
 
+	$$self.$$.update = () => {
+		if ($$self.$$.dirty[0] & /*localDepartureTime, departureTimezoneOffsetHours*/ 65) {
+			$$invalidate(11, calculatedUtcDisplay = (() => {
+				try {
+					const iso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
+					const d = new Date(iso);
+					return `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
+				} catch {
+					return '—';
+				}
+			})());
+		}
+	};
+
 	return [
+		departureTimezoneOffsetHours,
 		designSpeedKnots,
-		departureTimeUtc,
+		vesselType,
 		route,
 		validation,
 		isAnalyzing,
+		localDepartureTime,
 		fileInput,
 		importError,
 		manualInputText,
 		showManualModal,
+		calculatedUtcDisplay,
 		dispatch,
 		PRESET_ROUTES,
 		handleFileUpload,
@@ -5779,7 +6228,9 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		processImport,
 		handleAutoFix,
 		handleSpeedChange,
+		handleVesselTypeChange,
 		handleDepartureChange,
+		departureTimeUtc,
 		click_handler,
 		input_binding,
 		click_handler_1,
@@ -5787,8 +6238,10 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		click_handler_2,
 		click_handler_3,
 		click_handler_4,
+		select0_change_handler,
 		input0_input_handler,
 		input1_input_handler,
+		select1_change_handler,
 		click_handler_5
 	];
 }
@@ -5804,11 +6257,13 @@ class PlanTab extends SvelteComponentDev {
 			create_fragment$a,
 			safe_not_equal,
 			{
-				route: 2,
-				validation: 3,
-				designSpeedKnots: 0,
-				departureTimeUtc: 1,
-				isAnalyzing: 4
+				route: 3,
+				validation: 4,
+				designSpeedKnots: 1,
+				vesselType: 2,
+				departureTimeUtc: 21,
+				departureTimezoneOffsetHours: 0,
+				isAnalyzing: 5
 			},
 			add_css$a,
 			[-1, -1]
@@ -5823,7 +6278,7 @@ class PlanTab extends SvelteComponentDev {
 	}
 
 	get route() {
-		return this.$$.ctx[2];
+		return this.$$.ctx[3];
 	}
 
 	set route(route) {
@@ -5832,7 +6287,7 @@ class PlanTab extends SvelteComponentDev {
 	}
 
 	get validation() {
-		return this.$$.ctx[3];
+		return this.$$.ctx[4];
 	}
 
 	set validation(validation) {
@@ -5841,7 +6296,7 @@ class PlanTab extends SvelteComponentDev {
 	}
 
 	get designSpeedKnots() {
-		return this.$$.ctx[0];
+		return this.$$.ctx[1];
 	}
 
 	set designSpeedKnots(designSpeedKnots) {
@@ -5849,8 +6304,17 @@ class PlanTab extends SvelteComponentDev {
 		flush();
 	}
 
+	get vesselType() {
+		return this.$$.ctx[2];
+	}
+
+	set vesselType(vesselType) {
+		this.$$set({ vesselType });
+		flush();
+	}
+
 	get departureTimeUtc() {
-		return this.$$.ctx[1];
+		return this.$$.ctx[21];
 	}
 
 	set departureTimeUtc(departureTimeUtc) {
@@ -5858,8 +6322,17 @@ class PlanTab extends SvelteComponentDev {
 		flush();
 	}
 
+	get departureTimezoneOffsetHours() {
+		return this.$$.ctx[0];
+	}
+
+	set departureTimezoneOffsetHours(departureTimezoneOffsetHours) {
+		this.$$set({ departureTimezoneOffsetHours });
+		flush();
+	}
+
 	get isAnalyzing() {
-		return this.$$.ctx[4];
+		return this.$$.ctx[5];
 	}
 
 	set isAnalyzing(isAnalyzing) {
@@ -11376,12 +11849,20 @@ function generatePrintableReportHtml(analysis, comparison) {
     const stats = analysis.route.stats;
     const nowUtc = new Date().toUTCString();
     const vesselName = escapeHtml(meta.routeName ? meta.routeName.split(' - ')[0] : 'M/V PACIFIC NAVIGATOR');
-    const vesselType = 'Container Vessel / Bulk Carrier (L: 299m, B: 48m, Draft: 13.5m)';
+    const vesselType = escapeHtml(meta.vesselType || 'Container Vessel');
     const voyageNum = 'VOY-2026/09-A';
     const depWp = analysis.route.waypoints[0];
     const arrWp = analysis.route.waypoints[analysis.route.waypoints.length - 1];
     const depPortName = escapeHtml(meta.departurePort || depWp.name || 'Departure Port');
     const arrPortName = escapeHtml(meta.destinationPort || arrWp.name || 'Destination Port');
+    // Local Departure Time with Timezone Offset
+    const depOffset = meta.departureTimezoneOffsetHours !== undefined ? meta.departureTimezoneOffsetHours : 7;
+    const depOffsetStr = (depOffset >= 0 ? '+' : '') + depOffset.toString() + ':00';
+    const depUtcDate = new Date(meta.departureTimeUtc || Date.now());
+    const depLocalMs = depUtcDate.getTime() + depOffset * 3600 * 1000;
+    const depLocalDate = new Date(depLocalMs);
+    const depLocalStr = !isNaN(depLocalDate.getTime()) ? `${depLocalDate.toISOString().slice(0, 10)} ${depLocalDate.toISOString().slice(11, 16)}` : '';
+    const depUtcStr = !isNaN(depUtcDate.getTime()) ? `${depUtcDate.toISOString().slice(0, 10)} ${depUtcDate.toISOString().slice(11, 16)} UTC` : '';
     const dtgNm = s.totalDistanceNm;
     const ttgHours = s.totalVoyageDurationHours;
     const commandedSpeed = s.designSpeedKnots;
@@ -12112,8 +12593,8 @@ function generatePrintableReportHtml(analysis, comparison) {
                             <span class="exec-val">${vesselName}</span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Vessel Type & Particulars:</span>
-                            <span class="exec-val">${vesselType}</span>
+                            <span class="exec-label">Vessel Type:</span>
+                            <span class="exec-val font-bold">${vesselType}</span>
                         </div>
                         <div class="exec-row">
                             <span class="exec-label">Voyage Number:</span>
@@ -12127,15 +12608,18 @@ function generatePrintableReportHtml(analysis, comparison) {
 
                     <div class="exec-card">
                         <div class="exec-row">
-                            <span class="exec-label">Departure Port (ETD):</span>
-                            <span class="exec-val">${depPortName} (${formatDegreesMinutes(depWp.lat, true)}, ${formatDegreesMinutes(depWp.lon, false)})</span>
+                            <span class="exec-label">Departure (ETD):</span>
+                            <span class="exec-val font-mono" style="font-size:9.5px;">
+                                ${depPortName}<br>
+                                <span style="color:#0284c7; font-weight:bold;">${depLocalStr} (UTC${depOffsetStr} LT)</span> &bull; <span style="color:#64748b;">${depUtcStr}</span>
+                            </span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Arrival Port (ETA):</span>
+                            <span class="exec-label">Destination Port:</span>
                             <span class="exec-val">${arrPortName} (${formatDegreesMinutes(arrWp.lat, true)}, ${formatDegreesMinutes(arrWp.lon, false)})</span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Dynamic Weather ETA (UTC):</span>
+                            <span class="exec-label">Dynamic Weather ETA:</span>
                             <span class="exec-val font-mono" style="color:#0284c7;">${s.weatherAdjustedEtaUtc}</span>
                         </div>
                         <div class="exec-row">
@@ -16143,9 +16627,12 @@ async function fetchPointWeather(options) {
     const model = options.model || 'ecmwf';
     const useCache = options.useCache !== false;
     if (useCache) {
-        const cached = globalForecastCache.get({ model, lat, lon, timeUtc });
+        // Grid round to 0.5° and 3-hour time blocks for instant cache hits
+        const gridLat = Math.round(lat * 2) / 2;
+        const gridLon = Math.round(lon * 2) / 2;
+        const cached = globalForecastCache.get({ model, lat: gridLat, lon: gridLon, timeUtc });
         if (cached)
-            return cached;
+            return { ...cached, lat, lon, timeUtc, formattedTimeUtc: formatUtcDateTime(timeUtc) };
     }
     let sample;
     // Check if Windy global runtime API is available
@@ -16166,15 +16653,15 @@ async function fetchPointWeather(options) {
         }
     }
     else if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
-        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API
+        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API with fast 800ms timeout
         try {
             const isoTime = new Date(timeUtc).toISOString();
             const dateStr = isoTime.split('T')[0];
-            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
-            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
             const [marineRes, weatherRes] = await Promise.all([
-                fetch(marineUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null),
-                fetch(weatherUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+                fetch(marineUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null),
+                fetch(weatherUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null)
             ]);
             if (marineRes || weatherRes) {
                 sample = parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model);
@@ -16192,7 +16679,9 @@ async function fetchPointWeather(options) {
         sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
     }
     if (useCache) {
-        globalForecastCache.set({ model, lat, lon, timeUtc }, sample);
+        const gridLat = Math.round(lat * 2) / 2;
+        const gridLon = Math.round(lon * 2) / 2;
+        globalForecastCache.set({ model, lat: gridLat, lon: gridLon, timeUtc }, sample);
     }
     return sample;
 }
@@ -16676,7 +17165,8 @@ async function calculateRouteAnalysis(route, options = {}) {
     const profile = options.profile || DEFAULT_VESSEL_PROFILE;
     const model = options.model || 'ecmwf';
     const cyclones = options.cyclones || [];
-    const { legPointsMap } = sampleRoutePoints(route, 20);
+    const stepNm = Math.max(30, Math.min(75, route.stats.totalDistanceNm / 45));
+    const { legPointsMap } = sampleRoutePoints(route, stepNm);
     const departureTimeMs = new Date(route.metadata.departureTimeUtc).getTime() || Date.now();
     let currentVesselTimeMs = departureTimeMs;
     const legsAnalysis = [];
@@ -17879,10 +18369,10 @@ const { console: console_1 } = globals;
 const file = "src\\plugin.svelte";
 
 function add_css(target) {
-	append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
+	append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
 }
 
-// (287:39) 
+// (311:39) 
 function create_if_block_12(ctx) {
 	let span;
 
@@ -17891,7 +18381,7 @@ function create_if_block_12(ctx) {
 			span = element("span");
 			span.textContent = "✓ Analyzed";
 			attr_dev(span, "class", "status-badge badge-ready svelte-nhaxpk");
-			add_location(span, file, 332, 16, 9501);
+			add_location(span, file, 357, 16, 10514);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17907,14 +18397,14 @@ function create_if_block_12(ctx) {
 		block,
 		id: create_if_block_12.name,
 		type: "if",
-		source: "(287:39) ",
+		source: "(311:39) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (285:35) 
+// (309:35) 
 function create_if_block_11(ctx) {
 	let span;
 
@@ -17923,7 +18413,7 @@ function create_if_block_11(ctx) {
 			span = element("span");
 			span.textContent = "⟳ Optimizing A*...";
 			attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-			add_location(span, file, 330, 16, 9386);
+			add_location(span, file, 355, 16, 10399);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17939,14 +18429,14 @@ function create_if_block_11(ctx) {
 		block,
 		id: create_if_block_11.name,
 		type: "if",
-		source: "(285:35) ",
+		source: "(309:35) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (283:12) {#if isAnalyzing}
+// (307:12) {#if isAnalyzing}
 function create_if_block_10(ctx) {
 	let span;
 
@@ -17955,7 +18445,7 @@ function create_if_block_10(ctx) {
 			span = element("span");
 			span.textContent = "⟳ Weather API...";
 			attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-			add_location(span, file, 328, 16, 9277);
+			add_location(span, file, 353, 16, 10290);
 		},
 		m: function mount(target, anchor) {
 			insert_dev(target, span, anchor);
@@ -17971,14 +18461,14 @@ function create_if_block_10(ctx) {
 		block,
 		id: create_if_block_10.name,
 		type: "if",
-		source: "(283:12) {#if isAnalyzing}",
+		source: "(307:12) {#if isAnalyzing}",
 		ctx
 	});
 
 	return block;
 }
 
-// (378:40) 
+// (405:40) 
 function create_if_block_9(ctx) {
 	let abouttab;
 	let current;
@@ -18011,29 +18501,29 @@ function create_if_block_9(ctx) {
 		block,
 		id: create_if_block_9.name,
 		type: "if",
-		source: "(378:40) ",
+		source: "(405:40) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (370:43) 
+// (397:43) 
 function create_if_block_8(ctx) {
 	let settingstab;
 	let current;
 
 	settingstab = new SettingsTab({
 			props: {
-				selectedModel: /*selectedModel*/ ctx[14],
-				speedUnit: /*speedUnit*/ ctx[15],
-				distanceUnit: /*distanceUnit*/ ctx[16],
-				debugMode: /*debugMode*/ ctx[17]
+				selectedModel: /*selectedModel*/ ctx[16],
+				speedUnit: /*speedUnit*/ ctx[17],
+				distanceUnit: /*distanceUnit*/ ctx[18],
+				debugMode: /*debugMode*/ ctx[19]
 			},
 			$$inline: true
 		});
 
-	settingstab.$on("settingsChanged", /*handleSettingsChanged*/ ctx[25]);
+	settingstab.$on("settingsChanged", /*handleSettingsChanged*/ ctx[28]);
 
 	const block = {
 		c: function create() {
@@ -18045,10 +18535,10 @@ function create_if_block_8(ctx) {
 		},
 		p: function update(ctx, dirty) {
 			const settingstab_changes = {};
-			if (dirty[0] & /*selectedModel*/ 16384) settingstab_changes.selectedModel = /*selectedModel*/ ctx[14];
-			if (dirty[0] & /*speedUnit*/ 32768) settingstab_changes.speedUnit = /*speedUnit*/ ctx[15];
-			if (dirty[0] & /*distanceUnit*/ 65536) settingstab_changes.distanceUnit = /*distanceUnit*/ ctx[16];
-			if (dirty[0] & /*debugMode*/ 131072) settingstab_changes.debugMode = /*debugMode*/ ctx[17];
+			if (dirty[0] & /*selectedModel*/ 65536) settingstab_changes.selectedModel = /*selectedModel*/ ctx[16];
+			if (dirty[0] & /*speedUnit*/ 131072) settingstab_changes.speedUnit = /*speedUnit*/ ctx[17];
+			if (dirty[0] & /*distanceUnit*/ 262144) settingstab_changes.distanceUnit = /*distanceUnit*/ ctx[18];
+			if (dirty[0] & /*debugMode*/ 524288) settingstab_changes.debugMode = /*debugMode*/ ctx[19];
 			settingstab.$set(settingstab_changes);
 		},
 		i: function intro(local) {
@@ -18069,14 +18559,14 @@ function create_if_block_8(ctx) {
 		block,
 		id: create_if_block_8.name,
 		type: "if",
-		source: "(370:43) ",
+		source: "(397:43) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (364:41) 
+// (391:41) 
 function create_if_block_7(ctx) {
 	let exporttab;
 	let current;
@@ -18123,14 +18613,14 @@ function create_if_block_7(ctx) {
 		block,
 		id: create_if_block_7.name,
 		type: "if",
-		source: "(364:41) ",
+		source: "(391:41) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (362:42) 
+// (389:42) 
 function create_if_block_6(ctx) {
 	let comparetab;
 	let current;
@@ -18171,14 +18661,14 @@ function create_if_block_6(ctx) {
 		block,
 		id: create_if_block_6.name,
 		type: "if",
-		source: "(362:42) ",
+		source: "(389:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (357:42) 
+// (384:42) 
 function create_if_block_5(ctx) {
 	let hazardtab;
 	let current;
@@ -18229,14 +18719,14 @@ function create_if_block_5(ctx) {
 		block,
 		id: create_if_block_5.name,
 		type: "if",
-		source: "(357:42) ",
+		source: "(384:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (355:38) 
+// (382:38) 
 function create_if_block_4(ctx) {
 	let etatab;
 	let current;
@@ -18277,14 +18767,14 @@ function create_if_block_4(ctx) {
 		block,
 		id: create_if_block_4.name,
 		type: "if",
-		source: "(355:38) ",
+		source: "(382:38) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (347:42) 
+// (374:42) 
 function create_if_block_3(ctx) {
 	let routingtab;
 	let current;
@@ -18299,7 +18789,7 @@ function create_if_block_3(ctx) {
 			$$inline: true
 		});
 
-	routingtab.$on("optimizeRequested", /*handleOptimize*/ ctx[22]);
+	routingtab.$on("optimizeRequested", /*handleOptimize*/ ctx[24]);
 
 	const block = {
 		c: function create() {
@@ -18335,14 +18825,14 @@ function create_if_block_3(ctx) {
 		block,
 		id: create_if_block_3.name,
 		type: "if",
-		source: "(347:42) ",
+		source: "(374:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (345:42) 
+// (372:42) 
 function create_if_block_2(ctx) {
 	let weathertab;
 	let current;
@@ -18383,14 +18873,14 @@ function create_if_block_2(ctx) {
 		block,
 		id: create_if_block_2.name,
 		type: "if",
-		source: "(345:42) ",
+		source: "(372:42) ",
 		ctx
 	});
 
 	return block;
 }
 
-// (332:8) {#if activeTab === 'PLAN'}
+// (356:8) {#if activeTab === 'PLAN'}
 function create_if_block_1(ctx) {
 	let plantab;
 	let current;
@@ -18400,17 +18890,20 @@ function create_if_block_1(ctx) {
 				route: /*route*/ ctx[2],
 				validation: /*validation*/ ctx[4],
 				designSpeedKnots: /*designSpeedKnots*/ ctx[12],
-				departureTimeUtc: /*departureTimeUtc*/ ctx[13],
+				vesselType: /*vesselType*/ ctx[13],
+				departureTimeUtc: /*departureTimeUtc*/ ctx[15],
+				departureTimezoneOffsetHours: /*departureTimezoneOffsetHours*/ ctx[14],
 				isAnalyzing: /*isAnalyzing*/ ctx[8]
 			},
 			$$inline: true
 		});
 
-	plantab.$on("routeLoaded", /*handleRouteLoaded*/ ctx[19]);
-	plantab.$on("autoFixRequested", /*handleAutoFix*/ ctx[20]);
-	plantab.$on("analyzeRequested", /*runAnalysis*/ ctx[21]);
-	plantab.$on("speedChanged", /*handleSpeedChanged*/ ctx[23]);
-	plantab.$on("departureChanged", /*handleDepartureChanged*/ ctx[24]);
+	plantab.$on("routeLoaded", /*handleRouteLoaded*/ ctx[21]);
+	plantab.$on("autoFixRequested", /*handleAutoFix*/ ctx[22]);
+	plantab.$on("analyzeRequested", /*runAnalysis*/ ctx[23]);
+	plantab.$on("speedChanged", /*handleSpeedChanged*/ ctx[25]);
+	plantab.$on("vesselTypeChanged", /*handleVesselTypeChanged*/ ctx[26]);
+	plantab.$on("departureChanged", /*handleDepartureChanged*/ ctx[27]);
 
 	const block = {
 		c: function create() {
@@ -18425,7 +18918,9 @@ function create_if_block_1(ctx) {
 			if (dirty[0] & /*route*/ 4) plantab_changes.route = /*route*/ ctx[2];
 			if (dirty[0] & /*validation*/ 16) plantab_changes.validation = /*validation*/ ctx[4];
 			if (dirty[0] & /*designSpeedKnots*/ 4096) plantab_changes.designSpeedKnots = /*designSpeedKnots*/ ctx[12];
-			if (dirty[0] & /*departureTimeUtc*/ 8192) plantab_changes.departureTimeUtc = /*departureTimeUtc*/ ctx[13];
+			if (dirty[0] & /*vesselType*/ 8192) plantab_changes.vesselType = /*vesselType*/ ctx[13];
+			if (dirty[0] & /*departureTimeUtc*/ 32768) plantab_changes.departureTimeUtc = /*departureTimeUtc*/ ctx[15];
+			if (dirty[0] & /*departureTimezoneOffsetHours*/ 16384) plantab_changes.departureTimezoneOffsetHours = /*departureTimezoneOffsetHours*/ ctx[14];
 			if (dirty[0] & /*isAnalyzing*/ 256) plantab_changes.isAnalyzing = /*isAnalyzing*/ ctx[8];
 			plantab.$set(plantab_changes);
 		},
@@ -18447,14 +18942,14 @@ function create_if_block_1(ctx) {
 		block,
 		id: create_if_block_1.name,
 		type: "if",
-		source: "(332:8) {#if activeTab === 'PLAN'}",
+		source: "(356:8) {#if activeTab === 'PLAN'}",
 		ctx
 	});
 
 	return block;
 }
 
-// (390:0) {#if route}
+// (417:0) {#if route}
 function create_if_block(ctx) {
 	let bottomtimelinebar;
 	let current;
@@ -18463,7 +18958,7 @@ function create_if_block(ctx) {
 			props: {
 				route: /*route*/ ctx[2],
 				analysis: /*originalAnalysis*/ ctx[5],
-				selectedWaypointIndex: /*selectedWaypointIndex*/ ctx[18],
+				selectedWaypointIndex: /*selectedWaypointIndex*/ ctx[20],
 				isLocked: !!/*lockedWaypoint*/ ctx[0],
 				designSpeedKnots: /*designSpeedKnots*/ ctx[12],
 				isAnalyzing: /*isAnalyzing*/ ctx[8]
@@ -18471,13 +18966,13 @@ function create_if_block(ctx) {
 			$$inline: true
 		});
 
-	bottomtimelinebar.$on("waypointHover", /*handleWaypointHover*/ ctx[26]);
-	bottomtimelinebar.$on("waypointLeave", /*handleWaypointLeave*/ ctx[27]);
-	bottomtimelinebar.$on("waypointClick", /*handleWaypointClick*/ ctx[28]);
-	bottomtimelinebar.$on("scrubberMove", /*handleScrubberMove*/ ctx[29]);
-	bottomtimelinebar.$on("scrubberLeave", /*handleScrubberLeave*/ ctx[30]);
-	bottomtimelinebar.$on("speedChanged", /*handleSpeedChanged*/ ctx[23]);
-	bottomtimelinebar.$on("analyzeRequested", /*runAnalysis*/ ctx[21]);
+	bottomtimelinebar.$on("waypointHover", /*handleWaypointHover*/ ctx[29]);
+	bottomtimelinebar.$on("waypointLeave", /*handleWaypointLeave*/ ctx[30]);
+	bottomtimelinebar.$on("waypointClick", /*handleWaypointClick*/ ctx[31]);
+	bottomtimelinebar.$on("scrubberMove", /*handleScrubberMove*/ ctx[32]);
+	bottomtimelinebar.$on("scrubberLeave", /*handleScrubberLeave*/ ctx[33]);
+	bottomtimelinebar.$on("speedChanged", /*handleSpeedChanged*/ ctx[25]);
+	bottomtimelinebar.$on("analyzeRequested", /*runAnalysis*/ ctx[23]);
 
 	const block = {
 		c: function create() {
@@ -18491,7 +18986,7 @@ function create_if_block(ctx) {
 			const bottomtimelinebar_changes = {};
 			if (dirty[0] & /*route*/ 4) bottomtimelinebar_changes.route = /*route*/ ctx[2];
 			if (dirty[0] & /*originalAnalysis*/ 32) bottomtimelinebar_changes.analysis = /*originalAnalysis*/ ctx[5];
-			if (dirty[0] & /*selectedWaypointIndex*/ 262144) bottomtimelinebar_changes.selectedWaypointIndex = /*selectedWaypointIndex*/ ctx[18];
+			if (dirty[0] & /*selectedWaypointIndex*/ 1048576) bottomtimelinebar_changes.selectedWaypointIndex = /*selectedWaypointIndex*/ ctx[20];
 			if (dirty[0] & /*lockedWaypoint*/ 1) bottomtimelinebar_changes.isLocked = !!/*lockedWaypoint*/ ctx[0];
 			if (dirty[0] & /*designSpeedKnots*/ 4096) bottomtimelinebar_changes.designSpeedKnots = /*designSpeedKnots*/ ctx[12];
 			if (dirty[0] & /*isAnalyzing*/ 256) bottomtimelinebar_changes.isAnalyzing = /*isAnalyzing*/ ctx[8];
@@ -18515,7 +19010,7 @@ function create_if_block(ctx) {
 		block,
 		id: create_if_block.name,
 		type: "if",
-		source: "(390:0) {#if route}",
+		source: "(417:0) {#if route}",
 		ctx
 	});
 
@@ -18684,66 +19179,66 @@ function create_fragment(ctx) {
 			if (if_block2) if_block2.c();
 			if_block2_anchor = empty();
 			attr_dev(span0, "class", "brand-icon svelte-nhaxpk");
-			add_location(span0, file, 320, 12, 8937);
+			add_location(span0, file, 345, 12, 9950);
 			attr_dev(span1, "class", "brand-title svelte-nhaxpk");
-			add_location(span1, file, 322, 16, 9024);
+			add_location(span1, file, 347, 16, 10037);
 			attr_dev(span2, "class", "brand-sub svelte-nhaxpk");
-			add_location(span2, file, 323, 16, 9089);
+			add_location(span2, file, 348, 16, 10102);
 			attr_dev(div0, "class", "brand-text svelte-nhaxpk");
-			add_location(div0, file, 321, 12, 8983);
+			add_location(div0, file, 346, 12, 9996);
 			attr_dev(div1, "class", "header-brand svelte-nhaxpk");
-			add_location(div1, file, 319, 8, 8898);
+			add_location(div1, file, 344, 8, 9911);
 			attr_dev(button0, "class", "close-btn svelte-nhaxpk");
 			attr_dev(button0, "title", "Close WeatherPlanShip");
-			add_location(button0, file, 334, 12, 9588);
+			add_location(button0, file, 359, 12, 10601);
 			attr_dev(div2, "class", "header-actions svelte-nhaxpk");
-			add_location(div2, file, 326, 8, 9202);
+			add_location(div2, file, 351, 8, 10215);
 			attr_dev(header, "class", "plugin-header svelte-nhaxpk");
-			add_location(header, file, 318, 4, 8859);
+			add_location(header, file, 343, 4, 9872);
 			attr_dev(button1, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button1, "active", /*activeTab*/ ctx[1] === 'PLAN');
-			add_location(button1, file, 341, 12, 9836);
+			add_location(button1, file, 366, 12, 10849);
 			attr_dev(button2, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button2, "active", /*activeTab*/ ctx[1] === 'WEATHER');
-			add_location(button2, file, 344, 12, 9991);
+			add_location(button2, file, 369, 12, 11004);
 			attr_dev(button3, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button3, "active", /*activeTab*/ ctx[1] === 'ROUTING');
-			add_location(button3, file, 347, 12, 10156);
+			add_location(button3, file, 372, 12, 11169);
 			attr_dev(button4, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button4, "active", /*activeTab*/ ctx[1] === 'ETA');
-			add_location(button4, file, 350, 12, 10320);
+			add_location(button4, file, 375, 12, 11333);
 			attr_dev(div3, "class", "nav-row svelte-nhaxpk");
-			add_location(div3, file, 340, 8, 9802);
+			add_location(div3, file, 365, 8, 10815);
 			attr_dev(button5, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button5, "active", /*activeTab*/ ctx[1] === 'HAZARDS');
-			add_location(button5, file, 356, 12, 10518);
+			add_location(button5, file, 381, 12, 11531);
 			attr_dev(button6, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button6, "active", /*activeTab*/ ctx[1] === 'COMPARE');
-			add_location(button6, file, 359, 12, 10682);
+			add_location(button6, file, 384, 12, 11695);
 			attr_dev(button7, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button7, "active", /*activeTab*/ ctx[1] === 'EXPORT');
-			add_location(button7, file, 362, 12, 10846);
+			add_location(button7, file, 387, 12, 11859);
 			attr_dev(button8, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button8, "active", /*activeTab*/ ctx[1] === 'SETTINGS');
-			add_location(button8, file, 365, 12, 11007);
+			add_location(button8, file, 390, 12, 12020);
 			attr_dev(button9, "class", "nav-btn svelte-nhaxpk");
 			toggle_class(button9, "active", /*activeTab*/ ctx[1] === 'ABOUT');
-			add_location(button9, file, 368, 12, 11174);
+			add_location(button9, file, 393, 12, 12187);
 			attr_dev(div4, "class", "nav-row svelte-nhaxpk");
-			add_location(div4, file, 355, 8, 10484);
+			add_location(div4, file, 380, 8, 11497);
 			attr_dev(nav, "class", "plugin-nav-grid svelte-nhaxpk");
-			add_location(nav, file, 339, 4, 9764);
+			add_location(nav, file, 364, 4, 10777);
 			attr_dev(main, "class", "plugin-body svelte-nhaxpk");
-			add_location(main, file, 375, 4, 11382);
+			add_location(main, file, 400, 4, 12395);
 			attr_dev(strong0, "class", "svelte-nhaxpk");
-			add_location(strong0, file, 429, 47, 13307);
+			add_location(strong0, file, 457, 47, 14459);
 			attr_dev(strong1, "class", "svelte-nhaxpk");
-			add_location(strong1, file, 429, 85, 13345);
-			add_location(div5, file, 429, 8, 13268);
+			add_location(strong1, file, 457, 85, 14497);
+			add_location(div5, file, 457, 8, 14420);
 			attr_dev(footer, "class", "plugin-footer svelte-nhaxpk");
-			add_location(footer, file, 428, 4, 13229);
+			add_location(footer, file, 456, 4, 14381);
 			attr_dev(div6, "class", "weatherplanship-container svelte-nhaxpk");
-			add_location(div6, file, 316, 0, 8791);
+			add_location(div6, file, 341, 0, 9804);
 		},
 		l: function claim(nodes) {
 			throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
@@ -18807,15 +19302,15 @@ function create_fragment(ctx) {
 			if (!mounted) {
 				dispose = [
 					listen_dev(button0, "click", closePlugin, false, false, false, false),
-					listen_dev(button1, "click", /*click_handler*/ ctx[35], false, false, false, false),
-					listen_dev(button2, "click", /*click_handler_1*/ ctx[36], false, false, false, false),
-					listen_dev(button3, "click", /*click_handler_2*/ ctx[37], false, false, false, false),
-					listen_dev(button4, "click", /*click_handler_3*/ ctx[38], false, false, false, false),
-					listen_dev(button5, "click", /*click_handler_4*/ ctx[39], false, false, false, false),
-					listen_dev(button6, "click", /*click_handler_5*/ ctx[40], false, false, false, false),
-					listen_dev(button7, "click", /*click_handler_6*/ ctx[41], false, false, false, false),
-					listen_dev(button8, "click", /*click_handler_7*/ ctx[42], false, false, false, false),
-					listen_dev(button9, "click", /*click_handler_8*/ ctx[43], false, false, false, false)
+					listen_dev(button1, "click", /*click_handler*/ ctx[38], false, false, false, false),
+					listen_dev(button2, "click", /*click_handler_1*/ ctx[39], false, false, false, false),
+					listen_dev(button3, "click", /*click_handler_2*/ ctx[40], false, false, false, false),
+					listen_dev(button4, "click", /*click_handler_3*/ ctx[41], false, false, false, false),
+					listen_dev(button5, "click", /*click_handler_4*/ ctx[42], false, false, false, false),
+					listen_dev(button6, "click", /*click_handler_5*/ ctx[43], false, false, false, false),
+					listen_dev(button7, "click", /*click_handler_6*/ ctx[44], false, false, false, false),
+					listen_dev(button8, "click", /*click_handler_7*/ ctx[45], false, false, false, false),
+					listen_dev(button9, "click", /*click_handler_8*/ ctx[46], false, false, false, false)
 				];
 
 				mounted = true;
@@ -19006,6 +19501,8 @@ function instance($$self, $$props, $$invalidate) {
 	let optimizationProgress = null;
 	let optimizationResult = null;
 	let designSpeedKnots = 13.5;
+	let vesselType = 'Container Vessel';
+	let departureTimezoneOffsetHours = 7;
 	let departureTimeUtc = new Date().toISOString().slice(0, 16);
 	let selectedModel = 'ecmwf';
 	let speedUnit = 'KNOTS';
@@ -19064,7 +19561,7 @@ function instance($$self, $$props, $$invalidate) {
 	function handleGlobalKeydown(e) {
 		if (e.key === 'Escape') {
 			$$invalidate(0, lockedWaypoint = null);
-			$$invalidate(33, hoveredWaypoint = null);
+			$$invalidate(36, hoveredWaypoint = null);
 			if (mapRenderer) mapRenderer.unhighlightWaypoint();
 		}
 	}
@@ -19088,9 +19585,19 @@ function instance($$self, $$props, $$invalidate) {
 			$$invalidate(12, designSpeedKnots = loadedRoute.metadata.designSpeedKnots);
 		}
 
+		if (loadedRoute.metadata.vesselType) {
+			$$invalidate(13, vesselType = loadedRoute.metadata.vesselType);
+		}
+
+		if (loadedRoute.metadata.departureTimezoneOffsetHours !== undefined) {
+			$$invalidate(14, departureTimezoneOffsetHours = loadedRoute.metadata.departureTimezoneOffsetHours);
+		}
+
 		$$invalidate(2, route = normalizeRoute(loadedRoute.waypoints, {
 			...loadedRoute.metadata,
-			designSpeedKnots
+			designSpeedKnots,
+			vesselType,
+			departureTimezoneOffsetHours
 		}));
 
 		originalRoute = route;
@@ -19100,7 +19607,7 @@ function instance($$self, $$props, $$invalidate) {
 		optimizedAnalysis = null;
 		$$invalidate(6, comparison = null);
 		$$invalidate(11, optimizationResult = null);
-		$$invalidate(33, hoveredWaypoint = null);
+		$$invalidate(36, hoveredWaypoint = null);
 		$$invalidate(0, lockedWaypoint = null);
 
 		if (mapRenderer && route) {
@@ -19111,7 +19618,14 @@ function instance($$self, $$props, $$invalidate) {
 	function handleAutoFix() {
 		if (!route) return;
 		const fixed = autoFixWaypoints(route.waypoints);
-		$$invalidate(2, route = normalizeRoute(fixed, { ...route.metadata, designSpeedKnots }));
+
+		$$invalidate(2, route = normalizeRoute(fixed, {
+			...route.metadata,
+			designSpeedKnots,
+			vesselType,
+			departureTimezoneOffsetHours
+		}));
+
 		originalRoute = route;
 		if (mapRenderer) mapRenderer.renderOriginalRoute(route);
 	}
@@ -19121,10 +19635,13 @@ function instance($$self, $$props, $$invalidate) {
 		$$invalidate(8, isAnalyzing = true);
 
 		try {
-			// Strictly enforce the active designSpeedKnots
+			// Strictly enforce active designSpeedKnots, vesselType, departureTimezoneOffsetHours
 			$$invalidate(2, route = normalizeRoute(route.waypoints, {
 				...route.metadata,
-				designSpeedKnots: Number(designSpeedKnots)
+				designSpeedKnots: Number(designSpeedKnots),
+				vesselType,
+				departureTimeUtc: route.metadata.departureTimeUtc || new Date().toISOString(),
+				departureTimezoneOffsetHours
 			}));
 
 			$$invalidate(5, originalAnalysis = await calculateRouteAnalysis(route, {
@@ -19196,13 +19713,30 @@ function instance($$self, $$props, $$invalidate) {
 		}
 	}
 
+	function handleVesselTypeChanged(e) {
+		$$invalidate(13, vesselType = e.detail.vesselType);
+
+		if (route) {
+			$$invalidate(2, route = normalizeRoute(route.waypoints, { ...route.metadata, vesselType }));
+
+			if (originalAnalysis) {
+				runAnalysis();
+			}
+		}
+	}
+
 	function handleDepartureChanged(e) {
-		$$invalidate(13, departureTimeUtc = e.detail.departure);
+		$$invalidate(15, departureTimeUtc = e.detail.departure);
+
+		$$invalidate(14, departureTimezoneOffsetHours = e.detail.offset !== undefined
+		? e.detail.offset
+		: departureTimezoneOffsetHours);
 
 		if (route) {
 			$$invalidate(2, route = normalizeRoute(route.waypoints, {
 				...route.metadata,
-				departureTimeUtc: new Date(departureTimeUtc).toISOString()
+				departureTimeUtc,
+				departureTimezoneOffsetHours
 			}));
 
 			if (originalAnalysis) {
@@ -19212,15 +19746,15 @@ function instance($$self, $$props, $$invalidate) {
 	}
 
 	function handleSettingsChanged(e) {
-		$$invalidate(14, selectedModel = e.detail.model);
-		$$invalidate(15, speedUnit = e.detail.speedUnit);
-		$$invalidate(16, distanceUnit = e.detail.distanceUnit);
-		$$invalidate(17, debugMode = e.detail.debugMode);
+		$$invalidate(16, selectedModel = e.detail.model);
+		$$invalidate(17, speedUnit = e.detail.speedUnit);
+		$$invalidate(18, distanceUnit = e.detail.distanceUnit);
+		$$invalidate(19, debugMode = e.detail.debugMode);
 		if (route && originalAnalysis) runAnalysis();
 	}
 
 	function handleWaypointHover(e) {
-		$$invalidate(33, hoveredWaypoint = e.detail);
+		$$invalidate(36, hoveredWaypoint = e.detail);
 
 		if (!lockedWaypoint && mapRenderer) {
 			mapRenderer.highlightWaypoint(e.detail.idx, false);
@@ -19228,7 +19762,7 @@ function instance($$self, $$props, $$invalidate) {
 	}
 
 	function handleWaypointLeave() {
-		$$invalidate(33, hoveredWaypoint = null);
+		$$invalidate(36, hoveredWaypoint = null);
 
 		if (!lockedWaypoint && mapRenderer) {
 			mapRenderer.unhighlightWaypoint();
@@ -19274,8 +19808,8 @@ function instance($$self, $$props, $$invalidate) {
 	const click_handler_8 = () => $$invalidate(1, activeTab = 'ABOUT');
 
 	$$self.$$set = $$props => {
-		if ('onopen' in $$props) $$invalidate(31, onopen = $$props.onopen);
-		if ('onclose' in $$props) $$invalidate(32, onclose = $$props.onclose);
+		if ('onopen' in $$props) $$invalidate(34, onopen = $$props.onopen);
+		if ('onclose' in $$props) $$invalidate(35, onclose = $$props.onclose);
 	};
 
 	$$self.$capture_state = () => ({
@@ -19312,6 +19846,8 @@ function instance($$self, $$props, $$invalidate) {
 		optimizationProgress,
 		optimizationResult,
 		designSpeedKnots,
+		vesselType,
+		departureTimezoneOffsetHours,
 		departureTimeUtc,
 		selectedModel,
 		speedUnit,
@@ -19328,6 +19864,7 @@ function instance($$self, $$props, $$invalidate) {
 		runAnalysis,
 		handleOptimize,
 		handleSpeedChanged,
+		handleVesselTypeChanged,
 		handleDepartureChanged,
 		handleSettingsChanged,
 		handleWaypointHover,
@@ -19355,18 +19892,20 @@ function instance($$self, $$props, $$invalidate) {
 		if ('optimizationProgress' in $$props) $$invalidate(10, optimizationProgress = $$props.optimizationProgress);
 		if ('optimizationResult' in $$props) $$invalidate(11, optimizationResult = $$props.optimizationResult);
 		if ('designSpeedKnots' in $$props) $$invalidate(12, designSpeedKnots = $$props.designSpeedKnots);
-		if ('departureTimeUtc' in $$props) $$invalidate(13, departureTimeUtc = $$props.departureTimeUtc);
-		if ('selectedModel' in $$props) $$invalidate(14, selectedModel = $$props.selectedModel);
-		if ('speedUnit' in $$props) $$invalidate(15, speedUnit = $$props.speedUnit);
-		if ('distanceUnit' in $$props) $$invalidate(16, distanceUnit = $$props.distanceUnit);
-		if ('debugMode' in $$props) $$invalidate(17, debugMode = $$props.debugMode);
+		if ('vesselType' in $$props) $$invalidate(13, vesselType = $$props.vesselType);
+		if ('departureTimezoneOffsetHours' in $$props) $$invalidate(14, departureTimezoneOffsetHours = $$props.departureTimezoneOffsetHours);
+		if ('departureTimeUtc' in $$props) $$invalidate(15, departureTimeUtc = $$props.departureTimeUtc);
+		if ('selectedModel' in $$props) $$invalidate(16, selectedModel = $$props.selectedModel);
+		if ('speedUnit' in $$props) $$invalidate(17, speedUnit = $$props.speedUnit);
+		if ('distanceUnit' in $$props) $$invalidate(18, distanceUnit = $$props.distanceUnit);
+		if ('debugMode' in $$props) $$invalidate(19, debugMode = $$props.debugMode);
 		if ('mapRenderer' in $$props) mapRenderer = $$props.mapRenderer;
-		if ('hoveredWaypoint' in $$props) $$invalidate(33, hoveredWaypoint = $$props.hoveredWaypoint);
+		if ('hoveredWaypoint' in $$props) $$invalidate(36, hoveredWaypoint = $$props.hoveredWaypoint);
 		if ('lockedWaypoint' in $$props) $$invalidate(0, lockedWaypoint = $$props.lockedWaypoint);
-		if ('onopen' in $$props) $$invalidate(31, onopen = $$props.onopen);
-		if ('onclose' in $$props) $$invalidate(32, onclose = $$props.onclose);
-		if ('activePopupWaypoint' in $$props) $$invalidate(34, activePopupWaypoint = $$props.activePopupWaypoint);
-		if ('selectedWaypointIndex' in $$props) $$invalidate(18, selectedWaypointIndex = $$props.selectedWaypointIndex);
+		if ('onopen' in $$props) $$invalidate(34, onopen = $$props.onopen);
+		if ('onclose' in $$props) $$invalidate(35, onclose = $$props.onclose);
+		if ('activePopupWaypoint' in $$props) $$invalidate(37, activePopupWaypoint = $$props.activePopupWaypoint);
+		if ('selectedWaypointIndex' in $$props) $$invalidate(20, selectedWaypointIndex = $$props.selectedWaypointIndex);
 	};
 
 	if ($$props && "$$inject" in $$props) {
@@ -19374,12 +19913,12 @@ function instance($$self, $$props, $$invalidate) {
 	}
 
 	$$self.$$.update = () => {
-		if ($$self.$$.dirty[0] & /*lockedWaypoint*/ 1 | $$self.$$.dirty[1] & /*hoveredWaypoint*/ 4) {
-			$$invalidate(34, activePopupWaypoint = lockedWaypoint || hoveredWaypoint);
+		if ($$self.$$.dirty[0] & /*lockedWaypoint*/ 1 | $$self.$$.dirty[1] & /*hoveredWaypoint*/ 32) {
+			$$invalidate(37, activePopupWaypoint = lockedWaypoint || hoveredWaypoint);
 		}
 
-		if ($$self.$$.dirty[1] & /*activePopupWaypoint*/ 8) {
-			$$invalidate(18, selectedWaypointIndex = activePopupWaypoint ? activePopupWaypoint.idx : null);
+		if ($$self.$$.dirty[1] & /*activePopupWaypoint*/ 64) {
+			$$invalidate(20, selectedWaypointIndex = activePopupWaypoint ? activePopupWaypoint.idx : null);
 		}
 	};
 
@@ -19397,6 +19936,8 @@ function instance($$self, $$props, $$invalidate) {
 		optimizationProgress,
 		optimizationResult,
 		designSpeedKnots,
+		vesselType,
+		departureTimezoneOffsetHours,
 		departureTimeUtc,
 		selectedModel,
 		speedUnit,
@@ -19408,6 +19949,7 @@ function instance($$self, $$props, $$invalidate) {
 		runAnalysis,
 		handleOptimize,
 		handleSpeedChanged,
+		handleVesselTypeChanged,
 		handleDepartureChanged,
 		handleSettingsChanged,
 		handleWaypointHover,
@@ -19434,7 +19976,7 @@ function instance($$self, $$props, $$invalidate) {
 class Plugin extends SvelteComponentDev {
 	constructor(options) {
 		super(options);
-		init(this, options, instance, create_fragment, safe_not_equal, { onopen: 31, onclose: 32 }, add_css, [-1, -1]);
+		init(this, options, instance, create_fragment, safe_not_equal, { onopen: 34, onclose: 35 }, add_css, [-1, -1]);
 
 		dispatch_dev("SvelteRegisterComponent", {
 			component: this,
@@ -19445,7 +19987,7 @@ class Plugin extends SvelteComponentDev {
 	}
 
 	get onopen() {
-		return this.$$.ctx[31];
+		return this.$$.ctx[34];
 	}
 
 	set onopen(onopen) {
@@ -19454,7 +19996,7 @@ class Plugin extends SvelteComponentDev {
 	}
 
 	get onclose() {
-		return this.$$.ctx[32];
+		return this.$$.ctx[35];
 	}
 
 	set onclose(onclose) {

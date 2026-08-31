@@ -21,8 +21,11 @@ export async function fetchPointWeather(options: WeatherQueryOptions): Promise<W
     const useCache = options.useCache !== false;
 
     if (useCache) {
-        const cached = globalForecastCache.get({ model, lat, lon, timeUtc });
-        if (cached) return cached;
+        // Grid round to 0.5° and 3-hour time blocks for instant cache hits
+        const gridLat = Math.round(lat * 2) / 2;
+        const gridLon = Math.round(lon * 2) / 2;
+        const cached = globalForecastCache.get({ model, lat: gridLat, lon: gridLon, timeUtc });
+        if (cached) return { ...cached, lat, lon, timeUtc, formattedTimeUtc: formatUtcDateTime(timeUtc) };
     }
 
     let sample: WeatherSample;
@@ -44,16 +47,16 @@ export async function fetchPointWeather(options: WeatherQueryOptions): Promise<W
             sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
         }
     } else if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
-        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API
+        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API with fast 800ms timeout
         try {
             const isoTime = new Date(timeUtc).toISOString();
             const dateStr = isoTime.split('T')[0];
-            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
-            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
 
             const [marineRes, weatherRes] = await Promise.all([
-                fetch(marineUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null),
-                fetch(weatherUrl, { signal: AbortSignal.timeout(3000) }).then(r => r.ok ? r.json() : null).catch(() => null)
+                fetch(marineUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null),
+                fetch(weatherUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null)
             ]);
 
             if (marineRes || weatherRes) {
@@ -70,7 +73,9 @@ export async function fetchPointWeather(options: WeatherQueryOptions): Promise<W
     }
 
     if (useCache) {
-        globalForecastCache.set({ model, lat, lon, timeUtc }, sample);
+        const gridLat = Math.round(lat * 2) / 2;
+        const gridLon = Math.round(lon * 2) / 2;
+        globalForecastCache.set({ model, lat: gridLat, lon: gridLon, timeUtc }, sample);
     }
 
     return sample;

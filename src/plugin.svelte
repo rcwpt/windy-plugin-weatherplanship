@@ -58,6 +58,8 @@
     let optimizationResult: OptimizationResult | null = null;
 
     let designSpeedKnots: number = 13.5;
+    let vesselType: string = 'Container Vessel';
+    let departureTimezoneOffsetHours: number = 7;
     let departureTimeUtc: string = new Date().toISOString().slice(0, 16);
     let selectedModel: ForecastModelType = 'ecmwf';
     let speedUnit: SpeedUnit = 'KNOTS';
@@ -132,9 +134,17 @@
         if (loadedRoute.metadata.designSpeedKnots && loadedRoute.metadata.designSpeedKnots > 0) {
             designSpeedKnots = loadedRoute.metadata.designSpeedKnots;
         }
+        if (loadedRoute.metadata.vesselType) {
+            vesselType = loadedRoute.metadata.vesselType;
+        }
+        if (loadedRoute.metadata.departureTimezoneOffsetHours !== undefined) {
+            departureTimezoneOffsetHours = loadedRoute.metadata.departureTimezoneOffsetHours;
+        }
         route = normalizeRoute(loadedRoute.waypoints, {
             ...loadedRoute.metadata,
-            designSpeedKnots
+            designSpeedKnots,
+            vesselType,
+            departureTimezoneOffsetHours
         });
         originalRoute = route;
         validation = e.detail.validation || null;
@@ -155,7 +165,7 @@
     function handleAutoFix() {
         if (!route) return;
         const fixed = autoFixWaypoints(route.waypoints);
-        route = normalizeRoute(fixed, { ...route.metadata, designSpeedKnots });
+        route = normalizeRoute(fixed, { ...route.metadata, designSpeedKnots, vesselType, departureTimezoneOffsetHours });
         originalRoute = route;
         if (mapRenderer) mapRenderer.renderOriginalRoute(route);
     }
@@ -164,10 +174,13 @@
         if (!route || isAnalyzing) return;
         isAnalyzing = true;
         try {
-            // Strictly enforce the active designSpeedKnots
+            // Strictly enforce active designSpeedKnots, vesselType, departureTimezoneOffsetHours
             route = normalizeRoute(route.waypoints, {
                 ...route.metadata,
-                designSpeedKnots: Number(designSpeedKnots)
+                designSpeedKnots: Number(designSpeedKnots),
+                vesselType,
+                departureTimeUtc: route.metadata.departureTimeUtc || new Date().toISOString(),
+                departureTimezoneOffsetHours
             });
             originalAnalysis = await calculateRouteAnalysis(route, {
                 model: selectedModel,
@@ -234,12 +247,24 @@
         }
     }
 
-    function handleDepartureChanged(e: CustomEvent<{ departure: string }>) {
+    function handleVesselTypeChanged(e: CustomEvent<{ vesselType: string }>) {
+        vesselType = e.detail.vesselType;
+        if (route) {
+            route = normalizeRoute(route.waypoints, { ...route.metadata, vesselType });
+            if (originalAnalysis) {
+                runAnalysis();
+            }
+        }
+    }
+
+    function handleDepartureChanged(e: CustomEvent<{ departure: string; offset: number }>) {
         departureTimeUtc = e.detail.departure;
+        departureTimezoneOffsetHours = e.detail.offset !== undefined ? e.detail.offset : departureTimezoneOffsetHours;
         if (route) {
             route = normalizeRoute(route.waypoints, {
                 ...route.metadata,
-                departureTimeUtc: new Date(departureTimeUtc).toISOString()
+                departureTimeUtc,
+                departureTimezoneOffsetHours
             });
             if (originalAnalysis) {
                 runAnalysis();
@@ -379,12 +404,15 @@
                 {route}
                 {validation}
                 {designSpeedKnots}
+                {vesselType}
                 {departureTimeUtc}
+                {departureTimezoneOffsetHours}
                 {isAnalyzing}
                 on:routeLoaded={handleRouteLoaded}
                 on:autoFixRequested={handleAutoFix}
                 on:analyzeRequested={runAnalysis}
                 on:speedChanged={handleSpeedChanged}
+                on:vesselTypeChanged={handleVesselTypeChanged}
                 on:departureChanged={handleDepartureChanged}
             />
         {:else if activeTab === 'WEATHER'}

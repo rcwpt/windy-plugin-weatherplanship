@@ -31,6 +31,8 @@ export interface RouteMetadata {
     departurePort?: string;
     destinationPort?: string;
     departureTimeUtc: string; // ISO string
+    departureTimezoneOffsetHours?: number; // e.g. +7, +8, -5
+    vesselType?: string; // e.g. 'Container Vessel', 'Bulk Carrier'
     designSpeedKnots: number;
     format: 'RTZ' | 'ADC' | 'GPX' | 'CSV' | 'MANUAL';
     sourceFileName?: string;

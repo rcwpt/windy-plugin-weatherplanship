@@ -24,7 +24,8 @@ export async function calculateRouteAnalysis(
     const model = options.model || 'ecmwf';
     const cyclones = options.cyclones || [];
 
-    const { legPointsMap } = sampleRoutePoints(route, 20);
+    const stepNm = Math.max(30, Math.min(75, route.stats.totalDistanceNm / 45));
+    const { legPointsMap } = sampleRoutePoints(route, stepNm);
     const departureTimeMs = new Date(route.metadata.departureTimeUtc).getTime() || Date.now();
     let currentVesselTimeMs = departureTimeMs;
 

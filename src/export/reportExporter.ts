@@ -43,7 +43,7 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
     const nowUtc = new Date().toUTCString();
 
     const vesselName = escapeHtml(meta.routeName ? meta.routeName.split(' - ')[0] : 'M/V PACIFIC NAVIGATOR');
-    const vesselType = 'Container Vessel / Bulk Carrier (L: 299m, B: 48m, Draft: 13.5m)';
+    const vesselType = escapeHtml(meta.vesselType || 'Container Vessel');
     const voyageNum = 'VOY-2026/09-A';
 
     const depWp = analysis.route.waypoints[0];
@@ -51,6 +51,15 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
 
     const depPortName = escapeHtml(meta.departurePort || depWp.name || 'Departure Port');
     const arrPortName = escapeHtml(meta.destinationPort || arrWp.name || 'Destination Port');
+
+    // Local Departure Time with Timezone Offset
+    const depOffset = meta.departureTimezoneOffsetHours !== undefined ? meta.departureTimezoneOffsetHours : 7;
+    const depOffsetStr = (depOffset >= 0 ? '+' : '') + depOffset.toString() + ':00';
+    const depUtcDate = new Date(meta.departureTimeUtc || Date.now());
+    const depLocalMs = depUtcDate.getTime() + depOffset * 3600 * 1000;
+    const depLocalDate = new Date(depLocalMs);
+    const depLocalStr = !isNaN(depLocalDate.getTime()) ? `${depLocalDate.toISOString().slice(0, 10)} ${depLocalDate.toISOString().slice(11, 16)}` : '';
+    const depUtcStr = !isNaN(depUtcDate.getTime()) ? `${depUtcDate.toISOString().slice(0, 10)} ${depUtcDate.toISOString().slice(11, 16)} UTC` : '';
 
     const dtgNm = s.totalDistanceNm;
     const ttgHours = s.totalVoyageDurationHours;
@@ -789,8 +798,8 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
                             <span class="exec-val">${vesselName}</span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Vessel Type & Particulars:</span>
-                            <span class="exec-val">${vesselType}</span>
+                            <span class="exec-label">Vessel Type:</span>
+                            <span class="exec-val font-bold">${vesselType}</span>
                         </div>
                         <div class="exec-row">
                             <span class="exec-label">Voyage Number:</span>
@@ -804,15 +813,18 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
 
                     <div class="exec-card">
                         <div class="exec-row">
-                            <span class="exec-label">Departure Port (ETD):</span>
-                            <span class="exec-val">${depPortName} (${formatDegreesMinutes(depWp.lat, true)}, ${formatDegreesMinutes(depWp.lon, false)})</span>
+                            <span class="exec-label">Departure (ETD):</span>
+                            <span class="exec-val font-mono" style="font-size:9.5px;">
+                                ${depPortName}<br>
+                                <span style="color:#0284c7; font-weight:bold;">${depLocalStr} (UTC${depOffsetStr} LT)</span> &bull; <span style="color:#64748b;">${depUtcStr}</span>
+                            </span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Arrival Port (ETA):</span>
+                            <span class="exec-label">Destination Port:</span>
                             <span class="exec-val">${arrPortName} (${formatDegreesMinutes(arrWp.lat, true)}, ${formatDegreesMinutes(arrWp.lon, false)})</span>
                         </div>
                         <div class="exec-row">
-                            <span class="exec-label">Dynamic Weather ETA (UTC):</span>
+                            <span class="exec-label">Dynamic Weather ETA:</span>
                             <span class="exec-val font-mono" style="color:#0284c7;">${s.weatherAdjustedEtaUtc}</span>
                         </div>
                         <div class="exec-row">

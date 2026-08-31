@@ -7,7 +7,9 @@
     export let route: NormalizedRoute | null = null;
     export let validation: ValidationReport | null = null;
     export let designSpeedKnots: number = 13.5;
+    export let vesselType: string = 'Container Vessel';
     export let departureTimeUtc: string = new Date().toISOString().slice(0, 16);
+    export let departureTimezoneOffsetHours: number = 7; // Default UTC+7 (WIB / Jakarta)
     export let isAnalyzing: boolean = false;
 
     const dispatch = createEventDispatcher();
@@ -16,6 +18,43 @@
     let importError: string = '';
     let manualInputText: string = '';
     let showManualModal: boolean = false;
+
+    // Local Departure Time string (YYYY-MM-DDTHH:mm) computed from UTC and offset
+    let localDepartureTime: string = computeLocalTimeStr(departureTimeUtc, departureTimezoneOffsetHours);
+
+    function computeLocalTimeStr(utcIso: string, offsetHours: number): string {
+        try {
+            const d = new Date(utcIso.includes('Z') ? utcIso : `${utcIso}Z`);
+            const localMs = d.getTime() + offsetHours * 3600 * 1000;
+            const localDate = new Date(localMs);
+            return localDate.toISOString().slice(0, 16);
+        } catch {
+            return new Date().toISOString().slice(0, 16);
+        }
+    }
+
+    function computeUtcFromLocal(localStr: string, offsetHours: number): string {
+        try {
+            const [datePart, timePart] = localStr.split('T');
+            const [year, month, day] = datePart.split('-').map(Number);
+            const [hours, minutes] = timePart.split(':').map(Number);
+            const localUtcMs = Date.UTC(year, month - 1, day, hours, minutes);
+            const trueUtcMs = localUtcMs - offsetHours * 3600 * 1000;
+            return new Date(trueUtcMs).toISOString();
+        } catch {
+            return new Date().toISOString();
+        }
+    }
+
+    $: calculatedUtcDisplay = (() => {
+        try {
+            const iso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
+            const d = new Date(iso);
+            return `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
+        } catch {
+            return '—';
+        }
+    })();
 
     // Built-in commercial route presets for quick evaluation
     const PRESET_ROUTES = [
@@ -74,13 +113,16 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
     function processImport(content: string, fileName: string = 'imported_route') {
         importError = '';
+        const utcIso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
         const res = importRouteData(content, fileName, {
             designSpeedKnots,
-            departureTimeUtc: new Date(departureTimeUtc).toISOString(),
+            departureTimeUtc: utcIso,
             autoFix: false
         });
 
         if (res.success && res.route) {
+            res.route.metadata.vesselType = vesselType;
+            res.route.metadata.departureTimezoneOffsetHours = departureTimezoneOffsetHours;
             dispatch('routeLoaded', { route: res.route, validation: res.validation });
         } else {
             importError = res.error || 'Failed to import route.';
@@ -97,11 +139,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
     }
 
     function handleSpeedChange() {
-        dispatch('speedChanged', { speed: designSpeedKnots });
+        dispatch('speedChanged', { speed: Number(designSpeedKnots) });
+    }
+
+    function handleVesselTypeChange() {
+        dispatch('vesselTypeChanged', { vesselType });
     }
 
     function handleDepartureChange() {
-        dispatch('departureChanged', { departure: departureTimeUtc });
+        const utcIso = computeUtcFromLocal(localDepartureTime, departureTimezoneOffsetHours);
+        departureTimeUtc = utcIso;
+        dispatch('departureChanged', { departure: departureTimeUtc, offset: Number(departureTimezoneOffsetHours) });
     }
 </script>
 
@@ -171,21 +219,66 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
     {#if route}
         <div class="section-card">
-            <div class="card-title">⚙️ 2. VESSEL DESIGN SPEED & DEPARTURE</div>
+            <div class="card-title">⚙️ 2. VESSEL CONFIGURATION & DEPARTURE SCHEDULE</div>
             
-            <div class="form-row">
+            <div class="form-row" style="margin-bottom: 10px;">
                 <div class="form-group">
-                    <label for="speed-input">Design Speed (Knots):</label>
-                    <div class="input-with-unit">
-                        <input id="speed-input" type="number" step="0.25" min="1" max="40" bind:value={designSpeedKnots} on:input={handleSpeedChange} />
-                        <span class="unit-badge">kn</span>
-                    </div>
+                    <label for="vessel-type-select">Vessel Type:</label>
+                    <select id="vessel-type-select" bind:value={vesselType} on:change={handleVesselTypeChange}>
+                        <option value="Container Vessel">Container Vessel</option>
+                        <option value="Bulk Carrier">Bulk Carrier</option>
+                        <option value="Oil / Chemical Tanker">Oil / Chemical Tanker</option>
+                        <option value="LNG / LPG Gas Carrier">LNG / LPG Gas Carrier</option>
+                        <option value="General Cargo Ship">General Cargo Ship</option>
+                        <option value="Ro-Ro / Vehicle Carrier">Ro-Ro / Vehicle Carrier</option>
+                        <option value="Tug / Offshore Supply Vessel">Tug / Offshore Supply Vessel</option>
+                        <option value="Passenger / Cruise Ship">Passenger / Cruise Ship</option>
+                        <option value="Yacht / Sailing Vessel">Yacht / Sailing Vessel</option>
+                        <option value="Naval / Patrol Vessel">Naval / Patrol Vessel</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="departure-input">Departure Time (UTC):</label>
-                    <input id="departure-input" type="datetime-local" bind:value={departureTimeUtc} on:change={handleDepartureChange} />
+                    <label for="speed-input">Design Speed (Knots):</label>
+                    <div class="input-with-unit">
+                        <input id="speed-input" type="number" step="0.25" min="1" max="40" bind:value={designSpeedKnots} on:input={handleSpeedChange} on:change={handleSpeedChange} />
+                        <span class="unit-badge">kn</span>
+                    </div>
                 </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="departure-input">Local Departure Time (LT):</label>
+                    <input id="departure-input" type="datetime-local" bind:value={localDepartureTime} on:change={handleDepartureChange} />
+                </div>
+
+                <div class="form-group">
+                    <label for="tz-select">Departure Timezone Offset:</label>
+                    <select id="tz-select" bind:value={departureTimezoneOffsetHours} on:change={handleDepartureChange}>
+                        <option value={7}>UTC +07:00 (WIB / Jakarta / Bangkok)</option>
+                        <option value={8}>UTC +08:00 (WITA / Singapore / Shanghai / Manila)</option>
+                        <option value={9}>UTC +09:00 (WIT / Tokyo / Seoul)</option>
+                        <option value={0}>UTC +00:00 (GMT / London / Zulu)</option>
+                        <option value={1}>UTC +01:00 (CET / Rotterdam / Hamburg)</option>
+                        <option value={2}>UTC +02:00 (EET / Suez / Athens)</option>
+                        <option value={3}>UTC +03:00 (MSK / Jeddah / Red Sea)</option>
+                        <option value={4}>UTC +04:00 (GST / Dubai / Oman)</option>
+                        <option value={5.5}>UTC +05:30 (IST / Mumbai / Colombo)</option>
+                        <option value={-5}>UTC -05:00 (EST / New York / Panama)</option>
+                        <option value={-6}>UTC -06:00 (CST / Houston / Gulf of Mexico)</option>
+                        <option value={-8}>UTC -08:00 (PST / Los Angeles / San Francisco)</option>
+                        <option value={-4}>UTC -04:00 (AST / Caribbean)</option>
+                        <option value={-3}>UTC -03:00 (BRT / Santos / Buenos Aires)</option>
+                        <option value={10}>UTC +10:00 (AEST / Sydney / Melbourne)</option>
+                        <option value={12}>UTC +12:00 (NZST / Auckland)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="schedule-summary-badge">
+                <div>🕒 <strong>Field Local Time:</strong> {localDepartureTime.replace('T', ' ')} (UTC{departureTimezoneOffsetHours >= 0 ? '+' : ''}{departureTimezoneOffsetHours}:00)</div>
+                <div>🌐 <strong>Calculated UTC:</strong> {calculatedUtcDisplay}</div>
             </div>
         </div>
 
@@ -213,6 +306,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
             <div class="route-header-info">
                 <div><strong>Route:</strong> {route.metadata.routeName}</div>
+                <div><strong>Vessel Type:</strong> {vesselType} &bull; <strong>Design Speed:</strong> {designSpeedKnots} kn</div>
                 <div><strong>From:</strong> {route.metadata.departurePort || route.waypoints[0].name}</div>
                 <div><strong>To:</strong> {route.metadata.destinationPort || route.waypoints[route.waypoints.length - 1].name}</div>
             </div>
@@ -290,10 +384,12 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group label { font-size: 11px; color: #94a3b8; font-weight: 600; }
-    .form-group input { background: #0f172a; border: 1px solid #334155; color: #ffffff; padding: 6px 10px; border-radius: 4px; font-size: 12px; }
+    .form-group input, .form-group select { background: #0f172a; border: 1px solid #334155; color: #ffffff; padding: 6px 10px; border-radius: 4px; font-size: 12px; outline: none; }
+    .form-group select:focus, .form-group input:focus { border-color: #38bdf8; }
     .input-with-unit { position: relative; display: flex; align-items: center; }
     .input-with-unit input { width: 100%; }
     .unit-badge { position: absolute; right: 10px; font-size: 11px; color: #64748b; font-weight: 700; }
+    .schedule-summary-badge { margin-top: 10px; background: #0f172a; border: 1px solid #1e293b; border-left: 3px solid #38bdf8; border-radius: 4px; padding: 8px 10px; font-size: 11px; color: #cbd5e1; display: flex; flex-direction: column; gap: 3px; font-family: monospace; }
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 6px; padding: 8px; text-align: center; }
     .stat-label { font-size: 10px; color: #64748b; text-transform: uppercase; }
