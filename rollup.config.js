@@ -76,7 +76,8 @@ export default [
             sourcemap: true,
             globals: {
                 leaflet: 'L',
-                '@windy/map': '{ map: window.map, whenMapInitialized: (cb) => cb(window.map) }'
+                '@windy/map': '{ map: window.map, whenMapInitialized: (cb) => cb(window.map) }',
+                '@windy/fetch': '({ getPointForecastData: null })'
             }
         },
         external: (id) => id.startsWith('@windy/') || id === 'leaflet',

@@ -11,6 +11,17 @@ import { getMaxRiskLevel } from '../hazards/riskScoring';
 import { formatUtcDateTime, formatIsoUtc } from '../utils/time';
 import { calculateInitialBearingDeg } from '../utils/geo';
 
+function circularMeanDeg(angles: number[]): number {
+    if (!angles.length) return 0;
+    let sumSin = 0, sumCos = 0;
+    for (const a of angles) {
+        const rad = a * Math.PI / 180;
+        sumSin += Math.sin(rad);
+        sumCos += Math.cos(rad);
+    }
+    return Number(((Math.atan2(sumSin, sumCos) * 180 / Math.PI + 360) % 360).toFixed(1));
+}
+
 export async function calculateRouteAnalysis(
     route: NormalizedRoute,
     options: {
@@ -97,14 +108,27 @@ export async function calculateRouteAnalysis(
             const speedRes = calculateSpeedEffect(bearing, weather, profile, route.metadata.designSpeedKnots);
             const sog = Math.max(1.0, speedRes.estimatedSogKnots);
             const stepHours = stepDist / sog;
+            const designSpeed = route.metadata.designSpeedKnots || 13.5;
+            const designStepHours = stepDist / designSpeed;
 
+            // Decompose real-time delta hours across current, wind, and wave+swell
+            const stwNoCurr = Math.max(1.0, speedRes.speedThroughWaterKnots);
+            const currDeltaHrs = (stepDist / sog) - (stepDist / stwNoCurr); // negative = gain (saved time), positive = delay
+            const stwDeltaHrs = (stepDist / stwNoCurr) - designStepHours;
+            const totalPenalty = speedRes.windPenaltyKnots + speedRes.wavePenaltyKnots + speedRes.swellPenaltyKnots;
+            if (totalPenalty > 0) {
+                netWindHours += stwDeltaHrs * (speedRes.windPenaltyKnots / totalPenalty);
+                netWaveHours += stwDeltaHrs * ((speedRes.wavePenaltyKnots + speedRes.swellPenaltyKnots) / totalPenalty);
+            }
+            netCurrentHours += currDeltaHrs;
+
+            const sampleTimeMs = currentVesselTimeMs;
             // Advance vessel timeline forward
             currentVesselTimeMs += stepHours * 3600 * 1000;
             legTravelHours += stepHours;
             totalDurationHours += stepHours;
             legCumDist += stepDist;
 
-            const designStepHours = stepDist / (route.metadata.designSpeedKnots || 13.5);
             totalDesignDurationHours += designStepHours;
 
             // Aggregate metrics
@@ -134,7 +158,7 @@ export async function calculateRouteAnalysis(
                 lat: p1.lat,
                 lon: p1.lon,
                 distanceAlongLegNm: p1.distanceAlongLegNm,
-                timeUtc: currentVesselTimeMs,
+                timeUtc: sampleTimeMs,
                 weather,
                 speedResult: speedRes,
                 travelDurationHours: Number(stepHours.toFixed(2)),
@@ -146,6 +170,7 @@ export async function calculateRouteAnalysis(
         const legRisks = legSubAnalyses.map(s => s.risk);
         const legHighestRisk = getMaxRiskLevel(legRisks);
 
+        const weightedAvgSog = legTravelHours > 0 ? (legCumDist / legTravelHours) : (route.metadata.designSpeedKnots || 13.5);
         legsAnalysis.push({
             legIndex: leg.index,
             from: leg.from,
@@ -157,17 +182,17 @@ export async function calculateRouteAnalysis(
             travelDurationHours: Number(legTravelHours.toFixed(2)),
             designSpeedKnots: route.metadata.designSpeedKnots || 13.5,
             avgSpeedThroughWaterKnots: Number((sumStw / subCount).toFixed(2)),
-            avgEstimatedSogKnots: Number((sumSog / subCount).toFixed(2)),
+            avgEstimatedSogKnots: Number(weightedAvgSog.toFixed(2)),
             avgCurrentEffectKnots: Number((sumCurrent / subCount).toFixed(2)),
             avgWindPenaltyKnots: Number((sumWindLoss / subCount).toFixed(2)),
             avgWavePenaltyKnots: Number((sumWaveLoss / subCount).toFixed(2)),
             avgSwellPenaltyKnots: Number((sumSwellLoss / subCount).toFixed(2)),
             avgWindSpeedKnots: Number((sumWindSpeed / subCount).toFixed(1)),
             maxWindSpeedKnots: Number(legMaxWind.toFixed(1)),
-            dominantWindDirDeg: legSubAnalyses[0]?.weather.windDirectionDeg || 0,
+            dominantWindDirDeg: circularMeanDeg(legSubAnalyses.map(s => s.weather.windDirectionDeg)),
             avgWaveHeightM: Number((sumWaveHeight / subCount).toFixed(2)),
             maxWaveHeightM: Number(legMaxWave.toFixed(2)),
-            dominantWaveDirDeg: legSubAnalyses[0]?.weather.waveDirectionDeg || 0,
+            dominantWaveDirDeg: circularMeanDeg(legSubAnalyses.map(s => s.weather.waveDirectionDeg)),
             avgSwellHeightM: Number((sumSwellHeight / subCount).toFixed(2)),
             avgCurrentSpeedKnots: Number((sumCurrentSpeed / subCount).toFixed(2)),
             highestRisk: legHighestRisk,

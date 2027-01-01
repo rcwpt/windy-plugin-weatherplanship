@@ -1,4 +1,4 @@
-(function (map) {
+(function (fetch$1, map) {
 	'use strict';
 
 	/** @returns {void} */
@@ -1017,6 +1017,593 @@
 	if (typeof window !== 'undefined')
 		// @ts-ignore
 		(window.__svelte || (window.__svelte = { v: new Set() })).v.add(PUBLIC_VERSION);
+
+	class ForecastCache {
+	    cache = new Map();
+	    maxEntries;
+	    ttlMs;
+	    hits = 0;
+	    misses = 0;
+	    constructor(maxEntries = 5000, ttlMinutes = 60) {
+	        this.maxEntries = maxEntries;
+	        this.ttlMs = ttlMinutes * 60 * 1000;
+	    }
+	    makeKey(p) {
+	        // Grid resolution for caching: ~0.1 deg (~6 NM) and 1 hour time bucket
+	        const roundedLat = (Math.round(p.lat * 10) / 10).toFixed(1);
+	        const roundedLon = (Math.round(p.lon * 10) / 10).toFixed(1);
+	        const hourBucket = Math.floor(p.timeUtc / (3600 * 1000));
+	        return `${p.model}:${roundedLat}:${roundedLon}:${hourBucket}`;
+	    }
+	    get(params) {
+	        const key = this.makeKey(params);
+	        const entry = this.cache.get(key);
+	        if (!entry) {
+	            this.misses++;
+	            return null;
+	        }
+	        if (Date.now() > entry.expiresAt) {
+	            this.cache.delete(key);
+	            this.misses++;
+	            return null;
+	        }
+	        this.hits++;
+	        return entry.sample;
+	    }
+	    set(params, sample) {
+	        if (this.cache.size >= this.maxEntries) {
+	            // Evict oldest item
+	            const firstKey = this.cache.keys().next().value;
+	            if (firstKey)
+	                this.cache.delete(firstKey);
+	        }
+	        const key = this.makeKey(params);
+	        this.cache.set(key, {
+	            sample,
+	            expiresAt: Date.now() + this.ttlMs
+	        });
+	    }
+	    clear() {
+	        this.cache.clear();
+	        this.hits = 0;
+	        this.misses = 0;
+	    }
+	    getStats() {
+	        return {
+	            hits: this.hits,
+	            misses: this.misses,
+	            size: this.cache.size,
+	            requestsSaved: this.hits
+	        };
+	    }
+	}
+	const globalForecastCache = new ForecastCache();
+
+	/**
+	 * Marine Time & UTC formatting utilities.
+	 */
+	function formatUtcDateTime(dateOrTimestamp) {
+	    const d = new Date(dateOrTimestamp);
+	    if (isNaN(d.getTime()))
+	        return 'Invalid Date';
+	    const pad = (n) => n.toString().padStart(2, '0');
+	    const day = pad(d.getUTCDate());
+	    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	    const mon = months[d.getUTCMonth()];
+	    const year = d.getUTCFullYear();
+	    const hours = pad(d.getUTCHours());
+	    const mins = pad(d.getUTCMinutes());
+	    return `${day} ${mon} ${year} ${hours}:${mins} UTC`;
+	}
+	function formatIsoUtc(date) {
+	    return date.toISOString();
+	}
+	function formatDurationHours(hours) {
+	    if (hours < 0)
+	        hours = 0;
+	    const totalMinutes = Math.round(hours * 60);
+	    const days = Math.floor(totalMinutes / (24 * 60));
+	    const remMins = totalMinutes % (24 * 60);
+	    const hrs = Math.floor(remMins / 60);
+	    const mins = remMins % 60;
+	    const parts = [];
+	    if (days > 0)
+	        parts.push(`${days}d`);
+	    parts.push(`${hrs.toString().padStart(2, '0')}h`);
+	    parts.push(`${mins.toString().padStart(2, '0')}m`);
+	    return parts.join(' ');
+	}
+	function formatDelayHours(diffHours) {
+	    const sign = diffHours >= 0 ? '+' : '-';
+	    const absHours = Math.abs(diffHours);
+	    const totalMinutes = Math.round(absHours * 60);
+	    const hrs = Math.floor(totalMinutes / 60);
+	    const mins = totalMinutes % 60;
+	    return `${sign}${hrs.toString().padStart(2, '0')}h ${mins.toString().padStart(2, '0')}m`;
+	}
+
+	function formatDegreesMinutes(latOrLon, isLatitude) {
+	    const dir = isLatitude ? (latOrLon >= 0 ? 'N' : 'S') : (latOrLon >= 0 ? 'E' : 'W');
+	    const absVal = Math.abs(latOrLon);
+	    const degrees = Math.floor(absVal);
+	    const minutes = (absVal - degrees) * 60;
+	    const degStr = isLatitude ? degrees.toString().padStart(2, '0') : degrees.toString().padStart(3, '0');
+	    return `${degStr}° ${minutes.toFixed(3).padStart(6, '0')}' ${dir}`;
+	}
+	function getBeaufortScale(windSpeedKnots) {
+	    if (windSpeedKnots < 1)
+	        return { scale: 0, description: 'Calm' };
+	    if (windSpeedKnots < 4)
+	        return { scale: 1, description: 'Light air' };
+	    if (windSpeedKnots < 7)
+	        return { scale: 2, description: 'Light breeze' };
+	    if (windSpeedKnots < 11)
+	        return { scale: 3, description: 'Gentle breeze' };
+	    if (windSpeedKnots < 17)
+	        return { scale: 4, description: 'Moderate breeze' };
+	    if (windSpeedKnots < 22)
+	        return { scale: 5, description: 'Fresh breeze' };
+	    if (windSpeedKnots < 28)
+	        return { scale: 6, description: 'Strong breeze' };
+	    if (windSpeedKnots < 34)
+	        return { scale: 7, description: 'Near gale' };
+	    if (windSpeedKnots < 41)
+	        return { scale: 8, description: 'Gale' };
+	    if (windSpeedKnots < 48)
+	        return { scale: 9, description: 'Strong gale' };
+	    if (windSpeedKnots < 56)
+	        return { scale: 10, description: 'Storm' };
+	    if (windSpeedKnots < 64)
+	        return { scale: 11, description: 'Violent storm' };
+	    return { scale: 12, description: 'Hurricane force' };
+	}
+
+	let registeredWindyFetcher = null;
+	/**
+	 * Registers the official `@windy/fetch` `getPointForecastData` function from plugin.svelte
+	 * so standalone IIFE builds remain free of unresolved `@windy/*` runtime imports.
+	 */
+	function registerWindyFetcher(fn) {
+	    registeredWindyFetcher = fn;
+	}
+	// Grid-level full timeseries caches (0.5° grid, 30 min TTL) to prevent redundant requests on multi-day voyages
+	const GRID_TTL_MS = 30 * 60 * 1000;
+	const windySeriesCache = new Map();
+	const openMeteoGridCache = new Map();
+	function gridKey(prefix, lat, lon, model) {
+	    const gLat = (Math.round(lat * 2) / 2).toFixed(1);
+	    const gLon = (Math.round(lon * 2) / 2).toFixed(1);
+	    return `${prefix}:${model}:${gLat}:${gLon}`;
+	}
+	function toMs(ts) {
+	    return ts < 1e12 ? ts * 1000 : ts;
+	}
+	/**
+	 * Linearly interpolates a numeric array against sorted ms timestamps.
+	 */
+	function interpScalar(tsMs, arr, targetMs) {
+	    if (!Array.isArray(arr) || arr.length === 0 || tsMs.length === 0) {
+	        return { val: null, interpolated: false };
+	    }
+	    const len = Math.min(tsMs.length, arr.length);
+	    if (len === 0)
+	        return { val: null, interpolated: false };
+	    // Clamp to nearest valid sample if outside forecast range
+	    if (targetMs <= tsMs[0]) {
+	        const v = Number(arr[0]);
+	        return { val: isFinite(v) && arr[0] !== null ? v : null, interpolated: false };
+	    }
+	    if (targetMs >= tsMs[len - 1]) {
+	        const v = Number(arr[len - 1]);
+	        return { val: isFinite(v) && arr[len - 1] !== null ? v : null, interpolated: false };
+	    }
+	    let hi = 1;
+	    while (hi < len && tsMs[hi] < targetMs)
+	        hi++;
+	    const lo = hi - 1;
+	    const t0 = tsMs[lo], t1 = tsMs[hi];
+	    const v0 = arr[lo], v1 = arr[hi];
+	    const n0 = v0 === null || v0 === undefined ? NaN : Number(v0);
+	    const n1 = v1 === null || v1 === undefined ? NaN : Number(v1);
+	    if (!isFinite(n0) && !isFinite(n1))
+	        return { val: null, interpolated: false };
+	    if (!isFinite(n0))
+	        return { val: n1, interpolated: true };
+	    if (!isFinite(n1))
+	        return { val: n0, interpolated: true };
+	    if (t1 === t0)
+	        return { val: n0, interpolated: false };
+	    const frac = (targetMs - t0) / (t1 - t0);
+	    return { val: n0 + (n1 - n0) * frac, interpolated: frac > 0.001 && frac < 0.999 };
+	}
+	/**
+	 * Vector-safe interpolation for meteorological/oceanographic direction angles (avoids 359° -> 1° wrap errors).
+	 */
+	function interpAngleDeg(tsMs, arr, targetMs) {
+	    if (!Array.isArray(arr) || arr.length === 0 || tsMs.length === 0)
+	        return null;
+	    const sinArr = arr.map(v => (v === null || v === undefined || !isFinite(Number(v))) ? null : Math.sin(Number(v) * Math.PI / 180));
+	    const cosArr = arr.map(v => (v === null || v === undefined || !isFinite(Number(v))) ? null : Math.cos(Number(v) * Math.PI / 180));
+	    const s = interpScalar(tsMs, sinArr, targetMs).val;
+	    const c = interpScalar(tsMs, cosArr, targetMs).val;
+	    if (s === null || c === null)
+	        return null;
+	    return (Math.atan2(s, c) * 180 / Math.PI + 360) % 360;
+	}
+	function getArray(data, keys) {
+	    if (!data)
+	        return undefined;
+	    for (const k of keys) {
+	        if (Array.isArray(data[k]))
+	            return data[k];
+	    }
+	    return undefined;
+	}
+	async function fetchWindySeriesCached(fetcher, model, lat, lon) {
+	    const key = gridKey('windy', lat, lon, model);
+	    const hit = windySeriesCache.get(key);
+	    if (hit && Date.now() < hit.expiresAt)
+	        return hit.payload;
+	    try {
+	        const res = await fetcher(model, { lat, lon });
+	        const payload = res?.data || res;
+	        if (payload && Array.isArray(payload.ts) && payload.ts.length > 0) {
+	            windySeriesCache.set(key, { payload, expiresAt: Date.now() + GRID_TTL_MS });
+	            return payload;
+	        }
+	    }
+	    catch {
+	        // Fallback handled by caller
+	    }
+	    return null;
+	}
+	/**
+	 * Retrieves marine weather parameters for a specific coordinate and time.
+	 * Priority:
+	 *  1. Official Windy `@windy/fetch` timeseries (wind + waves models, linearly interpolated)
+	 *  2. Live Open-Meteo Marine + Atmospheric hourly forecast (cached full horizon, 8s timeout)
+	 *  3. Explicit low-confidence simulated oceanic fallback (only when offline / tests)
+	 */
+	async function fetchPointWeather(options) {
+	    const { lat, lon, timeUtc } = options;
+	    const model = options.model || 'ecmwf';
+	    const useCache = options.useCache !== false;
+	    if (useCache) {
+	        const gridLat = Math.round(lat * 2) / 2;
+	        const gridLon = Math.round(lon * 2) / 2;
+	        const cached = globalForecastCache.get({ model, lat: gridLat, lon: gridLon, timeUtc });
+	        if (cached)
+	            return { ...cached, lat, lon, timeUtc, formattedTimeUtc: formatUtcDateTime(timeUtc) };
+	    }
+	    let sample = null;
+	    // 1. Official Windy Runtime API (via injected @windy/fetch or global W.fetch)
+	    const runtimeFetcher = registeredWindyFetcher ||
+	        (typeof window !== 'undefined' && window.W?.fetch?.getPointForecastData
+	            ? ((m, p) => window.W.fetch.getPointForecastData(m, p))
+	            : null);
+	    if (runtimeFetcher) {
+	        const atmoModel = model === 'auto' || model === 'ecmwfWaves' ? 'ecmwf' : (model === 'gfsWaves' ? 'gfs' : model);
+	        const waveModel = atmoModel === 'gfs' ? 'gfsWaves' : 'ecmwfWaves';
+	        const [atmoData, waveData] = await Promise.all([
+	            fetchWindySeriesCached(runtimeFetcher, atmoModel, lat, lon),
+	            fetchWindySeriesCached(runtimeFetcher, waveModel, lat, lon),
+	        ]);
+	        if (atmoData || waveData) {
+	            sample = parseWindyPointForecast(atmoData, waveData, lat, lon, timeUtc, model);
+	        }
+	    }
+	    // 2. Live Open-Meteo Marine + Weather API (standalone mode OR supplement when Windy lacks currents/waves)
+	    const needsOpenMeteo = !sample || sample.currentSpeedKnots === 0 && sample.sourceName === 'Windy';
+	    if (needsOpenMeteo && typeof window !== 'undefined' && typeof window.fetch === 'function') {
+	        try {
+	            const key = gridKey('om', lat, lon, 'default');
+	            let entry = openMeteoGridCache.get(key);
+	            if (!entry || Date.now() >= entry.expiresAt) {
+	                const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&forecast_days=10&timezone=GMT`;
+	                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m&forecast_days=16&wind_speed_unit=kn&timezone=GMT`;
+	                const fetchWithTimeout = (url) => {
+	                    const signal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+	                        ? AbortSignal.timeout(8000)
+	                        : undefined;
+	                    return fetch(url, signal ? { signal } : undefined).then(r => r.ok ? r.json() : null).catch(() => null);
+	                };
+	                const [marineRes, weatherRes] = await Promise.all([
+	                    fetchWithTimeout(marineUrl),
+	                    fetchWithTimeout(weatherUrl),
+	                ]);
+	                if (marineRes?.hourly || weatherRes?.hourly) {
+	                    entry = { marine: marineRes, weather: weatherRes, expiresAt: Date.now() + GRID_TTL_MS };
+	                    openMeteoGridCache.set(key, entry);
+	                }
+	            }
+	            if (entry) {
+	                const omSample = parseOpenMeteoResponse(entry.marine, entry.weather, lat, lon, timeUtc, model);
+	                if (!sample) {
+	                    sample = omSample;
+	                }
+	                else {
+	                    // Merge live ocean currents / missing waves from Open-Meteo into Windy sample
+	                    if (omSample.currentSpeedKnots > 0) {
+	                        sample.currentSpeedKnots = omSample.currentSpeedKnots;
+	                        sample.currentDirectionDeg = omSample.currentDirectionDeg;
+	                        sample.sourceName = `${sample.sourceName} + Open-Meteo Currents`;
+	                    }
+	                    if (!sample.waveHeightM && omSample.waveHeightM > 0) {
+	                        sample.waveHeightM = omSample.waveHeightM;
+	                        sample.waveDirectionDeg = omSample.waveDirectionDeg;
+	                        sample.wavePeriodSec = omSample.wavePeriodSec;
+	                    }
+	                    if (!sample.swellHeightM && omSample.swellHeightM > 0) {
+	                        sample.swellHeightM = omSample.swellHeightM;
+	                        sample.swellDirectionDeg = omSample.swellDirectionDeg;
+	                        sample.swellPeriodSec = omSample.swellPeriodSec;
+	                    }
+	                }
+	            }
+	        }
+	        catch {
+	            // Leave sample as-is or fall through to explicit simulated fallback
+	        }
+	    }
+	    // 3. Offline / Vitest Fallback — explicitly tagged as simulated & LOW confidence
+	    if (!sample) {
+	        sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
+	    }
+	    if (useCache) {
+	        const gridLat = Math.round(lat * 2) / 2;
+	        const gridLon = Math.round(lon * 2) / 2;
+	        globalForecastCache.set({ model, lat: gridLat, lon: gridLon, timeUtc }, sample);
+	    }
+	    return sample;
+	}
+	/**
+	 * Parses Windy `@windy/fetch` atmospheric + wave timeseries using timestamp-accurate
+	 * linear scalar interpolation and vector-safe angle interpolation.
+	 */
+	function parseWindyPointForecast(atmoRaw, waveRaw, lat, lon, timeUtc, model) {
+	    const atmo = atmoRaw?.data || atmoRaw || null;
+	    const wave = waveRaw?.data || waveRaw || null;
+	    const atmoTs = Array.isArray(atmo?.ts) ? atmo.ts.map(toMs) : [];
+	    const waveTs = Array.isArray(wave?.ts) ? wave.ts.map(toMs) : [];
+	    // Wind vector interpolation (m/s -> knots)
+	    let windSpeedKnots = 0;
+	    let windDirectionDeg = 0;
+	    let isInterpolated = false;
+	    const uArr = getArray(atmo, ['wind_u-surface', 'wind_u']);
+	    const vArr = getArray(atmo, ['wind_v-surface', 'wind_v']);
+	    if (atmoTs.length > 0 && uArr && vArr) {
+	        const ui = interpScalar(atmoTs, uArr, timeUtc);
+	        const vi = interpScalar(atmoTs, vArr, timeUtc);
+	        if (ui.val !== null && vi.val !== null) {
+	            const speedMs = Math.hypot(ui.val, vi.val);
+	            windSpeedKnots = speedMs * 1.943844;
+	            windDirectionDeg = (Math.atan2(-ui.val, -vi.val) * 180 / Math.PI + 360) % 360;
+	            isInterpolated = ui.interpolated || vi.interpolated;
+	        }
+	    }
+	    const gustArr = getArray(atmo, ['gust-surface', 'gust']);
+	    const gustVal = gustArr && atmoTs.length > 0 ? interpScalar(atmoTs, gustArr, timeUtc).val : null;
+	    const pressArr = getArray(atmo, ['pressure-surface', 'pressure']);
+	    const pressVal = pressArr && atmoTs.length > 0 ? interpScalar(atmoTs, pressArr, timeUtc).val : null;
+	    const tempArr = getArray(atmo, ['temp-surface', 'temp']);
+	    const tempVal = tempArr && atmoTs.length > 0 ? interpScalar(atmoTs, tempArr, timeUtc).val : null;
+	    // Waves & Swell (prefer wave model payload, fallback to atmo payload)
+	    const wSrc = waveTs.length > 0 ? wave : atmo;
+	    const wTs = waveTs.length > 0 ? waveTs : atmoTs;
+	    const wH = interpScalar(wTs, getArray(wSrc, ['waves_height-surface', 'waves-surface', 'waves_height', 'waves']), timeUtc);
+	    const wDir = interpAngleDeg(wTs, getArray(wSrc, ['waves_direction-surface', 'waves_direction']), timeUtc);
+	    const wPer = interpScalar(wTs, getArray(wSrc, ['waves_period-surface', 'waves_period']), timeUtc);
+	    const swH = interpScalar(wTs, getArray(wSrc, ['swell1_height-surface', 'swell_height-surface', 'swell1_height', 'swell']), timeUtc);
+	    const swDir = interpAngleDeg(wTs, getArray(wSrc, ['swell1_direction-surface', 'swell_direction-surface', 'swell1_direction']), timeUtc);
+	    const swPer = interpScalar(wTs, getArray(wSrc, ['swell1_period-surface', 'swell_period-surface', 'swell1_period']), timeUtc);
+	    // Optional ocean currents if Windy payload provides them
+	    const cuArr = getArray(wSrc, ['current_u-surface', 'current_u']) || getArray(atmo, ['current_u-surface', 'current_u']);
+	    const cvArr = getArray(wSrc, ['current_v-surface', 'current_v']) || getArray(atmo, ['current_v-surface', 'current_v']);
+	    const cTs = getArray(wSrc, ['current_u-surface', 'current_u']) ? wTs : atmoTs;
+	    let currentSpeedKnots = 0;
+	    let currentDirectionDeg = 0;
+	    if (cuArr && cvArr && cTs.length > 0) {
+	        const cu = interpScalar(cTs, cuArr, timeUtc).val;
+	        const cv = interpScalar(cTs, cvArr, timeUtc).val;
+	        if (cu !== null && cv !== null) {
+	            currentSpeedKnots = Math.hypot(cu, cv) * 1.943844;
+	            currentDirectionDeg = (Math.atan2(cu, cv) * 180 / Math.PI + 360) % 360; // TOWARDS
+	        }
+	    }
+	    const waveHeightM = wH.val !== null ? Math.max(0, wH.val) : 0;
+	    const waveDirectionDeg = wDir !== null ? wDir : windDirectionDeg;
+	    const wavePeriodSec = wPer.val !== null ? Math.max(1, wPer.val) : (waveHeightM > 0 ? Math.max(4.0, 3.2 * Math.pow(waveHeightM, 0.45)) : 0);
+	    const swellHeightM = swH.val !== null ? Math.max(0, swH.val) : 0;
+	    const swellDirectionDeg = swDir !== null ? swDir : waveDirectionDeg;
+	    const swellPeriodSec = swPer.val !== null ? Math.max(1, swPer.val) : 0;
+	    const hoursAhead = (timeUtc - Date.now()) / (3600 * 1000);
+	    const confidenceLevel = hoursAhead <= 72 ? 'HIGH' : (hoursAhead <= 168 ? 'MODERATE' : 'LOW');
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        windGustKnots: gustVal !== null ? Number((gustVal * 1.943844).toFixed(1)) : undefined,
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        airPressureHpa: pressVal !== null ? Number((pressVal > 2000 ? pressVal / 100 : pressVal).toFixed(1)) : undefined,
+	        airTemperatureC: tempVal !== null ? Number((tempVal > 150 ? tempVal - 273.15 : tempVal).toFixed(1)) : undefined,
+	        modelUsed: model,
+	        isInterpolated: isInterpolated || wH.interpolated,
+	        isSimulated: false,
+	        sourceName: 'Windy',
+	        confidenceLevel
+	    };
+	}
+	/**
+	 * Generates physically coherent oceanic weather strictly as an offline/test fallback.
+	 * Explicitly tagged `isSimulated: true` and `confidenceLevel: 'LOW'` so users are never misled.
+	 */
+	function simulateRealisticOceanWeather(lat, lon, timeUtc, model) {
+	    const absLat = Math.abs(lat);
+	    const timeHours = timeUtc / (3600 * 1000);
+	    const diurnal = Math.sin(timeHours * (Math.PI / 12) + lon * (Math.PI / 180));
+	    let baseWindSpeed = 15;
+	    let baseWindDir = 240;
+	    if (absLat < 10) {
+	        baseWindSpeed = 6 + 4 * Math.sin(lon * 0.05);
+	        baseWindDir = 90 + 30 * Math.sin(lon * 0.1);
+	    }
+	    else if (absLat < 30) {
+	        baseWindSpeed = 16 + 5 * Math.cos(lon * 0.08);
+	        baseWindDir = lat >= 0 ? (60 + 20 * Math.sin(lon * 0.05)) : (120 + 20 * Math.sin(lon * 0.05));
+	    }
+	    else if (absLat < 60) {
+	        baseWindSpeed = 22 + 9 * Math.sin(timeHours * 0.05 + lon * 0.03);
+	        baseWindDir = lat >= 0 ? (250 + 35 * Math.sin(timeHours * 0.03)) : (290 + 35 * Math.sin(timeHours * 0.03));
+	    }
+	    else {
+	        baseWindSpeed = 18 + 6 * Math.sin(lon * 0.1);
+	        baseWindDir = lat >= 0 ? 80 : 100;
+	    }
+	    const windSpeedKnots = Math.max(2, baseWindSpeed + diurnal * 2);
+	    const windDirectionDeg = (baseWindDir + 360) % 360;
+	    const waveHeightM = Math.max(0.4, 0.025 * Math.pow(windSpeedKnots, 1.45) + 0.3 * Math.sin(lat * 0.1));
+	    const waveDirectionDeg = (windDirectionDeg + 10 * Math.sin(timeHours * 0.1) + 360) % 360;
+	    const wavePeriodSec = Math.max(4.5, 3.2 * Math.pow(waveHeightM, 0.45));
+	    const swellHeightM = Math.max(0.5, waveHeightM * 0.65 + 0.4 * Math.cos(lon * 0.05));
+	    const swellDirectionDeg = (waveDirectionDeg - 25 + 360) % 360;
+	    const swellPeriodSec = Math.max(8.0, wavePeriodSec + 3.5);
+	    let currentSpeedKnots = 0.4;
+	    let currentDirectionDeg = 90;
+	    if (lat >= 25 && lat <= 40 && lon >= -80 && lon <= -50) {
+	        currentSpeedKnots = 2.2 + 0.8 * Math.sin(lat * 0.2);
+	        currentDirectionDeg = 45;
+	    }
+	    else if (lat >= 20 && lat <= 35 && lon >= 120 && lon <= 145) {
+	        currentSpeedKnots = 2.0 + 0.6 * Math.sin(lat * 0.2);
+	        currentDirectionDeg = 40;
+	    }
+	    else if (absLat < 15) {
+	        currentSpeedKnots = 0.9 + 0.3 * Math.sin(lon * 0.1);
+	        currentDirectionDeg = 270;
+	    }
+	    else {
+	        currentSpeedKnots = 0.5 + 0.2 * Math.sin(lat * 0.3 + lon * 0.2);
+	        currentDirectionDeg = (windDirectionDeg + 45) % 360;
+	    }
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        modelUsed: model,
+	        isInterpolated: false,
+	        isSimulated: true,
+	        sourceName: 'Simulated Fallback (Offline)',
+	        confidenceLevel: 'LOW'
+	    };
+	}
+	function parseIsoTimesToMs(times) {
+	    if (!Array.isArray(times))
+	        return [];
+	    return times.map(t => {
+	        const s = String(t);
+	        const ms = Date.parse(s.endsWith('Z') ? s : `${s}Z`);
+	        return isFinite(ms) ? ms : 0;
+	    });
+	}
+	/**
+	 * Parses multi-day Open-Meteo Marine + Weather hourly JSON with exact timestamp interpolation.
+	 */
+	function parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model) {
+	    const wh = weatherRes?.hourly;
+	    const mh = marineRes?.hourly;
+	    const wTs = parseIsoTimesToMs(wh?.time);
+	    const mTs = parseIsoTimesToMs(mh?.time);
+	    const wSpd = interpScalar(wTs, wh?.wind_speed_10m, timeUtc);
+	    const wDir = interpAngleDeg(wTs, wh?.wind_direction_10m, timeUtc);
+	    const wGust = interpScalar(wTs, wh?.wind_gusts_10m, timeUtc);
+	    const press = interpScalar(wTs, wh?.pressure_msl, timeUtc);
+	    const temp = interpScalar(wTs, wh?.temperature_2m, timeUtc);
+	    const waveH = interpScalar(mTs, mh?.wave_height, timeUtc);
+	    const waveDir = interpAngleDeg(mTs, mh?.wave_direction, timeUtc);
+	    const wavePer = interpScalar(mTs, mh?.wave_period, timeUtc);
+	    const swellH = interpScalar(mTs, mh?.swell_wave_height, timeUtc);
+	    const swellDir = interpAngleDeg(mTs, mh?.swell_wave_direction, timeUtc);
+	    const swellPer = interpScalar(mTs, mh?.swell_wave_period, timeUtc);
+	    const currVel = interpScalar(mTs, mh?.ocean_current_velocity, timeUtc);
+	    const currDir = interpAngleDeg(mTs, mh?.ocean_current_direction, timeUtc);
+	    const windSpeedKnots = wSpd.val !== null ? Math.max(0, wSpd.val) : 0;
+	    const windDirectionDeg = wDir !== null ? wDir : 0;
+	    const waveHeightM = waveH.val !== null ? Math.max(0, waveH.val) : 0;
+	    const waveDirectionDeg = waveDir !== null ? waveDir : windDirectionDeg;
+	    const wavePeriodSec = wavePer.val !== null ? Math.max(1, wavePer.val) : 0;
+	    const swellHeightM = swellH.val !== null ? Math.max(0, swellH.val) : 0;
+	    const swellDirectionDeg = swellDir !== null ? swellDir : waveDirectionDeg;
+	    const swellPeriodSec = swellPer.val !== null ? Math.max(1, swellPer.val) : 0;
+	    // Open-Meteo marine ocean_current_velocity is in km/h (default) or m/s depending on units metadata
+	    const currUnit = String(marineRes?.hourly_units?.ocean_current_velocity || 'km/h').toLowerCase();
+	    let currentSpeedKnots = 0;
+	    if (currVel.val !== null) {
+	        if (currUnit.includes('m/s'))
+	            currentSpeedKnots = currVel.val * 1.943844;
+	        else if (currUnit.includes('kn'))
+	            currentSpeedKnots = currVel.val;
+	        else
+	            currentSpeedKnots = currVel.val * 0.539957; // km/h -> knots
+	    }
+	    const currentDirectionDeg = currDir !== null ? currDir : 0;
+	    const hoursAhead = (timeUtc - Date.now()) / (3600 * 1000);
+	    const withinHorizon = (mTs.length > 0 && timeUtc <= mTs[mTs.length - 1]) || (wTs.length > 0 && timeUtc <= wTs[wTs.length - 1]);
+	    const confidenceLevel = !withinHorizon ? 'LOW' : (hoursAhead <= 72 ? 'HIGH' : (hoursAhead <= 168 ? 'MODERATE' : 'LOW'));
+	    const beaufort = getBeaufortScale(windSpeedKnots);
+	    return {
+	        lat,
+	        lon,
+	        timeUtc,
+	        formattedTimeUtc: formatUtcDateTime(timeUtc),
+	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
+	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
+	        windGustKnots: wGust.val !== null ? Number(wGust.val.toFixed(1)) : undefined,
+	        beaufortScale: beaufort.scale,
+	        beaufortDescription: beaufort.description,
+	        waveHeightM: Number(waveHeightM.toFixed(2)),
+	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
+	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
+	        swellHeightM: Number(swellHeightM.toFixed(2)),
+	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
+	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
+	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
+	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
+	        airPressureHpa: press.val !== null ? Number(press.val.toFixed(1)) : undefined,
+	        airTemperatureC: temp.val !== null ? Number(temp.val.toFixed(1)) : undefined,
+	        modelUsed: model,
+	        isInterpolated: wSpd.interpolated || waveH.interpolated,
+	        isSimulated: false,
+	        sourceName: 'Open-Meteo Marine',
+	        confidenceLevel
+	    };
+	}
 
 	var validator$1 = {};
 
@@ -3890,49 +4477,6 @@
 	    return fixed;
 	}
 
-	/**
-	 * Marine Time & UTC formatting utilities.
-	 */
-	function formatUtcDateTime(dateOrTimestamp) {
-	    const d = new Date(dateOrTimestamp);
-	    if (isNaN(d.getTime()))
-	        return 'Invalid Date';
-	    const pad = (n) => n.toString().padStart(2, '0');
-	    const day = pad(d.getUTCDate());
-	    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	    const mon = months[d.getUTCMonth()];
-	    const year = d.getUTCFullYear();
-	    const hours = pad(d.getUTCHours());
-	    const mins = pad(d.getUTCMinutes());
-	    return `${day} ${mon} ${year} ${hours}:${mins} UTC`;
-	}
-	function formatIsoUtc(date) {
-	    return date.toISOString();
-	}
-	function formatDurationHours(hours) {
-	    if (hours < 0)
-	        hours = 0;
-	    const totalMinutes = Math.round(hours * 60);
-	    const days = Math.floor(totalMinutes / (24 * 60));
-	    const remMins = totalMinutes % (24 * 60);
-	    const hrs = Math.floor(remMins / 60);
-	    const mins = remMins % 60;
-	    const parts = [];
-	    if (days > 0)
-	        parts.push(`${days}d`);
-	    parts.push(`${hrs.toString().padStart(2, '0')}h`);
-	    parts.push(`${mins.toString().padStart(2, '0')}m`);
-	    return parts.join(' ');
-	}
-	function formatDelayHours(diffHours) {
-	    const sign = diffHours >= 0 ? '+' : '-';
-	    const absHours = Math.abs(diffHours);
-	    const totalMinutes = Math.round(absHours * 60);
-	    const hrs = Math.floor(totalMinutes / 60);
-	    const mins = totalMinutes % 60;
-	    return `${sign}${hrs.toString().padStart(2, '0')}h ${mins.toString().padStart(2, '0')}m`;
-	}
-
 	function normalizeRoute(waypoints, metadataPartial = {}) {
 	    if (!waypoints || waypoints.length < 2) {
 	        throw new Error('A valid marine route requires at least 2 waypoints (Departure and Destination).');
@@ -4082,42 +4626,6 @@
 	            error: err?.message || 'Failed to parse route file.'
 	        };
 	    }
-	}
-
-	function formatDegreesMinutes(latOrLon, isLatitude) {
-	    const dir = isLatitude ? (latOrLon >= 0 ? 'N' : 'S') : (latOrLon >= 0 ? 'E' : 'W');
-	    const absVal = Math.abs(latOrLon);
-	    const degrees = Math.floor(absVal);
-	    const minutes = (absVal - degrees) * 60;
-	    const degStr = isLatitude ? degrees.toString().padStart(2, '0') : degrees.toString().padStart(3, '0');
-	    return `${degStr}° ${minutes.toFixed(3).padStart(6, '0')}' ${dir}`;
-	}
-	function getBeaufortScale(windSpeedKnots) {
-	    if (windSpeedKnots < 1)
-	        return { scale: 0, description: 'Calm' };
-	    if (windSpeedKnots < 4)
-	        return { scale: 1, description: 'Light air' };
-	    if (windSpeedKnots < 7)
-	        return { scale: 2, description: 'Light breeze' };
-	    if (windSpeedKnots < 11)
-	        return { scale: 3, description: 'Gentle breeze' };
-	    if (windSpeedKnots < 17)
-	        return { scale: 4, description: 'Moderate breeze' };
-	    if (windSpeedKnots < 22)
-	        return { scale: 5, description: 'Fresh breeze' };
-	    if (windSpeedKnots < 28)
-	        return { scale: 6, description: 'Strong breeze' };
-	    if (windSpeedKnots < 34)
-	        return { scale: 7, description: 'Near gale' };
-	    if (windSpeedKnots < 41)
-	        return { scale: 8, description: 'Gale' };
-	    if (windSpeedKnots < 48)
-	        return { scale: 9, description: 'Strong gale' };
-	    if (windSpeedKnots < 56)
-	        return { scale: 10, description: 'Storm' };
-	    if (windSpeedKnots < 64)
-	        return { scale: 11, description: 'Violent storm' };
-	    return { scale: 12, description: 'Hurricane force' };
 	}
 
 	/* src\ui\tabs\PlanTab.svelte generated by Svelte v4.2.20 */
@@ -17342,342 +17850,6 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	    return { points, legPointsMap };
 	}
 
-	class ForecastCache {
-	    cache = new Map();
-	    maxEntries;
-	    ttlMs;
-	    hits = 0;
-	    misses = 0;
-	    constructor(maxEntries = 5000, ttlMinutes = 60) {
-	        this.maxEntries = maxEntries;
-	        this.ttlMs = ttlMinutes * 60 * 1000;
-	    }
-	    makeKey(p) {
-	        // Grid resolution for caching: ~0.1 deg (~6 NM) and 1 hour time bucket
-	        const roundedLat = (Math.round(p.lat * 10) / 10).toFixed(1);
-	        const roundedLon = (Math.round(p.lon * 10) / 10).toFixed(1);
-	        const hourBucket = Math.floor(p.timeUtc / (3600 * 1000));
-	        return `${p.model}:${roundedLat}:${roundedLon}:${hourBucket}`;
-	    }
-	    get(params) {
-	        const key = this.makeKey(params);
-	        const entry = this.cache.get(key);
-	        if (!entry) {
-	            this.misses++;
-	            return null;
-	        }
-	        if (Date.now() > entry.expiresAt) {
-	            this.cache.delete(key);
-	            this.misses++;
-	            return null;
-	        }
-	        this.hits++;
-	        return entry.sample;
-	    }
-	    set(params, sample) {
-	        if (this.cache.size >= this.maxEntries) {
-	            // Evict oldest item
-	            const firstKey = this.cache.keys().next().value;
-	            if (firstKey)
-	                this.cache.delete(firstKey);
-	        }
-	        const key = this.makeKey(params);
-	        this.cache.set(key, {
-	            sample,
-	            expiresAt: Date.now() + this.ttlMs
-	        });
-	    }
-	    clear() {
-	        this.cache.clear();
-	        this.hits = 0;
-	        this.misses = 0;
-	    }
-	    getStats() {
-	        return {
-	            hits: this.hits,
-	            misses: this.misses,
-	            size: this.cache.size,
-	            requestsSaved: this.hits
-	        };
-	    }
-	}
-	const globalForecastCache = new ForecastCache();
-
-	/**
-	 * Retrieves marine weather parameters for a specific coordinate and time.
-	 * Communicates with Windy `@windy/fetch` inside Windy environment, with cache and physical oceanic fallback.
-	 */
-	async function fetchPointWeather(options) {
-	    const { lat, lon, timeUtc } = options;
-	    const model = options.model || 'ecmwf';
-	    const useCache = options.useCache !== false;
-	    if (useCache) {
-	        // Grid round to 0.5° and 3-hour time blocks for instant cache hits
-	        const gridLat = Math.round(lat * 2) / 2;
-	        const gridLon = Math.round(lon * 2) / 2;
-	        const cached = globalForecastCache.get({ model, lat: gridLat, lon: gridLon, timeUtc });
-	        if (cached)
-	            return { ...cached, lat, lon, timeUtc, formattedTimeUtc: formatUtcDateTime(timeUtc) };
-	    }
-	    let sample;
-	    // Check if Windy global runtime API is available
-	    const isWindyEnvironment = typeof window !== 'undefined' && window.W && window.W.fetch;
-	    if (isWindyEnvironment) {
-	        try {
-	            const wFetch = window.W.fetch;
-	            const res = await wFetch.getPointForecastData({
-	                lat,
-	                lon,
-	                model: model === 'auto' ? 'ecmwf' : model,
-	                parameters: ['wind', 'waves', 'currents', 'pressure', 'temp']
-	            });
-	            sample = parseWindyPointForecast(res, lat, lon, timeUtc, model);
-	        }
-	        catch (err) {
-	            sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
-	        }
-	    }
-	    else if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
-	        // Standalone Web App Mode: Fetch live marine weather from Open-Meteo Marine API with fast 800ms timeout
-	        try {
-	            const isoTime = new Date(timeUtc).toISOString();
-	            const dateStr = isoTime.split('T')[0];
-	            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
-	            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&start_date=${dateStr}&end_date=${dateStr}&wind_speed_unit=kn`;
-	            const [marineRes, weatherRes] = await Promise.all([
-	                fetch(marineUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null),
-	                fetch(weatherUrl, { signal: AbortSignal.timeout(800) }).then(r => r.ok ? r.json() : null).catch(() => null)
-	            ]);
-	            if (marineRes || weatherRes) {
-	                sample = parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model);
-	            }
-	            else {
-	                sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
-	            }
-	        }
-	        catch (e) {
-	            sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
-	        }
-	    }
-	    else {
-	        // Deterministic oceanic meteorological simulation for offline/test environments
-	        sample = simulateRealisticOceanWeather(lat, lon, timeUtc, model);
-	    }
-	    if (useCache) {
-	        const gridLat = Math.round(lat * 2) / 2;
-	        const gridLon = Math.round(lon * 2) / 2;
-	        globalForecastCache.set({ model, lat: gridLat, lon: gridLon, timeUtc }, sample);
-	    }
-	    return sample;
-	}
-	function parseWindyPointForecast(raw, lat, lon, timeUtc, model) {
-	    // If Windy response has arrays for timeline
-	    const data = raw?.data || raw;
-	    let windSpeedKnots = 15;
-	    let windDirectionDeg = 240;
-	    let waveHeightM = 2.0;
-	    let waveDirectionDeg = 240;
-	    let wavePeriodSec = 7.5;
-	    let swellHeightM = 1.2;
-	    let swellDirectionDeg = 230;
-	    let swellPeriodSec = 10.0;
-	    let currentSpeedKnots = 0.5;
-	    let currentDirectionDeg = 90;
-	    if (data && data.wind_u && data.wind_v) {
-	        const u = Array.isArray(data.wind_u) ? data.wind_u[0] : data.wind_u;
-	        const v = Array.isArray(data.wind_v) ? data.wind_v[0] : data.wind_v;
-	        const speedMs = Math.sqrt(u * u + v * v);
-	        windSpeedKnots = speedMs * 1.94384;
-	        windDirectionDeg = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;
-	    }
-	    if (data && data.waves) {
-	        waveHeightM = Array.isArray(data.waves) ? (data.waves[0] || 2.0) : data.waves;
-	    }
-	    const beaufort = getBeaufortScale(windSpeedKnots);
-	    return {
-	        lat,
-	        lon,
-	        timeUtc,
-	        formattedTimeUtc: formatUtcDateTime(timeUtc),
-	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
-	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
-	        beaufortScale: beaufort.scale,
-	        beaufortDescription: beaufort.description,
-	        waveHeightM: Number(waveHeightM.toFixed(2)),
-	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
-	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
-	        swellHeightM: Number(swellHeightM.toFixed(2)),
-	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
-	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
-	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
-	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
-	        modelUsed: model,
-	        isInterpolated: false,
-	        confidenceLevel: 'HIGH'
-	    };
-	}
-	/**
-	 * Generates physically coherent oceanic weather based on planetary atmospheric circulation:
-	 * - Trade winds (0-30° N/S)
-	 * - Prevailing Westerlies (30-60° N/S)
-	 * - Major Ocean Gyres (Gulf Stream, Kuroshio, North Equatorial Current)
-	 * - Realistic synoptic wave fields
-	 */
-	function simulateRealisticOceanWeather(lat, lon, timeUtc, model) {
-	    const absLat = Math.abs(lat);
-	    const timeHours = timeUtc / (3600 * 1000);
-	    const diurnal = Math.sin(timeHours * (Math.PI / 12) + lon * (Math.PI / 180));
-	    // Base wind pattern by latitude zone
-	    let baseWindSpeed = 15;
-	    let baseWindDir = 240; // Westerly default
-	    if (absLat < 10) {
-	        // Doldrums / ITCZ
-	        baseWindSpeed = 6 + 4 * Math.sin(lon * 0.05);
-	        baseWindDir = 90 + 30 * Math.sin(lon * 0.1);
-	    }
-	    else if (absLat < 30) {
-	        // Trade Winds (NE in North, SE in South)
-	        baseWindSpeed = 16 + 5 * Math.cos(lon * 0.08);
-	        baseWindDir = lat >= 0 ? (60 + 20 * Math.sin(lon * 0.05)) : (120 + 20 * Math.sin(lon * 0.05));
-	    }
-	    else if (absLat < 60) {
-	        // Mid-latitude Westerlies (Roaring Forties / North Atlantic)
-	        baseWindSpeed = 22 + 9 * Math.sin(timeHours * 0.05 + lon * 0.03);
-	        baseWindDir = lat >= 0 ? (250 + 35 * Math.sin(timeHours * 0.03)) : (290 + 35 * Math.sin(timeHours * 0.03));
-	    }
-	    else {
-	        // Polar Easterlies
-	        baseWindSpeed = 18 + 6 * Math.sin(lon * 0.1);
-	        baseWindDir = lat >= 0 ? 80 : 100;
-	    }
-	    const windSpeedKnots = Math.max(2, baseWindSpeed + diurnal * 2);
-	    const windDirectionDeg = (baseWindDir + 360) % 360;
-	    // Ocean Waves scale with wind speed (Pierson-Moskowitz / empirical wave development)
-	    const waveHeightM = Math.max(0.4, 0.025 * Math.pow(windSpeedKnots, 1.45) + 0.3 * Math.sin(lat * 0.1));
-	    const waveDirectionDeg = (windDirectionDeg + 10 * Math.sin(timeHours * 0.1) + 360) % 360;
-	    const wavePeriodSec = Math.max(4.5, 3.2 * Math.pow(waveHeightM, 0.45));
-	    // Ocean Swell
-	    const swellHeightM = Math.max(0.5, waveHeightM * 0.65 + 0.4 * Math.cos(lon * 0.05));
-	    const swellDirectionDeg = (waveDirectionDeg - 25 + 360) % 360;
-	    const swellPeriodSec = Math.max(8.0, wavePeriodSec + 3.5);
-	    // Ocean Currents (Gulf Stream / Kuroshio / Equatorial Currents)
-	    let currentSpeedKnots = 0.4;
-	    let currentDirectionDeg = 90;
-	    // Major western boundary currents (e.g. Gulf Stream 25-40N, 80-60W)
-	    if (lat >= 25 && lat <= 40 && lon >= -80 && lon <= -50) {
-	        currentSpeedKnots = 2.2 + 0.8 * Math.sin(lat * 0.2);
-	        currentDirectionDeg = 45; // NE
-	    }
-	    else if (lat >= 20 && lat <= 35 && lon >= 120 && lon <= 145) {
-	        // Kuroshio
-	        currentSpeedKnots = 2.0 + 0.6 * Math.sin(lat * 0.2);
-	        currentDirectionDeg = 40; // NE
-	    }
-	    else if (absLat < 15) {
-	        // Equatorial currents (flowing westward)
-	        currentSpeedKnots = 0.9 + 0.3 * Math.sin(lon * 0.1);
-	        currentDirectionDeg = 270; // West
-	    }
-	    else {
-	        // General drift
-	        currentSpeedKnots = 0.5 + 0.2 * Math.sin(lat * 0.3 + lon * 0.2);
-	        currentDirectionDeg = (windDirectionDeg + 45) % 360; // Ekman transport
-	    }
-	    const beaufort = getBeaufortScale(windSpeedKnots);
-	    return {
-	        lat,
-	        lon,
-	        timeUtc,
-	        formattedTimeUtc: formatUtcDateTime(timeUtc),
-	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
-	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
-	        beaufortScale: beaufort.scale,
-	        beaufortDescription: beaufort.description,
-	        waveHeightM: Number(waveHeightM.toFixed(2)),
-	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
-	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
-	        swellHeightM: Number(swellHeightM.toFixed(2)),
-	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
-	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
-	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
-	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
-	        modelUsed: model,
-	        isInterpolated: false,
-	        confidenceLevel: 'HIGH'
-	    };
-	}
-	function parseOpenMeteoResponse(marineRes, weatherRes, lat, lon, timeUtc, model) {
-	    const hourIdx = new Date(timeUtc).getUTCHours();
-	    let windSpeedKnots = 14.0;
-	    let windDirectionDeg = 240.0;
-	    let waveHeightM = 1.8;
-	    let waveDirectionDeg = 240.0;
-	    let wavePeriodSec = 7.0;
-	    let swellHeightM = 1.2;
-	    let swellDirectionDeg = 230.0;
-	    let swellPeriodSec = 9.0;
-	    let currentSpeedKnots = 0.5;
-	    let currentDirectionDeg = 90.0;
-	    if (weatherRes?.hourly) {
-	        const h = weatherRes.hourly;
-	        if (h.wind_speed_10m && h.wind_speed_10m[hourIdx] !== undefined) {
-	            windSpeedKnots = Number(h.wind_speed_10m[hourIdx]) || 14.0;
-	        }
-	        if (h.wind_direction_10m && h.wind_direction_10m[hourIdx] !== undefined) {
-	            windDirectionDeg = Number(h.wind_direction_10m[hourIdx]) || 240.0;
-	        }
-	    }
-	    if (marineRes?.hourly) {
-	        const mh = marineRes.hourly;
-	        if (mh.wave_height && mh.wave_height[hourIdx] !== undefined) {
-	            waveHeightM = Number(mh.wave_height[hourIdx]) || 1.8;
-	        }
-	        if (mh.wave_direction && mh.wave_direction[hourIdx] !== undefined) {
-	            waveDirectionDeg = Number(mh.wave_direction[hourIdx]) || 240.0;
-	        }
-	        if (mh.wave_period && mh.wave_period[hourIdx] !== undefined) {
-	            wavePeriodSec = Number(mh.wave_period[hourIdx]) || 7.0;
-	        }
-	        if (mh.swell_wave_height && mh.swell_wave_height[hourIdx] !== undefined) {
-	            swellHeightM = Number(mh.swell_wave_height[hourIdx]) || 1.2;
-	        }
-	        if (mh.swell_wave_direction && mh.swell_wave_direction[hourIdx] !== undefined) {
-	            swellDirectionDeg = Number(mh.swell_wave_direction[hourIdx]) || 230.0;
-	        }
-	        if (mh.swell_wave_period && mh.swell_wave_period[hourIdx] !== undefined) {
-	            swellPeriodSec = Number(mh.swell_wave_period[hourIdx]) || 9.0;
-	        }
-	        if (mh.ocean_current_velocity && mh.ocean_current_velocity[hourIdx] !== undefined) {
-	            currentSpeedKnots = (Number(mh.ocean_current_velocity[hourIdx]) || 0.25) * 1.94384;
-	        }
-	        if (mh.ocean_current_direction && mh.ocean_current_direction[hourIdx] !== undefined) {
-	            currentDirectionDeg = Number(mh.ocean_current_direction[hourIdx]) || 90.0;
-	        }
-	    }
-	    const beaufort = getBeaufortScale(windSpeedKnots);
-	    return {
-	        lat,
-	        lon,
-	        timeUtc,
-	        formattedTimeUtc: formatUtcDateTime(timeUtc),
-	        windSpeedKnots: Number(windSpeedKnots.toFixed(1)),
-	        windDirectionDeg: Number(windDirectionDeg.toFixed(1)),
-	        beaufortScale: beaufort.scale,
-	        beaufortDescription: beaufort.description,
-	        waveHeightM: Number(waveHeightM.toFixed(2)),
-	        waveDirectionDeg: Number(waveDirectionDeg.toFixed(1)),
-	        wavePeriodSec: Number(wavePeriodSec.toFixed(1)),
-	        swellHeightM: Number(swellHeightM.toFixed(2)),
-	        swellDirectionDeg: Number(swellDirectionDeg.toFixed(1)),
-	        swellPeriodSec: Number(swellPeriodSec.toFixed(1)),
-	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
-	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
-	        modelUsed: model,
-	        isInterpolated: false,
-	        confidenceLevel: 'HIGH'
-	    };
-	}
-
 	/**
 	 * Monitors and assesses tropical cyclone / hurricane intersection risks along the ship passage plan.
 	 */
@@ -17946,6 +18118,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	    };
 	}
 
+	function circularMeanDeg(angles) {
+	    if (!angles.length)
+	        return 0;
+	    let sumSin = 0, sumCos = 0;
+	    for (const a of angles) {
+	        const rad = a * Math.PI / 180;
+	        sumSin += Math.sin(rad);
+	        sumCos += Math.cos(rad);
+	    }
+	    return Number(((Math.atan2(sumSin, sumCos) * 180 / Math.PI + 360) % 360).toFixed(1));
+	}
 	async function calculateRouteAnalysis(route, options = {}) {
 	    const profile = options.profile || DEFAULT_VESSEL_PROFILE;
 	    const model = options.model || 'ecmwf';
@@ -17973,7 +18156,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	        const legDepartureTimeUtc = formatUtcDateTime(currentVesselTimeMs);
 	        const legSubAnalyses = [];
 	        let legTravelHours = 0;
-	        let sumSog = 0;
+	        let legCumDist = 0;
 	        let sumStw = 0;
 	        let sumCurrent = 0;
 	        let sumWindLoss = 0;
@@ -18011,14 +18194,25 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	            const speedRes = calculateSpeedEffect(bearing, weather, profile, route.metadata.designSpeedKnots);
 	            const sog = Math.max(1.0, speedRes.estimatedSogKnots);
 	            const stepHours = stepDist / sog;
+	            const designSpeed = route.metadata.designSpeedKnots || 13.5;
+	            const designStepHours = stepDist / designSpeed;
+	            // Decompose real-time delta hours across current, wind, and wave+swell
+	            const stwNoCurr = Math.max(1.0, speedRes.speedThroughWaterKnots);
+	            const currDeltaHrs = (stepDist / sog) - (stepDist / stwNoCurr); // negative = gain (saved time), positive = delay
+	            const stwDeltaHrs = (stepDist / stwNoCurr) - designStepHours;
+	            const totalPenalty = speedRes.windPenaltyKnots + speedRes.wavePenaltyKnots + speedRes.swellPenaltyKnots;
+	            if (totalPenalty > 0) {
+	                netWindHours += stwDeltaHrs * (speedRes.windPenaltyKnots / totalPenalty);
+	                netWaveHours += stwDeltaHrs * ((speedRes.wavePenaltyKnots + speedRes.swellPenaltyKnots) / totalPenalty);
+	            }
+	            netCurrentHours += currDeltaHrs;
+	            const sampleTimeMs = currentVesselTimeMs;
 	            // Advance vessel timeline forward
 	            currentVesselTimeMs += stepHours * 3600 * 1000;
 	            legTravelHours += stepHours;
 	            totalDurationHours += stepHours;
-	            const designStepHours = stepDist / (route.metadata.designSpeedKnots || 13.5);
+	            legCumDist += stepDist;
 	            totalDesignDurationHours += designStepHours;
-	            // Aggregate metrics
-	            sumSog += sog;
 	            sumStw += speedRes.speedThroughWaterKnots;
 	            sumCurrent += speedRes.currentAlongTrackKnots;
 	            sumWindLoss += speedRes.windPenaltyKnots;
@@ -18045,7 +18239,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	                lat: p1.lat,
 	                lon: p1.lon,
 	                distanceAlongLegNm: p1.distanceAlongLegNm,
-	                timeUtc: currentVesselTimeMs,
+	                timeUtc: sampleTimeMs,
 	                weather,
 	                speedResult: speedRes,
 	                travelDurationHours: Number(stepHours.toFixed(2)),
@@ -18055,6 +18249,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	        const legArrivalTimeUtc = formatUtcDateTime(currentVesselTimeMs);
 	        const legRisks = legSubAnalyses.map(s => s.risk);
 	        const legHighestRisk = getMaxRiskLevel(legRisks);
+	        const weightedAvgSog = legTravelHours > 0 ? (legCumDist / legTravelHours) : (route.metadata.designSpeedKnots || 13.5);
 	        legsAnalysis.push({
 	            legIndex: leg.index,
 	            from: leg.from,
@@ -18066,17 +18261,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	            travelDurationHours: Number(legTravelHours.toFixed(2)),
 	            designSpeedKnots: route.metadata.designSpeedKnots || 13.5,
 	            avgSpeedThroughWaterKnots: Number((sumStw / subCount).toFixed(2)),
-	            avgEstimatedSogKnots: Number((sumSog / subCount).toFixed(2)),
+	            avgEstimatedSogKnots: Number(weightedAvgSog.toFixed(2)),
 	            avgCurrentEffectKnots: Number((sumCurrent / subCount).toFixed(2)),
 	            avgWindPenaltyKnots: Number((sumWindLoss / subCount).toFixed(2)),
 	            avgWavePenaltyKnots: Number((sumWaveLoss / subCount).toFixed(2)),
 	            avgSwellPenaltyKnots: Number((sumSwellLoss / subCount).toFixed(2)),
 	            avgWindSpeedKnots: Number((sumWindSpeed / subCount).toFixed(1)),
 	            maxWindSpeedKnots: Number(legMaxWind.toFixed(1)),
-	            dominantWindDirDeg: legSubAnalyses[0]?.weather.windDirectionDeg || 0,
+	            dominantWindDirDeg: circularMeanDeg(legSubAnalyses.map(s => s.weather.windDirectionDeg)),
 	            avgWaveHeightM: Number((sumWaveHeight / subCount).toFixed(2)),
 	            maxWaveHeightM: Number(legMaxWave.toFixed(2)),
-	            dominantWaveDirDeg: legSubAnalyses[0]?.weather.waveDirectionDeg || 0,
+	            dominantWaveDirDeg: circularMeanDeg(legSubAnalyses.map(s => s.weather.waveDirectionDeg)),
 	            avgSwellHeightM: Number((sumSwellHeight / subCount).toFixed(2)),
 	            avgCurrentSpeedKnots: Number((sumCurrentSpeed / subCount).toFixed(2)),
 	            highestRisk: legHighestRisk,
@@ -19165,10 +19360,10 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	const file = "src\\plugin.svelte";
 
 	function add_css(target) {
-		append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGx1Z2luLnN2ZWx0ZSIsIm1hcHBpbmdzIjoiQUFpZVksK0JBQWdDLENBQ2hDLG9DQUFxQyxDQUNyQyw0Q0FBOEMsQ0FDbEQsZ0JBQWdCLENBQUUsT0FBTyxDQUFDLFVBQVUsQ0FDcEMsVUFBVSxDQUFFLE9BQU8sQ0FBQyxVQUFVLENBQzlCLEtBQUssQ0FBRSxLQUFLLENBQUMsVUFBVSxDQUN2QixTQUFTLENBQUUsS0FBSyxLQUFLLENBQUMsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUFDLFVBQVUsQ0FDeEMsVUFBVSxDQUFFLElBQUksQ0FBQyxDQUFDLENBQUMsSUFBSSxDQUFDLEtBQUssQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsR0FBRyxDQUFDLENBQUMsVUFDL0MsQ0FFQSxzQ0FBVyxDQUNQLFVBQVUsQ0FBRSxLQUFLLEdBQUcsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUNyQyxNQUFNLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQ3pCLEtBQUssQ0FBRSxPQUFPLENBQ2QsYUFBYSxDQUFFLEdBQUcsQ0FDbEIsS0FBSyxDQUFFLElBQUksQ0FDWCxNQUFNLENBQUUsSUFBSSxDQUNaLE9BQU8sQ0FBRSxXQUFXLENBQ3BCLFdBQVcsQ0FBRSxNQUFNLENBQ25CLGVBQWUsQ0FBRSxNQUFNLENBQ3ZCLE1BQU0sQ0FBRSxPQUFPLENBQ2YsU0FBUyxDQUFFLElBQUksQ0FDZixXQUFXLENBQUUsR0FBRyxDQUNoQixXQUFXLENBQUUsR0FDakIsQ0FFQSxzQ0FBVSxNQUFPLENBQ2IsVUFBVSxDQUFFLE9BQU8sQ0FDbkIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxZQUFZLENBQUUsT0FDbEIsQ0FFQSxzREFBMkIsQ0FDdkIsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFBTSxDQUN0QixNQUFNLENBQUUsSUFBSSxDQUNaLEtBQUssQ0FBRSxJQUFJLENBQ1gsZ0JBQWdCLENBQUUsT0FBTyxDQUN6QixLQUFLLENBQUUsT0FBTyxDQUNkLFdBQVcsQ0FBRSxhQUFhLENBQUMsQ0FBQyxrQkFBa0IsQ0FBQyxDQUFDLFVBQVUsQ0FBQyxDQUFDLE1BQU0sQ0FBQyxDQUFDLFNBQVMsQ0FBQyxDQUFDLEtBQUssQ0FBQyxDQUFDLFVBQVUsQ0FDaEcsVUFBVSxDQUFFLFVBQVUsQ0FDdEIsUUFBUSxDQUFFLE1BQ2QsQ0FFQSwwQ0FBZSxDQUNYLE9BQU8sQ0FBRSxJQUFJLENBQ2IsZUFBZSxDQUFFLGFBQWEsQ0FDOUIsV0FBVyxDQUFFLE1BQU0sQ0FDbkIsT0FBTyxDQUFFLElBQUksQ0FBQyxJQUFJLENBQ2xCLFVBQVUsQ0FBRSxPQUFPLENBQ25CLGFBQWEsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLE9BQzdCLENBRUEseUNBQWMsQ0FDVixPQUFPLENBQUUsSUFBSSxDQUNiLFdBQVcsQ0FBRSxNQUFNLENBQ25CLEdBQUcsQ0FBRSxHQUNULENBRUEsdUNBQVksQ0FDUixTQUFTLENBQUUsSUFDZixDQUVBLHVDQUFZLENBQ1IsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFDcEIsQ0FFQSx3Q0FBYSxDQUNULFNBQVMsQ0FBRSxJQUFJLENBQ2YsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxjQUFjLENBQUUsS0FDcEIsQ0FFQSxzQ0FBVyxDQUNQLFNBQVMsQ0FBRSxLQUFLLENBQ2hCLEtBQUssQ0FBRSxPQUNYLENBRUEsMkNBQWdCLENBQ1osT0FBTyxDQUFFLElBQUksQ0FDYixXQUFXLENBQUUsTUFBTSxDQUNuQixHQUFHLENBQUUsR0FDVCxDQUVBLHlDQUFjLENBQ1YsU0FBUyxDQUFFLElBQUksQ0FDZixPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FDaEIsYUFBYSxDQUFFLElBQUksQ0FDbkIsVUFBVSxDQUFFLE9BQU8sQ0FDbkIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsR0FDakIsQ0FFQSx3Q0FBYSxDQUNULFVBQVUsQ0FBRSxLQUFLLEVBQUUsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUNwQyxLQUFLLENBQUUsT0FBTyxDQUNkLE1BQU0sQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUFDLEtBQUssRUFBRSxDQUFDLENBQUMsR0FBRyxDQUFDLENBQUMsR0FBRyxDQUFDLENBQUMsR0FBRyxDQUM1QyxDQUVBLGtDQUFPLENBQ0gsU0FBUyxDQUFFLDRCQUFjLENBQUMsSUFBSSxDQUFDLFFBQ25DLENBRUEsV0FBVyw0QkFBZSxDQUN0QixFQUFHLENBQUUsT0FBTyxDQUFFLEdBQUssQ0FDbkIsR0FBSSxDQUFFLE9BQU8sQ0FBRSxDQUFHLENBQ2xCLElBQUssQ0FBRSxPQUFPLENBQUUsR0FBSyxDQUN6QixDQUdBLDRDQUFpQixDQUNiLE9BQU8sQ0FBRSxJQUFJLENBQ2IsY0FBYyxDQUFFLE1BQU0sQ0FDdEIsR0FBRyxDQUFFLEdBQUcsQ0FDUixVQUFVLENBQUUsT0FBTyxDQUNuQixPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FDaEIsYUFBYSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUNoQyxXQUFXLENBQUUsQ0FDakIsQ0FFQSxvQ0FBUyxDQUNMLE9BQU8sQ0FBRSxJQUFJLENBQ2IsR0FBRyxDQUFFLEdBQUcsQ0FDUixLQUFLLENBQUUsSUFDWCxDQUVBLG9DQUFTLENBQ0wsSUFBSSxDQUFFLENBQUMsQ0FDUCxPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FDaEIsU0FBUyxDQUFFLE1BQU0sQ0FDakIsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxVQUFVLENBQUUsS0FBSyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FBQyxJQUFJLENBQUMsQ0FDckMsTUFBTSxDQUFFLEdBQUcsQ0FBQyxLQUFLLENBQUMsT0FBTyxDQUN6QixhQUFhLENBQUUsR0FBRyxDQUNsQixNQUFNLENBQUUsT0FBTyxDQUNmLFVBQVUsQ0FBRSxHQUFHLENBQUMsS0FBSyxDQUNyQixXQUFXLENBQUUsTUFBTSxDQUNuQixVQUFVLENBQUUsTUFBTSxDQUNsQixPQUFPLENBQUUsSUFBSSxDQUNiLFdBQVcsQ0FBRSxNQUFNLENBQ25CLGVBQWUsQ0FBRSxNQUFNLENBQ3ZCLEdBQUcsQ0FBRSxHQUNULENBRUEsb0NBQVEsTUFBTyxDQUNYLEtBQUssQ0FBRSxPQUFPLENBQ2QsVUFBVSxDQUFFLEtBQUssR0FBRyxDQUFDLENBQUMsR0FBRyxDQUFDLENBQUMsR0FBRyxDQUFDLENBQUMsSUFBSSxDQUFDLENBQ3JDLFlBQVksQ0FBRSxPQUNsQixDQUVBLFFBQVEsbUNBQVEsQ0FDWixLQUFLLENBQUUsT0FBTyxDQUNkLFVBQVUsQ0FBRSxPQUFPLENBQ25CLFlBQVksQ0FBRSxPQUFPLENBQ3JCLFVBQVUsQ0FBRSxDQUFDLENBQUMsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxLQUFLLENBQUMsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxDQUFDLEdBQUcsQ0FDN0MsQ0FFQSx3Q0FBYSxDQUNULElBQUksQ0FBRSxDQUFDLENBQ1AsVUFBVSxDQUFFLElBQUksQ0FDaEIsT0FBTyxDQUFFLElBQ2IsQ0FFQSwwQ0FBZSxDQUNYLE9BQU8sQ0FBRSxHQUFHLENBQUMsSUFBSSxDQUNqQixVQUFVLENBQUUsT0FBTyxDQUNuQixVQUFVLENBQUUsR0FBRyxDQUFDLEtBQUssQ0FBQyxPQUFPLENBQzdCLFNBQVMsQ0FBRSxJQUFJLENBQ2YsS0FBSyxDQUFFLE9BQU8sQ0FDZCxVQUFVLENBQUUsTUFBTSxDQUNsQixXQUFXLENBQUUsQ0FDakIsQ0FFQSw0QkFBYyxDQUFDLG9CQUFPLENBQ2xCLEtBQUssQ0FBRSxPQUNYIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbInBsdWdpbi5zdmVsdGUiXX0= */");
+		append_styles(target, "svelte-nhaxpk", ".onwindy-plugin-weatherplanship,#plugin-windy-plugin-weatherplanship,[data-plugin=\"windy-plugin-weatherplanship\"]{background-color:#0b132b !important;background:#0b132b !important;width:400px !important;max-width:calc(100vw - 80px) !important;box-shadow:-4px 0 24px rgba(0, 0, 0, 0.7) !important}.close-btn.svelte-nhaxpk.svelte-nhaxpk{background:rgba(255, 255, 255, 0.05);border:1px solid #475569;color:#94a3b8;border-radius:4px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;margin-left:6px}.close-btn.svelte-nhaxpk.svelte-nhaxpk:hover{background:#ef4444;color:#ffffff;border-color:#ef4444}.weatherplanship-container.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;height:100%;width:100%;background-color:#0b132b;color:#f1f5f9;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;box-sizing:border-box;overflow:hidden}.plugin-header.svelte-nhaxpk.svelte-nhaxpk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b}.header-brand.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:8px}.brand-icon.svelte-nhaxpk.svelte-nhaxpk{font-size:20px}.brand-text.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column}.brand-title.svelte-nhaxpk.svelte-nhaxpk{font-size:14px;font-weight:800;color:#00d2d3;letter-spacing:0.5px}.brand-sub.svelte-nhaxpk.svelte-nhaxpk{font-size:9.5px;color:#94a3b8}.header-actions.svelte-nhaxpk.svelte-nhaxpk{display:flex;align-items:center;gap:6px}.status-badge.svelte-nhaxpk.svelte-nhaxpk{font-size:10px;padding:2px 8px;border-radius:12px;background:#1e293b;color:#38bdf8;font-weight:600}.badge-ready.svelte-nhaxpk.svelte-nhaxpk{background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3)}.pulse.svelte-nhaxpk.svelte-nhaxpk{animation:svelte-nhaxpk-pulseAnimation 1.5s infinite}@keyframes svelte-nhaxpk-pulseAnimation{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}.plugin-nav-grid.svelte-nhaxpk.svelte-nhaxpk{display:flex;flex-direction:column;gap:3px;background:#0f172a;padding:4px 6px;border-bottom:1px solid #1e293b;flex-shrink:0}.nav-row.svelte-nhaxpk.svelte-nhaxpk{display:flex;gap:3px;width:100%}.nav-btn.svelte-nhaxpk.svelte-nhaxpk{flex:1;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(255, 255, 255, 0.03);border:1px solid #1e293b;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}.nav-btn.svelte-nhaxpk.svelte-nhaxpk:hover{color:#f1f5f9;background:rgba(255, 255, 255, 0.08);border-color:#334155}.nav-btn.active.svelte-nhaxpk.svelte-nhaxpk{color:#00d2d3;background:#162032;border-color:#00d2d3;box-shadow:0 0 8px rgba(0, 210, 211, 0.2)}.plugin-body.svelte-nhaxpk.svelte-nhaxpk{flex:1;overflow-y:auto;padding:12px}.plugin-footer.svelte-nhaxpk.svelte-nhaxpk{padding:8px 12px;background:#0f172a;border-top:1px solid #1e293b;font-size:10px;color:#64748b;text-align:center;flex-shrink:0}.plugin-footer.svelte-nhaxpk strong.svelte-nhaxpk{color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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 */");
 	}
 
-	// (311:39) 
+	// (321:39) 
 	function create_if_block_12(ctx) {
 		let span;
 
@@ -19177,7 +19372,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				span = element("span");
 				span.textContent = "✓ Analyzed";
 				attr_dev(span, "class", "status-badge badge-ready svelte-nhaxpk");
-				add_location(span, file, 357, 16, 10514);
+				add_location(span, file, 366, 16, 10833);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, span, anchor);
@@ -19193,14 +19388,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_12.name,
 			type: "if",
-			source: "(311:39) ",
+			source: "(321:39) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (309:35) 
+	// (319:35) 
 	function create_if_block_11(ctx) {
 		let span;
 
@@ -19209,7 +19404,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				span = element("span");
 				span.textContent = "⟳ Optimizing A*...";
 				attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-				add_location(span, file, 355, 16, 10399);
+				add_location(span, file, 364, 16, 10718);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, span, anchor);
@@ -19225,14 +19420,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_11.name,
 			type: "if",
-			source: "(309:35) ",
+			source: "(319:35) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (307:12) {#if isAnalyzing}
+	// (317:12) {#if isAnalyzing}
 	function create_if_block_10(ctx) {
 		let span;
 
@@ -19241,7 +19436,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				span = element("span");
 				span.textContent = "⟳ Weather API...";
 				attr_dev(span, "class", "status-badge pulse svelte-nhaxpk");
-				add_location(span, file, 353, 16, 10290);
+				add_location(span, file, 362, 16, 10609);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, span, anchor);
@@ -19257,14 +19452,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_10.name,
 			type: "if",
-			source: "(307:12) {#if isAnalyzing}",
+			source: "(317:12) {#if isAnalyzing}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (405:40) 
+	// (415:40) 
 	function create_if_block_9(ctx) {
 		let abouttab;
 		let current;
@@ -19297,14 +19492,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_9.name,
 			type: "if",
-			source: "(405:40) ",
+			source: "(415:40) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (397:43) 
+	// (407:43) 
 	function create_if_block_8(ctx) {
 		let settingstab;
 		let current;
@@ -19355,14 +19550,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_8.name,
 			type: "if",
-			source: "(397:43) ",
+			source: "(407:43) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (391:41) 
+	// (401:41) 
 	function create_if_block_7(ctx) {
 		let exporttab;
 		let current;
@@ -19409,14 +19604,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_7.name,
 			type: "if",
-			source: "(391:41) ",
+			source: "(401:41) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (389:42) 
+	// (399:42) 
 	function create_if_block_6(ctx) {
 		let comparetab;
 		let current;
@@ -19457,14 +19652,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_6.name,
 			type: "if",
-			source: "(389:42) ",
+			source: "(399:42) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (384:42) 
+	// (394:42) 
 	function create_if_block_5(ctx) {
 		let hazardtab;
 		let current;
@@ -19515,14 +19710,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_5.name,
 			type: "if",
-			source: "(384:42) ",
+			source: "(394:42) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (382:38) 
+	// (392:38) 
 	function create_if_block_4(ctx) {
 		let etatab;
 		let current;
@@ -19563,14 +19758,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_4.name,
 			type: "if",
-			source: "(382:38) ",
+			source: "(392:38) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (374:42) 
+	// (384:42) 
 	function create_if_block_3(ctx) {
 		let routingtab;
 		let current;
@@ -19621,14 +19816,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_3.name,
 			type: "if",
-			source: "(374:42) ",
+			source: "(384:42) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (372:42) 
+	// (382:42) 
 	function create_if_block_2(ctx) {
 		let weathertab;
 		let current;
@@ -19669,14 +19864,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_2.name,
 			type: "if",
-			source: "(372:42) ",
+			source: "(382:42) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (356:8) {#if activeTab === 'PLAN'}
+	// (366:8) {#if activeTab === 'PLAN'}
 	function create_if_block_1(ctx) {
 		let plantab;
 		let current;
@@ -19738,14 +19933,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_1.name,
 			type: "if",
-			source: "(356:8) {#if activeTab === 'PLAN'}",
+			source: "(366:8) {#if activeTab === 'PLAN'}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (417:0) {#if route}
+	// (427:0) {#if route}
 	function create_if_block(ctx) {
 		let bottomtimelinebar;
 		let current;
@@ -19806,7 +20001,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block.name,
 			type: "if",
-			source: "(417:0) {#if route}",
+			source: "(427:0) {#if route}",
 			ctx
 		});
 
@@ -19975,66 +20170,66 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				if (if_block2) if_block2.c();
 				if_block2_anchor = empty();
 				attr_dev(span0, "class", "brand-icon svelte-nhaxpk");
-				add_location(span0, file, 345, 12, 9950);
+				add_location(span0, file, 354, 12, 10269);
 				attr_dev(span1, "class", "brand-title svelte-nhaxpk");
-				add_location(span1, file, 347, 16, 10037);
+				add_location(span1, file, 356, 16, 10356);
 				attr_dev(span2, "class", "brand-sub svelte-nhaxpk");
-				add_location(span2, file, 348, 16, 10102);
+				add_location(span2, file, 357, 16, 10421);
 				attr_dev(div0, "class", "brand-text svelte-nhaxpk");
-				add_location(div0, file, 346, 12, 9996);
+				add_location(div0, file, 355, 12, 10315);
 				attr_dev(div1, "class", "header-brand svelte-nhaxpk");
-				add_location(div1, file, 344, 8, 9911);
+				add_location(div1, file, 353, 8, 10230);
 				attr_dev(button0, "class", "close-btn svelte-nhaxpk");
 				attr_dev(button0, "title", "Close WeatherPlanShip");
-				add_location(button0, file, 359, 12, 10601);
+				add_location(button0, file, 368, 12, 10920);
 				attr_dev(div2, "class", "header-actions svelte-nhaxpk");
-				add_location(div2, file, 351, 8, 10215);
+				add_location(div2, file, 360, 8, 10534);
 				attr_dev(header, "class", "plugin-header svelte-nhaxpk");
-				add_location(header, file, 343, 4, 9872);
+				add_location(header, file, 352, 4, 10191);
 				attr_dev(button1, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button1, "active", /*activeTab*/ ctx[1] === 'PLAN');
-				add_location(button1, file, 366, 12, 10849);
+				add_location(button1, file, 375, 12, 11168);
 				attr_dev(button2, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button2, "active", /*activeTab*/ ctx[1] === 'WEATHER');
-				add_location(button2, file, 369, 12, 11004);
+				add_location(button2, file, 378, 12, 11323);
 				attr_dev(button3, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button3, "active", /*activeTab*/ ctx[1] === 'ROUTING');
-				add_location(button3, file, 372, 12, 11169);
+				add_location(button3, file, 381, 12, 11488);
 				attr_dev(button4, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button4, "active", /*activeTab*/ ctx[1] === 'ETA');
-				add_location(button4, file, 375, 12, 11333);
+				add_location(button4, file, 384, 12, 11652);
 				attr_dev(div3, "class", "nav-row svelte-nhaxpk");
-				add_location(div3, file, 365, 8, 10815);
+				add_location(div3, file, 374, 8, 11134);
 				attr_dev(button5, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button5, "active", /*activeTab*/ ctx[1] === 'HAZARDS');
-				add_location(button5, file, 381, 12, 11531);
+				add_location(button5, file, 390, 12, 11850);
 				attr_dev(button6, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button6, "active", /*activeTab*/ ctx[1] === 'COMPARE');
-				add_location(button6, file, 384, 12, 11695);
+				add_location(button6, file, 393, 12, 12014);
 				attr_dev(button7, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button7, "active", /*activeTab*/ ctx[1] === 'EXPORT');
-				add_location(button7, file, 387, 12, 11859);
+				add_location(button7, file, 396, 12, 12178);
 				attr_dev(button8, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button8, "active", /*activeTab*/ ctx[1] === 'SETTINGS');
-				add_location(button8, file, 390, 12, 12020);
+				add_location(button8, file, 399, 12, 12339);
 				attr_dev(button9, "class", "nav-btn svelte-nhaxpk");
 				toggle_class(button9, "active", /*activeTab*/ ctx[1] === 'ABOUT');
-				add_location(button9, file, 393, 12, 12187);
+				add_location(button9, file, 402, 12, 12506);
 				attr_dev(div4, "class", "nav-row svelte-nhaxpk");
-				add_location(div4, file, 380, 8, 11497);
+				add_location(div4, file, 389, 8, 11816);
 				attr_dev(nav, "class", "plugin-nav-grid svelte-nhaxpk");
-				add_location(nav, file, 364, 4, 10777);
+				add_location(nav, file, 373, 4, 11096);
 				attr_dev(main, "class", "plugin-body svelte-nhaxpk");
-				add_location(main, file, 400, 4, 12395);
+				add_location(main, file, 409, 4, 12714);
 				attr_dev(strong0, "class", "svelte-nhaxpk");
-				add_location(strong0, file, 457, 47, 14459);
+				add_location(strong0, file, 466, 47, 14778);
 				attr_dev(strong1, "class", "svelte-nhaxpk");
-				add_location(strong1, file, 457, 85, 14497);
-				add_location(div5, file, 457, 8, 14420);
+				add_location(strong1, file, 466, 85, 14816);
+				add_location(div5, file, 466, 8, 14739);
 				attr_dev(footer, "class", "plugin-footer svelte-nhaxpk");
-				add_location(footer, file, 456, 4, 14381);
+				add_location(footer, file, 465, 4, 14700);
 				attr_dev(div6, "class", "weatherplanship-container svelte-nhaxpk");
-				add_location(div6, file, 341, 0, 9804);
+				add_location(div6, file, 350, 0, 10123);
 			},
 			l: function claim(nodes) {
 				throw new Error("options.hydrate only works if the component was compiled with the `hydratable: true` option");
@@ -20312,6 +20507,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		let lockedWaypoint = null;
 
 		onMount(async () => {
+			try {
+				if (typeof fetch$1.getPointForecastData === 'function') {
+					registerWindyFetcher(fetch$1.getPointForecastData);
+				}
+			} catch {
+				
+			} // Standalone / non-Windy runtime
+
 			mapRenderer = new RouteMapRenderer({
 					onClick: (wp, idx, leg) => {
 						handleWaypointClick({
@@ -20611,6 +20814,8 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		$$self.$capture_state = () => ({
 			onMount,
 			onDestroy,
+			getPointForecastData: fetch$1.getPointForecastData,
+			registerWindyFetcher,
 			PlanTab,
 			WeatherTab,
 			RoutingTab,
@@ -20812,5 +21017,5 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	    }
 	});
 
-})({ map: window.map, whenMapInitialized: (cb) => cb(window.map) });
+})(({ getPointForecastData: null }), { map: window.map, whenMapInitialized: (cb) => cb(window.map) });
 //# sourceMappingURL=standalone.js.map

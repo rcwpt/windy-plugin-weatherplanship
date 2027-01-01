@@ -37,6 +37,8 @@ export interface WeatherSample {
     // Confidence & Provenance
     modelUsed: ForecastModelType;
     isInterpolated: boolean;
+    isSimulated?: boolean;
+    sourceName?: string;
     confidenceLevel: 'HIGH' | 'MODERATE' | 'LOW';
 }
 

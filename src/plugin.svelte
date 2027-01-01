@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { getPointForecastData } from '@windy/fetch';
+    import { registerWindyFetcher } from './weather/weatherProvider';
     import type {
         NormalizedRoute,
         ValidationReport,
@@ -76,6 +78,13 @@
     $: selectedWaypointIndex = activePopupWaypoint ? activePopupWaypoint.idx : null;
 
     onMount(async () => {
+        try {
+            if (typeof getPointForecastData === 'function') {
+                registerWindyFetcher(getPointForecastData);
+            }
+        } catch {
+            // Standalone / non-Windy runtime
+        }
         mapRenderer = new RouteMapRenderer({
             onClick: (wp, idx, leg) => {
                 handleWaypointClick({ detail: { wp, idx, leg, clientX: window.innerWidth / 2 } });
