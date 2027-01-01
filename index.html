@@ -171,22 +171,9 @@
             attributionControl: true
         });
 
-        // Mapcn Open-Source Styles & Tiles (Dark Nautical default)
-        const mapcnDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a> &bull; WeatherPlanShip',
-            subdomains: 'abcd',
-            maxZoom: 19
-        }).addTo(map);
-
-        const mapcnPositronLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a>',
-            subdomains: 'abcd',
-            maxZoom: 19
-        });
-
-        const mapcnVoyagerLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://carto.com/">Mapcn / CARTO</a>',
-            subdomains: 'abcd',
+        // Open-Source Nautical & Ocean Styles (No API Key Required)
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &bull; WeatherPlanShip',
             maxZoom: 19
         });
 
@@ -196,11 +183,11 @@
             maxZoom: 18
         });
 
-        // Ocean Bathymetry Layer
+        // Ocean Bathymetry Layer (Default - clean nautical look, no API key watermark)
         const oceanBaseLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; ESRI Ocean Basemap',
+            attribution: '&copy; ESRI Ocean Basemap &bull; WeatherPlanShip',
             maxZoom: 13
-        });
+        }).addTo(map);
 
         // OpenSeaMap Maritime Overlay (Seamarks, buoys, lighthouses, navigation channels)
         const seaMarksLayer = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
@@ -210,11 +197,9 @@
 
         // Layer Controls
         const baseMaps = {
-            "🌙 Mapcn Dark Nautical (Default)": mapcnDarkLayer,
-            "☀️ Mapcn Light Positron": mapcnPositronLayer,
-            "🧭 Mapcn Voyager": mapcnVoyagerLayer,
-            "🛰️ ESRI Global Satellite": satelliteLayer,
-            "🌊 ESRI Ocean Bathymetry": oceanBaseLayer
+            "🌊 ESRI Ocean Bathymetry (Default)": oceanBaseLayer,
+            "🗺️ OpenStreetMap": osmLayer,
+            "🛰️ ESRI Global Satellite": satelliteLayer
         };
 
         const overlayMaps = {

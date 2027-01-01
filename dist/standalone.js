@@ -1300,7 +1300,7 @@
 	            let entry = openMeteoGridCache.get(key);
 	            if (!entry || Date.now() >= entry.expiresAt) {
 	                const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&forecast_days=10&timezone=GMT`;
-	                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m&forecast_days=16&wind_speed_unit=kn&timezone=GMT`;
+	                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m,precipitation&forecast_days=16&wind_speed_unit=kn&timezone=GMT`;
 	                const fetchWithTimeout = (url) => {
 	                    const signal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
 	                        ? AbortSignal.timeout(8000)
@@ -1387,6 +1387,11 @@
 	    const pressVal = pressArr && atmoTs.length > 0 ? interpScalar(atmoTs, pressArr, timeUtc).val : null;
 	    const tempArr = getArray(atmo, ['temp-surface', 'temp']);
 	    const tempVal = tempArr && atmoTs.length > 0 ? interpScalar(atmoTs, tempArr, timeUtc).val : null;
+	    const precip1Arr = getArray(atmo, ['precip-surface', 'rain-surface', 'precipitation']);
+	    const precip3Arr = getArray(atmo, ['past3hprecip-surface']);
+	    const precip1Val = precip1Arr && atmoTs.length > 0 ? interpScalar(atmoTs, precip1Arr, timeUtc).val : null;
+	    const precip3Val = precip3Arr && atmoTs.length > 0 ? interpScalar(atmoTs, precip3Arr, timeUtc).val : null;
+	    const precipVal = precip1Val !== null ? precip1Val : (precip3Val !== null ? precip3Val / 3 : null);
 	    // Waves & Swell (prefer wave model payload, fallback to atmo payload)
 	    const wSrc = waveTs.length > 0 ? wave : atmo;
 	    const wTs = waveTs.length > 0 ? waveTs : atmoTs;
@@ -1438,6 +1443,7 @@
 	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
 	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
 	        airPressureHpa: pressVal !== null ? Number((pressVal > 2000 ? pressVal / 100 : pressVal).toFixed(1)) : undefined,
+	        precipitationMm: precipVal !== null ? Number(Math.max(0, precipVal).toFixed(1)) : undefined,
 	        airTemperatureC: tempVal !== null ? Number((tempVal > 150 ? tempVal - 273.15 : tempVal).toFixed(1)) : undefined,
 	        modelUsed: model,
 	        isInterpolated: isInterpolated || wH.interpolated,
@@ -1545,6 +1551,7 @@
 	    const wGust = interpScalar(wTs, wh?.wind_gusts_10m, timeUtc);
 	    const press = interpScalar(wTs, wh?.pressure_msl, timeUtc);
 	    const temp = interpScalar(wTs, wh?.temperature_2m, timeUtc);
+	    const precip = interpScalar(wTs, wh?.precipitation, timeUtc);
 	    const waveH = interpScalar(mTs, mh?.wave_height, timeUtc);
 	    const waveDir = interpAngleDeg(mTs, mh?.wave_direction, timeUtc);
 	    const wavePer = interpScalar(mTs, mh?.wave_period, timeUtc);
@@ -1596,6 +1603,7 @@
 	        currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
 	        currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
 	        airPressureHpa: press.val !== null ? Number(press.val.toFixed(1)) : undefined,
+	        precipitationMm: precip.val !== null ? Number(Math.max(0, precip.val).toFixed(1)) : undefined,
 	        airTemperatureC: temp.val !== null ? Number(temp.val.toFixed(1)) : undefined,
 	        modelUsed: model,
 	        isInterpolated: wSpd.interpolated || waveH.interpolated,
@@ -15525,7 +15533,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	const file$1 = "src\\ui\\components\\BottomTimelineBar.svelte";
 
 	function add_css$1(target) {
-		append_styles(target, "svelte-73k7d3", ".windy-bottom-bar.svelte-73k7d3.svelte-73k7d3{position:absolute;bottom:0;left:0;right:420px;height:180px;background:rgba(15, 23, 42, 0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:2px solid #00d2d3;box-shadow:0 -6px 28px rgba(0, 0, 0, 0.85);display:flex;z-index:1500;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;color:#f1f5f9;user-select:none;overflow:hidden}@media(max-width: 768px){.windy-bottom-bar.svelte-73k7d3.svelte-73k7d3{right:0;bottom:50vh;height:160px}}.summary-control-pane.svelte-73k7d3.svelte-73k7d3{width:140px;background:#0b132b;border-right:1px solid #1e293b;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;flex-shrink:0}.dist-display.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:baseline;gap:4px}.dist-num.svelte-73k7d3.svelte-73k7d3{font-size:20px;font-weight:900;color:#ffffff;font-family:monospace}.dist-unit.svelte-73k7d3.svelte-73k7d3{font-size:11px;font-weight:700;color:#00d2d3}.speed-control-row.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:center;gap:4px;font-size:10.5px;color:#94a3b8}.speed-input.svelte-73k7d3.svelte-73k7d3{width:44px;background:#1e293b;border:1px solid #334155;color:#00d2d3;font-weight:bold;font-size:11px;border-radius:4px;padding:2px 4px;text-align:center}.btn-analyze-bottom.svelte-73k7d3.svelte-73k7d3{background:#0284c7;color:#ffffff;border:none;padding:6px 8px;border-radius:4px;font-weight:700;font-size:11px;cursor:pointer;transition:all 0.2s}.btn-analyze-bottom.svelte-73k7d3.svelte-73k7d3:hover{background:#0369a1}.btn-analyze-bottom.analyzing.svelte-73k7d3.svelte-73k7d3{background:#f59e0b}.timeline-main-canvas.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;cursor:crosshair;background:#060a17}.timeline-date-track.svelte-73k7d3.svelte-73k7d3{height:32px;background:#0f172a;border-bottom:1px solid #1e293b;position:relative;display:flex;align-items:center}.date-strip.svelte-73k7d3.svelte-73k7d3{width:100%;display:flex;justify-content:space-between;padding:0 14px;font-size:9.5px;font-weight:700;color:#94a3b8;pointer-events:none}.center-tag.svelte-73k7d3.svelte-73k7d3{color:#38bdf8}.waypoint-pins-overlay.svelte-73k7d3.svelte-73k7d3{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}.wp-bubble-pin.svelte-73k7d3.svelte-73k7d3{position:absolute;top:5px;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#dc2626;color:#ffffff;font-size:9.5px;font-weight:800;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 6px rgba(0, 0, 0, 0.7);transition:transform 0.15s, background 0.15s;z-index:10}.wp-bubble-pin.svelte-73k7d3.svelte-73k7d3:hover{transform:translateX(-50%) scale(1.3);background:#00d2d3;color:#0b132b;z-index:20}.wp-bubble-pin.pin-start.svelte-73k7d3.svelte-73k7d3{background:#16a34a}.wp-bubble-pin.pin-dest.svelte-73k7d3.svelte-73k7d3{background:#dc2626}.wp-bubble-pin.is-active.svelte-73k7d3.svelte-73k7d3{background:#00d2d3;color:#0b132b;transform:translateX(-50%) scale(1.35);box-shadow:0 0 12px #00d2d3}.wp-bubble-pin.is-locked.svelte-73k7d3.svelte-73k7d3{background:#10b981;box-shadow:0 0 14px #10b981}.weather-table-rows.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:2px 0}.w-row.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:center;height:18px;border-bottom:1px solid rgba(30, 41, 59, 0.4)}.w-row.svelte-73k7d3.svelte-73k7d3:last-child{border-bottom:none}.row-label.svelte-73k7d3.svelte-73k7d3{width:60px;font-size:8.5px;font-weight:700;color:#64748b;text-transform:uppercase;padding-left:6px;flex-shrink:0}.row-cells.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;height:100%}.cell.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;align-items:center;justify-content:center;font-size:9.5px;text-align:center;border-right:1px solid rgba(30, 41, 59, 0.3)}.time-row.svelte-73k7d3.svelte-73k7d3{height:20px;background:rgba(30, 41, 59, 0.4)}.time-cell.svelte-73k7d3.svelte-73k7d3{display:flex;flex-direction:column;line-height:1.1;font-size:8px;color:#94a3b8}.time-d.svelte-73k7d3.svelte-73k7d3{color:#cbd5e1;font-weight:700}.time-h.svelte-73k7d3.svelte-73k7d3{color:#38bdf8;font-size:7.5px}.rain-cell.svelte-73k7d3.svelte-73k7d3{position:relative;background:rgba(14, 165, 233, 0.08);overflow:hidden}.rain-bar-fill.svelte-73k7d3.svelte-73k7d3{position:absolute;left:0;top:0;bottom:0;background:rgba(56, 189, 248, 0.4);border-right:1px solid #38bdf8;pointer-events:none}.rain-text.svelte-73k7d3.svelte-73k7d3{position:relative;z-index:2;font-weight:bold;color:#38bdf8;font-size:9px}.icon-row.svelte-73k7d3.svelte-73k7d3{height:22px}.arrow-row.svelte-73k7d3 .cell.svelte-73k7d3{font-size:12px;color:#38bdf8;font-weight:bold}.font-mono.svelte-73k7d3.svelte-73k7d3{font-family:monospace}.font-bold.svelte-73k7d3.svelte-73k7d3{font-weight:bold}.scrubber-line.svelte-73k7d3.svelte-73k7d3{position:absolute;top:0;bottom:0;width:2px;background:#facc15;box-shadow:0 0 8px #facc15;pointer-events:none;z-index:100}.scrubber-badge.svelte-73k7d3.svelte-73k7d3{position:absolute;top:2px;left:50%;transform:translateX(-50%);background:#0f172a;border:1.5px solid #facc15;color:#ffffff;padding:3px 8px;border-radius:5px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0, 0, 0, 0.9);display:flex;flex-direction:column;align-items:center;gap:1px}.badge-title.svelte-73k7d3.svelte-73k7d3{font-weight:800;color:#facc15;font-size:9.5px}.badge-dtg.svelte-73k7d3.svelte-73k7d3{color:#94a3b8;font-weight:600;font-size:8px}.badge-time.svelte-73k7d3.svelte-73k7d3{font-size:8.5px;font-weight:800;color:#38bdf8;font-family:monospace}.badge-coords.svelte-73k7d3.svelte-73k7d3{font-size:8px;color:#cbd5e1;font-family:monospace}.pre-analysis-timeline-placeholder.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}.placeholder-text.svelte-73k7d3.svelte-73k7d3{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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QyxDQUFDLENBQUMsR0FBRyxDQUFDLE9BQU8sQ0FDM0IsY0FBYyxDQUFFLElBQUksQ0FDcEIsT0FBTyxDQUFFLEdBQ2IsQ0FFQSwyQ0FBZ0IsQ0FDWixRQUFRLENBQUUsUUFBUSxDQUNsQixHQUFHLENBQUUsR0FBRyxDQUNSLElBQUksQ0FBRSxHQUFHLENBQ1QsU0FBUyxDQUFFLFdBQVcsSUFBSSxDQUFDLENBQzNCLFVBQVUsQ0FBRSxPQUFPLENBQ25CLE1BQU0sQ0FBRSxLQUFLLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FDM0IsS0FBSyxDQUFFLE9BQU8sQ0FDZCxPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FDaEIsYUFBYSxDQUFFLEdBQUcsQ0FDbEIsU0FBUyxDQUFFLEdBQUcsQ0FDZCxXQUFXLENBQUUsR0FBRyxDQUNoQixXQUFXLENBQUUsTUFBTSxDQUNuQixVQUFVLENBQUUsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxJQUFJLENBQUMsS0FBSyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FDekMsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFBTSxDQUN0QixXQUFXLENBQUUsTUFBTSxDQUNuQixHQUFHLENBQUUsR0FDVCxDQUNBLHdDQUFhLENBQ1QsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxTQUFTLENBQUUsS0FDZixDQUNBLHNDQUFXLENBQ1AsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsR0FBRyxDQUNoQixTQUFTLENBQUUsR0FDZixDQUNBLHVDQUFZLENBQ1IsU0FBUyxDQUFFLEtBQUssQ0FDaEIsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsU0FDakIsQ0FDQSx5Q0FBYyxDQUNWLFNBQVMsQ0FBRSxHQUFHLENBQ2QsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsU0FDakIsQ0FFQSw4REFBbUMsQ0FDL0IsSUFBSSxDQUFFLENBQUMsQ0FDUCxPQUFPLENBQUUsSUFBSSxDQUNiLFdBQVcsQ0FBRSxNQUFNLENBQ25CLGVBQWUsQ0FBRSxNQUFNLENBQ3ZCLE9BQU8sQ0FBRSxJQUNiLENBQ0EsNkNBQWtCLENBQ2QsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFBTSxDQUN0QixXQUFXLENBQUUsTUFBTSxDQUNuQixHQUFHLENBQUUsR0FBRyxDQUNSLFNBQVMsQ0FBRSxJQUFJLENBQ2YsS0FBSyxDQUFFLE9BQ1giLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiQm90dG9tVGltZWxpbmVCYXIuc3ZlbHRlIl19 */");
+		append_styles(target, "svelte-73k7d3", ".windy-bottom-bar.svelte-73k7d3.svelte-73k7d3{position:absolute;bottom:0;left:0;right:420px;height:180px;background:rgba(15, 23, 42, 0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:2px solid #00d2d3;box-shadow:0 -6px 28px rgba(0, 0, 0, 0.85);display:flex;z-index:1500;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;color:#f1f5f9;user-select:none;overflow:hidden}@media(max-width: 768px){.windy-bottom-bar.svelte-73k7d3.svelte-73k7d3{right:0;bottom:50vh;height:160px}}.summary-control-pane.svelte-73k7d3.svelte-73k7d3{width:140px;background:#0b132b;border-right:1px solid #1e293b;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;flex-shrink:0}.dist-display.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:baseline;gap:4px}.dist-num.svelte-73k7d3.svelte-73k7d3{font-size:20px;font-weight:900;color:#ffffff;font-family:monospace}.dist-unit.svelte-73k7d3.svelte-73k7d3{font-size:11px;font-weight:700;color:#00d2d3}.speed-control-row.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:center;gap:4px;font-size:10.5px;color:#94a3b8}.speed-input.svelte-73k7d3.svelte-73k7d3{width:44px;background:#1e293b;border:1px solid #334155;color:#00d2d3;font-weight:bold;font-size:11px;border-radius:4px;padding:2px 4px;text-align:center}.btn-analyze-bottom.svelte-73k7d3.svelte-73k7d3{background:#0284c7;color:#ffffff;border:none;padding:6px 8px;border-radius:4px;font-weight:700;font-size:11px;cursor:pointer;transition:all 0.2s}.btn-analyze-bottom.svelte-73k7d3.svelte-73k7d3:hover{background:#0369a1}.btn-analyze-bottom.analyzing.svelte-73k7d3.svelte-73k7d3{background:#f59e0b}.timeline-main-canvas.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;cursor:crosshair;background:#060a17}.timeline-date-track.svelte-73k7d3.svelte-73k7d3{height:32px;background:#0f172a;border-bottom:1px solid #1e293b;position:relative;display:flex;align-items:center}.date-strip.svelte-73k7d3.svelte-73k7d3{width:100%;display:flex;justify-content:space-between;padding:0 14px;font-size:9.5px;font-weight:700;color:#94a3b8;pointer-events:none}.center-tag.svelte-73k7d3.svelte-73k7d3{color:#38bdf8}.waypoint-pins-overlay.svelte-73k7d3.svelte-73k7d3{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}.wp-bubble-pin.svelte-73k7d3.svelte-73k7d3{position:absolute;top:5px;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#dc2626;color:#ffffff;font-size:9.5px;font-weight:800;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 6px rgba(0, 0, 0, 0.7);transition:transform 0.15s, background 0.15s;z-index:10}.wp-bubble-pin.svelte-73k7d3.svelte-73k7d3:hover{transform:translateX(-50%) scale(1.3);background:#00d2d3;color:#0b132b;z-index:20}.wp-bubble-pin.pin-start.svelte-73k7d3.svelte-73k7d3{background:#16a34a}.wp-bubble-pin.pin-dest.svelte-73k7d3.svelte-73k7d3{background:#dc2626}.wp-bubble-pin.is-active.svelte-73k7d3.svelte-73k7d3{background:#00d2d3;color:#0b132b;transform:translateX(-50%) scale(1.35);box-shadow:0 0 12px #00d2d3}.wp-bubble-pin.is-locked.svelte-73k7d3.svelte-73k7d3{background:#10b981;box-shadow:0 0 14px #10b981}.weather-table-rows.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:2px 0}.w-row.svelte-73k7d3.svelte-73k7d3{display:flex;align-items:center;height:18px;border-bottom:1px solid rgba(30, 41, 59, 0.4)}.w-row.svelte-73k7d3.svelte-73k7d3:last-child{border-bottom:none}.row-label.svelte-73k7d3.svelte-73k7d3{width:60px;font-size:8.5px;font-weight:700;color:#64748b;text-transform:uppercase;padding-left:6px;flex-shrink:0}.row-cells.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;height:100%}.cell.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;align-items:center;justify-content:center;font-size:9.5px;text-align:center;border-right:1px solid rgba(30, 41, 59, 0.3)}.time-row.svelte-73k7d3.svelte-73k7d3{height:20px;background:rgba(30, 41, 59, 0.4)}.time-cell.svelte-73k7d3.svelte-73k7d3{display:flex;flex-direction:column;line-height:1.1;font-size:8px;color:#94a3b8}.time-d.svelte-73k7d3.svelte-73k7d3{color:#cbd5e1;font-weight:700}.time-h.svelte-73k7d3.svelte-73k7d3{color:#38bdf8;font-size:7.5px}.rain-cell.svelte-73k7d3.svelte-73k7d3{position:relative;background:rgba(14, 165, 233, 0.08);overflow:hidden}.rain-bar-fill.svelte-73k7d3.svelte-73k7d3{position:absolute;left:0;top:0;bottom:0;background:rgba(56, 189, 248, 0.4);border-right:1px solid #38bdf8;pointer-events:none}.rain-text.svelte-73k7d3.svelte-73k7d3{position:relative;z-index:2;font-weight:bold;color:#38bdf8;font-size:9px}.icon-row.svelte-73k7d3.svelte-73k7d3{height:22px}.arrow-row.svelte-73k7d3 .cell.svelte-73k7d3{font-size:12px;color:#38bdf8;font-weight:bold}.font-mono.svelte-73k7d3.svelte-73k7d3{font-family:monospace}.font-bold.svelte-73k7d3.svelte-73k7d3{font-weight:bold}.scrubber-line.svelte-73k7d3.svelte-73k7d3{position:absolute;top:0;bottom:0;width:2px;background:#facc15;box-shadow:0 0 8px #facc15;pointer-events:none;z-index:100}.scrubber-badge.svelte-73k7d3.svelte-73k7d3{position:absolute;top:2px;left:50%;transform:translateX(-50%);background:#0f172a;border:1.5px solid #facc15;color:#ffffff;padding:3px 8px;border-radius:5px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0, 0, 0, 0.9);display:flex;flex-direction:column;align-items:center;gap:1px}.badge-title.svelte-73k7d3.svelte-73k7d3{font-weight:800;color:#facc15;font-size:9.5px}.badge-dtg.svelte-73k7d3.svelte-73k7d3{color:#94a3b8;font-weight:600;font-size:8px}.badge-time.svelte-73k7d3.svelte-73k7d3{font-size:8.5px;font-weight:800;color:#38bdf8;font-family:monospace}.badge-coords.svelte-73k7d3.svelte-73k7d3{font-size:8px;color:#cbd5e1;font-family:monospace}.pre-analysis-timeline-placeholder.svelte-73k7d3.svelte-73k7d3{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}.placeholder-text.svelte-73k7d3.svelte-73k7d3{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#94a3b8}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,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QyxDQUFDLENBQUMsR0FBRyxDQUFDLE9BQU8sQ0FDM0IsY0FBYyxDQUFFLElBQUksQ0FDcEIsT0FBTyxDQUFFLEdBQ2IsQ0FFQSwyQ0FBZ0IsQ0FDWixRQUFRLENBQUUsUUFBUSxDQUNsQixHQUFHLENBQUUsR0FBRyxDQUNSLElBQUksQ0FBRSxHQUFHLENBQ1QsU0FBUyxDQUFFLFdBQVcsSUFBSSxDQUFDLENBQzNCLFVBQVUsQ0FBRSxPQUFPLENBQ25CLE1BQU0sQ0FBRSxLQUFLLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FDM0IsS0FBSyxDQUFFLE9BQU8sQ0FDZCxPQUFPLENBQUUsR0FBRyxDQUFDLEdBQUcsQ0FDaEIsYUFBYSxDQUFFLEdBQUcsQ0FDbEIsU0FBUyxDQUFFLEdBQUcsQ0FDZCxXQUFXLENBQUUsR0FBRyxDQUNoQixXQUFXLENBQUUsTUFBTSxDQUNuQixVQUFVLENBQUUsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxJQUFJLENBQUMsS0FBSyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQyxHQUFHLENBQUMsQ0FDekMsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFBTSxDQUN0QixXQUFXLENBQUUsTUFBTSxDQUNuQixHQUFHLENBQUUsR0FDVCxDQUNBLHdDQUFhLENBQ1QsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxTQUFTLENBQUUsS0FDZixDQUNBLHNDQUFXLENBQ1AsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsR0FBRyxDQUNoQixTQUFTLENBQUUsR0FDZixDQUNBLHVDQUFZLENBQ1IsU0FBUyxDQUFFLEtBQUssQ0FDaEIsV0FBVyxDQUFFLEdBQUcsQ0FDaEIsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsU0FDakIsQ0FDQSx5Q0FBYyxDQUNWLFNBQVMsQ0FBRSxHQUFHLENBQ2QsS0FBSyxDQUFFLE9BQU8sQ0FDZCxXQUFXLENBQUUsU0FDakIsQ0FFQSw4REFBbUMsQ0FDL0IsSUFBSSxDQUFFLENBQUMsQ0FDUCxPQUFPLENBQUUsSUFBSSxDQUNiLFdBQVcsQ0FBRSxNQUFNLENBQ25CLGVBQWUsQ0FBRSxNQUFNLENBQ3ZCLE9BQU8sQ0FBRSxJQUNiLENBQ0EsNkNBQWtCLENBQ2QsT0FBTyxDQUFFLElBQUksQ0FDYixjQUFjLENBQUUsTUFBTSxDQUN0QixXQUFXLENBQUUsTUFBTSxDQUNuQixHQUFHLENBQUUsR0FBRyxDQUNSLFNBQVMsQ0FBRSxJQUFJLENBQ2YsS0FBSyxDQUFFLE9BQ1giLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiQm90dG9tVGltZWxpbmVCYXIuc3ZlbHRlIl19 */");
 	}
 
 	function get_each_context(ctx, list, i) {
@@ -15543,6 +15551,8 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	function get_each_context_2(ctx, list, i) {
 		const child_ctx = ctx.slice();
 		child_ctx[28] = list[i];
+		const constants_0 = getLegMaxGust(/*leg*/ child_ctx[28]);
+		child_ctx[33] = constants_0;
 		return child_ctx;
 	}
 
@@ -15555,20 +15565,16 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	function get_each_context_4(ctx, list, i) {
 		const child_ctx = ctx.slice();
 		child_ctx[28] = list[i];
-
-		const constants_0 = /*leg*/ child_ctx[28].avgWaveHeightM >= 3.0
-		? 5.4
-		: /*leg*/ child_ctx[28].avgWindSpeedKnots >= 20
-			? 1.8
-			: 0.2;
-
-		child_ctx[37] = constants_0;
+		const constants_0 = getLegMaxPrecip(/*leg*/ child_ctx[28]);
+		child_ctx[38] = constants_0;
 		return child_ctx;
 	}
 
 	function get_each_context_5(ctx, list, i) {
 		const child_ctx = ctx.slice();
 		child_ctx[28] = list[i];
+		const constants_0 = getLegAvgTemp(/*leg*/ child_ctx[28]);
+		child_ctx[41] = constants_0;
 		return child_ctx;
 	}
 
@@ -15581,24 +15587,8 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	function get_each_context_7(ctx, list, i) {
 		const child_ctx = ctx.slice();
 		child_ctx[28] = list[i];
-
-		const constants_0 = /*leg*/ child_ctx[28].arrivalTimeUtc
-		? /*leg*/ child_ctx[28].arrivalTimeUtc.split(' ')
-		: [];
-
-		child_ctx[44] = constants_0;
-
-		const constants_1 = /*timeParts*/ child_ctx[44][0]
-		? /*timeParts*/ child_ctx[44][0].slice(5)
-		: '';
-
-		child_ctx[45] = constants_1;
-
-		const constants_2 = /*timeParts*/ child_ctx[44][1]
-		? /*timeParts*/ child_ctx[44][1].slice(0, 5)
-		: '';
-
-		child_ctx[46] = constants_2;
+		const constants_0 = formatTimelineTime(/*leg*/ child_ctx[28].arrivalTimeUtc);
+		child_ctx[46] = constants_0;
 		return child_ctx;
 	}
 
@@ -15628,7 +15618,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		return child_ctx;
 	}
 
-	// (107:0) {#if route && route.waypoints && route.waypoints.length > 0}
+	// (146:0) {#if route && route.waypoints && route.waypoints.length > 0}
 	function create_if_block$1(ctx) {
 		let div7;
 		let div2;
@@ -15698,7 +15688,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		function select_block_type(ctx, dirty) {
 			if (/*analysis*/ ctx[2] && /*legs*/ ctx[27].length > 0) return create_if_block_4$1;
-			return create_else_block_1;
+			return create_else_block_2;
 		}
 
 		let current_block_type = select_block_type(ctx);
@@ -15756,37 +15746,37 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t23 = space();
 				if (if_block1) if_block1.c();
 				attr_dev(span0, "class", "dist-num svelte-73k7d3");
-				add_location(span0, file$1, 117, 16, 3900);
+				add_location(span0, file$1, 156, 16, 5417);
 				attr_dev(span1, "class", "dist-unit svelte-73k7d3");
-				add_location(span1, file$1, 118, 16, 3969);
+				add_location(span1, file$1, 157, 16, 5486);
 				attr_dev(div0, "class", "dist-display svelte-73k7d3");
-				add_location(div0, file$1, 116, 12, 3857);
-				add_location(span2, file$1, 121, 16, 4082);
+				add_location(div0, file$1, 155, 12, 5374);
+				add_location(span2, file$1, 160, 16, 5599);
 				attr_dev(input, "type", "number");
 				attr_dev(input, "step", "0.5");
 				attr_dev(input, "min", "2");
 				attr_dev(input, "max", "40");
 				attr_dev(input, "class", "speed-input svelte-73k7d3");
-				add_location(input, file$1, 122, 16, 4118);
-				add_location(span3, file$1, 131, 16, 4464);
+				add_location(input, file$1, 161, 16, 5635);
+				add_location(span3, file$1, 170, 16, 5981);
 				attr_dev(div1, "class", "speed-control-row svelte-73k7d3");
-				add_location(div1, file$1, 120, 12, 4034);
+				add_location(div1, file$1, 159, 12, 5551);
 				attr_dev(button, "class", "btn-analyze-bottom svelte-73k7d3");
 				button.disabled = /*isAnalyzing*/ ctx[5];
 				toggle_class(button, "analyzing", /*isAnalyzing*/ ctx[5]);
-				add_location(button, file$1, 133, 12, 4511);
+				add_location(button, file$1, 172, 12, 6028);
 				attr_dev(div2, "class", "summary-control-pane svelte-73k7d3");
-				add_location(div2, file$1, 115, 8, 3810);
-				add_location(span4, file$1, 160, 20, 5521);
+				add_location(div2, file$1, 154, 8, 5327);
+				add_location(span4, file$1, 199, 20, 7038);
 				attr_dev(span5, "class", "center-tag svelte-73k7d3");
-				add_location(span5, file$1, 161, 20, 5738);
-				add_location(span6, file$1, 162, 20, 5952);
+				add_location(span5, file$1, 200, 20, 7255);
+				add_location(span6, file$1, 201, 20, 7469);
 				attr_dev(div3, "class", "date-strip svelte-73k7d3");
-				add_location(div3, file$1, 159, 16, 5476);
+				add_location(div3, file$1, 198, 16, 6993);
 				attr_dev(div4, "class", "waypoint-pins-overlay svelte-73k7d3");
-				add_location(div4, file$1, 166, 16, 6152);
+				add_location(div4, file$1, 205, 16, 7669);
 				attr_dev(div5, "class", "timeline-date-track svelte-73k7d3");
-				add_location(div5, file$1, 157, 12, 5372);
+				add_location(div5, file$1, 196, 12, 6889);
 				attr_dev(div6, "class", "timeline-main-canvas svelte-73k7d3");
 				attr_dev(div6, "role", "slider");
 				attr_dev(div6, "tabindex", "0");
@@ -15794,11 +15784,11 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				attr_dev(div6, "aria-valuemin", "0");
 				attr_dev(div6, "aria-valuemax", div6_aria_valuemax_value = /*totalDist*/ ctx[26]);
 				attr_dev(div6, "aria-label", "Interactive Route Timeline");
-				add_location(div6, file$1, 144, 8, 4899);
+				add_location(div6, file$1, 183, 8, 6416);
 				attr_dev(div7, "class", "windy-bottom-bar svelte-73k7d3");
 				attr_dev(div7, "role", "region");
 				attr_dev(div7, "aria-label", "Passage Weather Timeline");
-				add_location(div7, file$1, 113, 4, 3685);
+				add_location(div7, file$1, 152, 4, 5202);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div7, anchor);
@@ -15968,14 +15958,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block$1.name,
 			type: "if",
-			source: "(107:0) {#if route && route.waypoints && route.waypoints.length > 0}",
+			source: "(146:0) {#if route && route.waypoints && route.waypoints.length > 0}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (165:20) {#each route.waypoints as wp, idx}
+	// (204:20) {#each route.waypoints as wp, idx}
 	function create_each_block_8(ctx) {
 		let button;
 
@@ -16012,7 +16002,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				toggle_class(button, "pin-dest", /*isDest*/ ctx[53]);
 				toggle_class(button, "is-active", /*isSelected*/ ctx[54]);
 				toggle_class(button, "is-locked", /*isSelected*/ ctx[54] && /*isLocked*/ ctx[4]);
-				add_location(button, file$1, 174, 24, 6666);
+				add_location(button, file$1, 213, 24, 8183);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, button, anchor);
@@ -16071,15 +16061,15 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_8.name,
 			type: "each",
-			source: "(165:20) {#each route.waypoints as wp, idx}",
+			source: "(204:20) {#each route.waypoints as wp, idx}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (301:12) {:else}
-	function create_else_block_1(ctx) {
+	// (344:12) {:else}
+	function create_else_block_2(ctx) {
 		let div1;
 		let div0;
 		let span0;
@@ -16112,15 +16102,15 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t6 = space();
 				span1 = element("span");
 				span1.textContent = "Click \"⚡ Re-Analyze\" to populate real-time ECMWF weather matrix";
-				add_location(strong0, file$1, 306, 47, 13502);
-				add_location(strong1, file$1, 306, 97, 13552);
-				add_location(span0, file$1, 306, 24, 13479);
+				add_location(strong0, file$1, 349, 47, 15248);
+				add_location(strong1, file$1, 349, 97, 15298);
+				add_location(span0, file$1, 349, 24, 15225);
 				set_style(span1, "color", "#00d2d3");
-				add_location(span1, file$1, 307, 24, 13635);
+				add_location(span1, file$1, 350, 24, 15381);
 				attr_dev(div0, "class", "placeholder-text svelte-73k7d3");
-				add_location(div0, file$1, 305, 20, 13424);
+				add_location(div0, file$1, 348, 20, 15170);
 				attr_dev(div1, "class", "pre-analysis-timeline-placeholder svelte-73k7d3");
-				add_location(div1, file$1, 304, 16, 13356);
+				add_location(div1, file$1, 347, 16, 15102);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div1, anchor);
@@ -16150,16 +16140,16 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_else_block_1.name,
+			id: create_else_block_2.name,
 			type: "else",
-			source: "(301:12) {:else}",
+			source: "(344:12) {:else}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (191:12) {#if analysis && legs.length > 0}
+	// (230:12) {#if analysis && legs.length > 0}
 	function create_if_block_4$1(ctx) {
 		let div16;
 		let div1;
@@ -16348,55 +16338,55 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				}
 
 				attr_dev(span0, "class", "row-label svelte-73k7d3");
-				add_location(span0, file$1, 197, 24, 7831);
+				add_location(span0, file$1, 236, 24, 9348);
 				attr_dev(div0, "class", "row-cells svelte-73k7d3");
-				add_location(div0, file$1, 198, 24, 7895);
+				add_location(div0, file$1, 237, 24, 9412);
 				attr_dev(div1, "class", "w-row time-row svelte-73k7d3");
-				add_location(div1, file$1, 196, 20, 7778);
+				add_location(div1, file$1, 235, 20, 9295);
 				attr_dev(span1, "class", "row-label svelte-73k7d3");
-				add_location(span1, file$1, 213, 24, 8784);
+				add_location(span1, file$1, 250, 24, 10089);
 				attr_dev(div2, "class", "row-cells svelte-73k7d3");
-				add_location(div2, file$1, 214, 24, 8847);
+				add_location(div2, file$1, 251, 24, 10152);
 				attr_dev(div3, "class", "w-row icon-row svelte-73k7d3");
-				add_location(div3, file$1, 212, 20, 8731);
+				add_location(div3, file$1, 249, 20, 10036);
 				attr_dev(span2, "class", "row-label svelte-73k7d3");
-				add_location(span2, file$1, 233, 24, 9759);
+				add_location(span2, file$1, 270, 24, 11064);
 				attr_dev(div4, "class", "row-cells svelte-73k7d3");
-				add_location(div4, file$1, 234, 24, 9822);
+				add_location(div4, file$1, 271, 24, 11127);
 				attr_dev(div5, "class", "w-row svelte-73k7d3");
-				add_location(div5, file$1, 232, 20, 9715);
+				add_location(div5, file$1, 269, 20, 11020);
 				attr_dev(span3, "class", "row-label svelte-73k7d3");
-				add_location(span3, file$1, 243, 24, 10209);
+				add_location(span3, file$1, 281, 24, 11635);
 				attr_dev(div6, "class", "row-cells svelte-73k7d3");
-				add_location(div6, file$1, 244, 24, 10272);
+				add_location(div6, file$1, 282, 24, 11698);
 				attr_dev(div7, "class", "w-row rain-row svelte-73k7d3");
-				add_location(div7, file$1, 242, 20, 10156);
+				add_location(div7, file$1, 280, 20, 11582);
 				attr_dev(span4, "class", "row-label svelte-73k7d3");
-				add_location(span4, file$1, 257, 24, 11072);
+				add_location(span4, file$1, 299, 24, 12710);
 				attr_dev(div8, "class", "row-cells svelte-73k7d3");
-				add_location(div8, file$1, 258, 24, 11135);
+				add_location(div8, file$1, 300, 24, 12773);
 				attr_dev(div9, "class", "w-row wind-speed-row svelte-73k7d3");
-				add_location(div9, file$1, 256, 20, 11013);
+				add_location(div9, file$1, 298, 20, 12651);
 				attr_dev(span5, "class", "row-label svelte-73k7d3");
-				add_location(span5, file$1, 269, 24, 11674);
+				add_location(span5, file$1, 311, 24, 13312);
 				attr_dev(div10, "class", "row-cells svelte-73k7d3");
-				add_location(div10, file$1, 270, 24, 11738);
+				add_location(div10, file$1, 312, 24, 13376);
 				attr_dev(div11, "class", "w-row svelte-73k7d3");
-				add_location(div11, file$1, 268, 20, 11630);
+				add_location(div11, file$1, 310, 20, 13268);
 				attr_dev(span6, "class", "row-label svelte-73k7d3");
-				add_location(span6, file$1, 281, 24, 12240);
+				add_location(span6, file$1, 324, 24, 13986);
 				attr_dev(div12, "class", "row-cells svelte-73k7d3");
-				add_location(div12, file$1, 282, 24, 12304);
+				add_location(div12, file$1, 325, 24, 14050);
 				attr_dev(div13, "class", "w-row arrow-row svelte-73k7d3");
-				add_location(div13, file$1, 280, 20, 12186);
+				add_location(div13, file$1, 323, 20, 13932);
 				attr_dev(span7, "class", "row-label svelte-73k7d3");
-				add_location(span7, file$1, 293, 24, 12818);
+				add_location(span7, file$1, 336, 24, 14564);
 				attr_dev(div14, "class", "row-cells svelte-73k7d3");
-				add_location(div14, file$1, 294, 24, 12881);
+				add_location(div14, file$1, 337, 24, 14627);
 				attr_dev(div15, "class", "w-row wave-row svelte-73k7d3");
-				add_location(div15, file$1, 292, 20, 12765);
+				add_location(div15, file$1, 335, 20, 14511);
 				attr_dev(div16, "class", "weather-table-rows svelte-73k7d3");
-				add_location(div16, file$1, 194, 16, 7662);
+				add_location(div16, file$1, 233, 16, 9179);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div16, anchor);
@@ -16700,25 +16690,24 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_4$1.name,
 			type: "if",
-			source: "(191:12) {#if analysis && legs.length > 0}",
+			source: "(230:12) {#if analysis && legs.length > 0}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (197:28) {#each legs as leg}
+	// (236:28) {#each legs as leg}
 	function create_each_block_7(ctx) {
 		let div;
 		let span0;
-		let t0_value = /*datePart*/ ctx[45] + "";
+		let t0_value = /*tFmt*/ ctx[46].date + "";
 		let t0;
 		let t1;
 		let span1;
-		let t2_value = /*hourPart*/ ctx[46] + "";
+		let t2_value = /*tFmt*/ ctx[46].time + "";
 		let t2;
 		let t3;
-		let t4;
 		let div_title_value;
 
 		const block = {
@@ -16729,15 +16718,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t1 = space();
 				span1 = element("span");
 				t2 = text(t2_value);
-				t3 = text("Z");
-				t4 = space();
+				t3 = space();
 				attr_dev(span0, "class", "time-d svelte-73k7d3");
-				add_location(span0, file$1, 204, 36, 8403);
+				add_location(span0, file$1, 241, 36, 9707);
 				attr_dev(span1, "class", "time-h svelte-73k7d3");
-				add_location(span1, file$1, 205, 36, 8478);
+				add_location(span1, file$1, 242, 36, 9783);
 				attr_dev(div, "class", "cell font-mono time-cell svelte-73k7d3");
 				attr_dev(div, "title", div_title_value = /*leg*/ ctx[28].arrivalTimeUtc);
-				add_location(div, file$1, 203, 32, 8299);
+				add_location(div, file$1, 240, 32, 9603);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -16746,12 +16734,11 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				append_dev(div, t1);
 				append_dev(div, span1);
 				append_dev(span1, t2);
-				append_dev(span1, t3);
-				append_dev(div, t4);
+				append_dev(div, t3);
 			},
 			p: function update(ctx, dirty) {
-				if (dirty[0] & /*analysis*/ 4 && t0_value !== (t0_value = /*datePart*/ ctx[45] + "")) set_data_dev(t0, t0_value);
-				if (dirty[0] & /*analysis*/ 4 && t2_value !== (t2_value = /*hourPart*/ ctx[46] + "")) set_data_dev(t2, t2_value);
+				if (dirty[0] & /*analysis*/ 4 && t0_value !== (t0_value = /*tFmt*/ ctx[46].date + "")) set_data_dev(t0, t0_value);
+				if (dirty[0] & /*analysis*/ 4 && t2_value !== (t2_value = /*tFmt*/ ctx[46].time + "")) set_data_dev(t2, t2_value);
 
 				if (dirty[0] & /*analysis*/ 4 && div_title_value !== (div_title_value = /*leg*/ ctx[28].arrivalTimeUtc)) {
 					attr_dev(div, "title", div_title_value);
@@ -16768,15 +16755,15 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_7.name,
 			type: "each",
-			source: "(197:28) {#each legs as leg}",
+			source: "(236:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (221:36) {:else}
-	function create_else_block(ctx) {
+	// (258:36) {:else}
+	function create_else_block_1(ctx) {
 		let t;
 
 		const block = {
@@ -16795,17 +16782,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_else_block.name,
+			id: create_else_block_1.name,
 			type: "else",
-			source: "(221:36) {:else}",
+			source: "(258:36) {:else}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (219:74) 
-	function create_if_block_7$1(ctx) {
+	// (256:74) 
+	function create_if_block_8$1(ctx) {
 		let t;
 
 		const block = {
@@ -16824,17 +16811,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_if_block_7$1.name,
+			id: create_if_block_8$1.name,
 			type: "if",
-			source: "(219:74) ",
+			source: "(256:74) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (217:103) 
-	function create_if_block_6$1(ctx) {
+	// (254:103) 
+	function create_if_block_7$1(ctx) {
 		let t;
 
 		const block = {
@@ -16853,17 +16840,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_if_block_6$1.name,
+			id: create_if_block_7$1.name,
 			type: "if",
-			source: "(217:103) ",
+			source: "(254:103) ",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (215:36) {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}
-	function create_if_block_5$1(ctx) {
+	// (252:36) {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}
+	function create_if_block_6$1(ctx) {
 		let t;
 
 		const block = {
@@ -16882,25 +16869,25 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_if_block_5$1.name,
+			id: create_if_block_6$1.name,
 			type: "if",
-			source: "(215:36) {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}",
+			source: "(252:36) {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (213:28) {#each legs as leg}
+	// (250:28) {#each legs as leg}
 	function create_each_block_6(ctx) {
 		let div;
 		let t;
 
 		function select_block_type_1(ctx, dirty) {
-			if (/*leg*/ ctx[28].avgWaveHeightM >= 3.5 || /*leg*/ ctx[28].avgWindSpeedKnots >= 30) return create_if_block_5$1;
-			if (/*leg*/ ctx[28].avgWaveHeightM >= 2.2 || /*leg*/ ctx[28].avgWindSpeedKnots >= 20) return create_if_block_6$1;
-			if (/*leg*/ ctx[28].avgWindSpeedKnots >= 14) return create_if_block_7$1;
-			return create_else_block;
+			if (/*leg*/ ctx[28].avgWaveHeightM >= 3.5 || /*leg*/ ctx[28].avgWindSpeedKnots >= 30) return create_if_block_6$1;
+			if (/*leg*/ ctx[28].avgWaveHeightM >= 2.2 || /*leg*/ ctx[28].avgWindSpeedKnots >= 20) return create_if_block_7$1;
+			if (/*leg*/ ctx[28].avgWindSpeedKnots >= 14) return create_if_block_8$1;
+			return create_else_block_1;
 		}
 
 		let current_block_type = select_block_type_1(ctx);
@@ -16912,7 +16899,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				if_block.c();
 				t = space();
 				attr_dev(div, "class", "cell svelte-73k7d3");
-				add_location(div, file$1, 216, 32, 8951);
+				add_location(div, file$1, 253, 32, 10256);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -16943,23 +16930,68 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_6.name,
 			type: "each",
-			source: "(213:28) {#each legs as leg}",
+			source: "(250:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (233:28) {#each legs as leg}
+	// (270:28) {#each legs as leg}
 	function create_each_block_5(ctx) {
+		let div;
+
+		let t_value = (/*avgTemp*/ ctx[41] !== null
+		? `${Math.round(/*avgTemp*/ ctx[41])}°`
+		: '—') + "";
+
+		let t;
+
+		const block = {
+			c: function create() {
+				div = element("div");
+				t = text(t_value);
+				attr_dev(div, "class", "cell font-mono svelte-73k7d3");
+				add_location(div, file$1, 274, 32, 11301);
+			},
+			m: function mount(target, anchor) {
+				insert_dev(target, div, anchor);
+				append_dev(div, t);
+			},
+			p: function update(ctx, dirty) {
+				if (dirty[0] & /*analysis*/ 4 && t_value !== (t_value = (/*avgTemp*/ ctx[41] !== null
+				? `${Math.round(/*avgTemp*/ ctx[41])}°`
+				: '—') + "")) set_data_dev(t, t_value);
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(div);
+				}
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_5.name,
+			type: "each",
+			source: "(270:28) {#each legs as leg}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (288:32) {:else}
+	function create_else_block(ctx) {
 		let div;
 
 		const block = {
 			c: function create() {
 				div = element("div");
-				div.textContent = "27°";
+				div.textContent = "—";
 				attr_dev(div, "class", "cell font-mono svelte-73k7d3");
-				add_location(div, file$1, 236, 32, 9926);
+				set_style(div, "color", "#64748b");
+				add_location(div, file$1, 291, 36, 12370);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -16974,22 +17006,22 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_each_block_5.name,
-			type: "each",
-			source: "(233:28) {#each legs as leg}",
+			id: create_else_block.name,
+			type: "else",
+			source: "(288:32) {:else}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (243:28) {#each legs as leg}
-	function create_each_block_4(ctx) {
+	// (283:32) {#if rainVal !== null}
+	function create_if_block_5$1(ctx) {
 		let div1;
 		let div0;
 		let t0;
 		let span;
-		let t1_value = /*rainVal*/ ctx[37].toFixed(1) + "";
+		let t1_value = /*rainVal*/ ctx[38].toFixed(1) + "";
 		let t1;
 		let t2;
 		let div1_title_value;
@@ -17003,13 +17035,17 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t1 = text(t1_value);
 				t2 = space();
 				attr_dev(div0, "class", "rain-bar-fill svelte-73k7d3");
-				set_style(div0, "width", Math.min(100, Math.max(12, /*rainVal*/ ctx[37] * 18)) + "%");
-				add_location(div0, file$1, 248, 36, 10608);
+
+				set_style(div0, "width", (/*rainVal*/ ctx[38] > 0
+				? Math.min(100, Math.max(10, /*rainVal*/ ctx[38] * 18))
+				: 0) + "%");
+
+				add_location(div0, file$1, 287, 40, 12046);
 				attr_dev(span, "class", "rain-text svelte-73k7d3");
-				add_location(span, file$1, 249, 36, 10739);
+				add_location(span, file$1, 288, 40, 12199);
 				attr_dev(div1, "class", "cell font-mono rain-cell svelte-73k7d3");
-				attr_dev(div1, "title", div1_title_value = "" + (/*rainVal*/ ctx[37].toFixed(1) + " mm"));
-				add_location(div1, file$1, 247, 32, 10501);
+				attr_dev(div1, "title", div1_title_value = "" + (/*rainVal*/ ctx[38].toFixed(1) + " mm/h"));
+				add_location(div1, file$1, 286, 36, 11933);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div1, anchor);
@@ -17021,12 +17057,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			},
 			p: function update(ctx, dirty) {
 				if (dirty[0] & /*analysis*/ 4) {
-					set_style(div0, "width", Math.min(100, Math.max(12, /*rainVal*/ ctx[37] * 18)) + "%");
+					set_style(div0, "width", (/*rainVal*/ ctx[38] > 0
+					? Math.min(100, Math.max(10, /*rainVal*/ ctx[38] * 18))
+					: 0) + "%");
 				}
 
-				if (dirty[0] & /*analysis*/ 4 && t1_value !== (t1_value = /*rainVal*/ ctx[37].toFixed(1) + "")) set_data_dev(t1, t1_value);
+				if (dirty[0] & /*analysis*/ 4 && t1_value !== (t1_value = /*rainVal*/ ctx[38].toFixed(1) + "")) set_data_dev(t1, t1_value);
 
-				if (dirty[0] & /*analysis*/ 4 && div1_title_value !== (div1_title_value = "" + (/*rainVal*/ ctx[37].toFixed(1) + " mm"))) {
+				if (dirty[0] & /*analysis*/ 4 && div1_title_value !== (div1_title_value = "" + (/*rainVal*/ ctx[38].toFixed(1) + " mm/h"))) {
 					attr_dev(div1, "title", div1_title_value);
 				}
 			},
@@ -17039,16 +17077,70 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 
 		dispatch_dev("SvelteRegisterBlock", {
 			block,
-			id: create_each_block_4.name,
-			type: "each",
-			source: "(243:28) {#each legs as leg}",
+			id: create_if_block_5$1.name,
+			type: "if",
+			source: "(283:32) {#if rainVal !== null}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (257:28) {#each legs as leg}
+	// (281:28) {#each legs as leg}
+	function create_each_block_4(ctx) {
+		let if_block_anchor;
+
+		function select_block_type_2(ctx, dirty) {
+			if (/*rainVal*/ ctx[38] !== null) return create_if_block_5$1;
+			return create_else_block;
+		}
+
+		let current_block_type = select_block_type_2(ctx);
+		let if_block = current_block_type(ctx);
+
+		const block = {
+			c: function create() {
+				if_block.c();
+				if_block_anchor = empty();
+			},
+			m: function mount(target, anchor) {
+				if_block.m(target, anchor);
+				insert_dev(target, if_block_anchor, anchor);
+			},
+			p: function update(ctx, dirty) {
+				if (current_block_type === (current_block_type = select_block_type_2(ctx)) && if_block) {
+					if_block.p(ctx, dirty);
+				} else {
+					if_block.d(1);
+					if_block = current_block_type(ctx);
+
+					if (if_block) {
+						if_block.c();
+						if_block.m(if_block_anchor.parentNode, if_block_anchor);
+					}
+				}
+			},
+			d: function destroy(detaching) {
+				if (detaching) {
+					detach_dev(if_block_anchor);
+				}
+
+				if_block.d(detaching);
+			}
+		};
+
+		dispatch_dev("SvelteRegisterBlock", {
+			block,
+			id: create_each_block_4.name,
+			type: "each",
+			source: "(281:28) {#each legs as leg}",
+			ctx
+		});
+
+		return block;
+	}
+
+	// (299:28) {#each legs as leg}
 	function create_each_block_3(ctx) {
 		let div;
 		let t0_value = /*leg*/ ctx[28].avgWindSpeedKnots.toFixed(0) + "";
@@ -17063,7 +17155,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				attr_dev(div, "class", "cell font-mono font-bold svelte-73k7d3");
 				set_style(div, "background", getWindColor(/*leg*/ ctx[28].avgWindSpeedKnots));
 				set_style(div, "color", "#0b132b");
-				add_location(div, file$1, 260, 32, 11239);
+				add_location(div, file$1, 302, 32, 12877);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17088,17 +17180,21 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_3.name,
 			type: "each",
-			source: "(257:28) {#each legs as leg}",
+			source: "(299:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (269:28) {#each legs as leg}
+	// (311:28) {#each legs as leg}
 	function create_each_block_2(ctx) {
 		let div;
-		let t0_value = (/*leg*/ ctx[28].avgWindSpeedKnots * 1.3).toFixed(0) + "";
+
+		let t0_value = (/*maxGust*/ ctx[33] !== null
+		? /*maxGust*/ ctx[33].toFixed(0)
+		: '—') + "";
+
 		let t0;
 		let t1;
 
@@ -17108,8 +17204,8 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t0 = text(t0_value);
 				t1 = space();
 				attr_dev(div, "class", "cell font-mono svelte-73k7d3");
-				set_style(div, "color", "#fca5a5");
-				add_location(div, file$1, 272, 32, 11842);
+				set_style(div, "color", /*maxGust*/ ctx[33] !== null ? '#fca5a5' : '#64748b');
+				add_location(div, file$1, 315, 32, 13550);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17117,7 +17213,13 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				append_dev(div, t1);
 			},
 			p: function update(ctx, dirty) {
-				if (dirty[0] & /*analysis*/ 4 && t0_value !== (t0_value = (/*leg*/ ctx[28].avgWindSpeedKnots * 1.3).toFixed(0) + "")) set_data_dev(t0, t0_value);
+				if (dirty[0] & /*analysis*/ 4 && t0_value !== (t0_value = (/*maxGust*/ ctx[33] !== null
+				? /*maxGust*/ ctx[33].toFixed(0)
+				: '—') + "")) set_data_dev(t0, t0_value);
+
+				if (dirty[0] & /*analysis*/ 4) {
+					set_style(div, "color", /*maxGust*/ ctx[33] !== null ? '#fca5a5' : '#64748b');
+				}
 			},
 			d: function destroy(detaching) {
 				if (detaching) {
@@ -17130,14 +17232,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_2.name,
 			type: "each",
-			source: "(269:28) {#each legs as leg}",
+			source: "(311:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (281:28) {#each legs as leg}
+	// (324:28) {#each legs as leg}
 	function create_each_block_1(ctx) {
 		let div;
 		let t0_value = getWindArrow(/*leg*/ ctx[28].dominantWindDirDeg) + "";
@@ -17152,7 +17254,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t1 = space();
 				attr_dev(div, "class", "cell svelte-73k7d3");
 				attr_dev(div, "title", div_title_value = "" + (/*leg*/ ctx[28].dominantWindDirDeg.toFixed(0) + "°"));
-				add_location(div, file$1, 284, 32, 12408);
+				add_location(div, file$1, 327, 32, 14154);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17177,14 +17279,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block_1.name,
 			type: "each",
-			source: "(281:28) {#each legs as leg}",
+			source: "(324:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (293:28) {#each legs as leg}
+	// (336:28) {#each legs as leg}
 	function create_each_block(ctx) {
 		let div;
 		let t0_value = /*leg*/ ctx[28].avgWaveHeightM.toFixed(1) + "";
@@ -17199,7 +17301,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				attr_dev(div, "class", "cell font-mono font-bold svelte-73k7d3");
 				set_style(div, "background", getWaveColor(/*leg*/ ctx[28].avgWaveHeightM));
 				set_style(div, "color", "#f1f5f9");
-				add_location(div, file$1, 296, 32, 12985);
+				add_location(div, file$1, 339, 32, 14731);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17224,14 +17326,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_each_block.name,
 			type: "each",
-			source: "(293:28) {#each legs as leg}",
+			source: "(336:28) {#each legs as leg}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (311:12) {#if isHoveringTimeline}
+	// (354:12) {#if isHoveringTimeline}
 	function create_if_block_1$1(ctx) {
 		let div2;
 		let div1;
@@ -17267,14 +17369,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t7 = space();
 				if (if_block1) if_block1.c();
 				attr_dev(span, "class", "badge-dtg svelte-73k7d3");
-				add_location(span, file$1, 316, 87, 14128);
+				add_location(span, file$1, 359, 87, 15874);
 				attr_dev(div0, "class", "badge-title svelte-73k7d3");
-				add_location(div0, file$1, 316, 24, 14065);
+				add_location(div0, file$1, 359, 24, 15811);
 				attr_dev(div1, "class", "scrubber-badge svelte-73k7d3");
-				add_location(div1, file$1, 315, 20, 14012);
+				add_location(div1, file$1, 358, 20, 15758);
 				attr_dev(div2, "class", "scrubber-line svelte-73k7d3");
 				set_style(div2, "left", /*scrubberX*/ ctx[8] + "px");
-				add_location(div2, file$1, 314, 16, 13935);
+				add_location(div2, file$1, 357, 16, 15681);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div2, anchor);
@@ -17340,14 +17442,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_1$1.name,
 			type: "if",
-			source: "(311:12) {#if isHoveringTimeline}",
+			source: "(354:12) {#if isHoveringTimeline}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (315:24) {#if scrubberTimeUtc}
+	// (358:24) {#if scrubberTimeUtc}
 	function create_if_block_3$1(ctx) {
 		let div;
 		let t0;
@@ -17359,7 +17461,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t0 = text("🕒 ");
 				t1 = text(/*scrubberTimeUtc*/ ctx[10]);
 				attr_dev(div, "class", "badge-time svelte-73k7d3");
-				add_location(div, file$1, 318, 28, 14306);
+				add_location(div, file$1, 361, 28, 16052);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17380,14 +17482,14 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_3$1.name,
 			type: "if",
-			source: "(315:24) {#if scrubberTimeUtc}",
+			source: "(358:24) {#if scrubberTimeUtc}",
 			ctx
 		});
 
 		return block;
 	}
 
-	// (318:24) {#if scrubberLat && scrubberLon}
+	// (361:24) {#if scrubberLat && scrubberLon}
 	function create_if_block_2$1(ctx) {
 		let div;
 		let t0_value = formatDegreesMinutes(/*scrubberLat*/ ctx[11], true) + "";
@@ -17410,7 +17512,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 				t4 = text(t4_value);
 				t5 = text("°T");
 				attr_dev(div, "class", "badge-coords svelte-73k7d3");
-				add_location(div, file$1, 321, 28, 14472);
+				add_location(div, file$1, 364, 28, 16218);
 			},
 			m: function mount(target, anchor) {
 				insert_dev(target, div, anchor);
@@ -17437,7 +17539,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			block,
 			id: create_if_block_2$1.name,
 			type: "if",
-			source: "(318:24) {#if scrubberLat && scrubberLon}",
+			source: "(361:24) {#if scrubberLat && scrubberLon}",
 			ctx
 		});
 
@@ -17521,6 +17623,49 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 		if (d < 247.5) return '↗';
 		if (d < 292.5) return '→';
 		return '↘';
+	}
+
+	function formatTimelineTime(utcStr) {
+		if (!utcStr) return { date: '', time: '—' };
+		const parts = utcStr.trim().split(/\s+/);
+
+		// Expected format from formatUtcDateTime: "02 Jan 2027 14:30 UTC"
+		if (parts.length >= 4 && (/^\d{2}$/).test(parts[0]) && (/^[A-Za-z]{3}$/).test(parts[1]) && (/^\d{2}:\d{2}/).test(parts[3])) {
+			return {
+				date: `${parts[0]} ${parts[1]}`,
+				time: `${parts[3].slice(0, 5)}Z`
+			};
+		}
+
+		// Fallback for ISO-like "2027-01-02 14:30" or "2027-01-02T14:30Z"
+		const isoMatch = utcStr.match(/^\d{4}-(\d{2}-\d{2})[T\s](\d{2}:\d{2})/);
+
+		if (isoMatch) {
+			return {
+				date: isoMatch[1],
+				time: `${isoMatch[2]}Z`
+			};
+		}
+
+		return { date: '', time: utcStr.slice(0, 8) };
+	}
+
+	function getLegAvgTemp(leg) {
+		const vals = (leg.samples || []).map(s => s.weather?.airTemperatureC).filter(v => typeof v === 'number' && isFinite(v));
+		if (vals.length === 0) return null;
+		return vals.reduce((a, b) => a + b, 0) / vals.length;
+	}
+
+	function getLegMaxGust(leg) {
+		const vals = (leg.samples || []).map(s => s.weather?.windGustKnots).filter(v => typeof v === 'number' && isFinite(v));
+		if (vals.length === 0) return null;
+		return Math.max(...vals);
+	}
+
+	function getLegMaxPrecip(leg) {
+		const vals = (leg.samples || []).map(s => s.weather?.precipitationMm).filter(v => typeof v === 'number' && isFinite(v));
+		if (vals.length === 0) return null;
+		return Math.max(...vals);
 	}
 
 	function instance$1($$self, $$props, $$invalidate) {
@@ -17672,6 +17817,10 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 			getWindColor,
 			getWaveColor,
 			getWindArrow,
+			formatTimelineTime,
+			getLegAvgTemp,
+			getLegMaxGust,
+			getLegMaxPrecip,
 			handleMouseMove,
 			handleMouseLeave,
 			handleWpClick,

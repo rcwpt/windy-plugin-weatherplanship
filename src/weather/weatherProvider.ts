@@ -174,7 +174,7 @@ export async function fetchPointWeather(options: WeatherQueryOptions): Promise<W
             let entry = openMeteoGridCache.get(key);
             if (!entry || Date.now() >= entry.expiresAt) {
                 const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction&forecast_days=10&timezone=GMT`;
-                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m&forecast_days=16&wind_speed_unit=kn&timezone=GMT`;
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m,precipitation&forecast_days=16&wind_speed_unit=kn&timezone=GMT`;
 
                 const fetchWithTimeout = (url: string) => {
                     const signal = (typeof AbortSignal !== 'undefined' && typeof (AbortSignal as any).timeout === 'function')
@@ -278,6 +278,11 @@ export function parseWindyPointForecast(
     const pressVal = pressArr && atmoTs.length > 0 ? interpScalar(atmoTs, pressArr, timeUtc).val : null;
     const tempArr = getArray(atmo, ['temp-surface', 'temp']);
     const tempVal = tempArr && atmoTs.length > 0 ? interpScalar(atmoTs, tempArr, timeUtc).val : null;
+    const precip1Arr = getArray(atmo, ['precip-surface', 'rain-surface', 'precipitation']);
+    const precip3Arr = getArray(atmo, ['past3hprecip-surface']);
+    const precip1Val = precip1Arr && atmoTs.length > 0 ? interpScalar(atmoTs, precip1Arr, timeUtc).val : null;
+    const precip3Val = precip3Arr && atmoTs.length > 0 ? interpScalar(atmoTs, precip3Arr, timeUtc).val : null;
+    const precipVal = precip1Val !== null ? precip1Val : (precip3Val !== null ? precip3Val / 3 : null);
 
     // Waves & Swell (prefer wave model payload, fallback to atmo payload)
     const wSrc = waveTs.length > 0 ? wave : atmo;
@@ -339,6 +344,7 @@ export function parseWindyPointForecast(
         currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
         currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
         airPressureHpa: pressVal !== null ? Number((pressVal > 2000 ? pressVal / 100 : pressVal).toFixed(1)) : undefined,
+        precipitationMm: precipVal !== null ? Number(Math.max(0, precipVal).toFixed(1)) : undefined,
         airTemperatureC: tempVal !== null ? Number((tempVal > 150 ? tempVal - 273.15 : tempVal).toFixed(1)) : undefined,
         modelUsed: model,
         isInterpolated: isInterpolated || wH.interpolated,
@@ -463,6 +469,7 @@ export function parseOpenMeteoResponse(
     const wGust = interpScalar(wTs, wh?.wind_gusts_10m, timeUtc);
     const press = interpScalar(wTs, wh?.pressure_msl, timeUtc);
     const temp = interpScalar(wTs, wh?.temperature_2m, timeUtc);
+    const precip = interpScalar(wTs, wh?.precipitation, timeUtc);
 
     const waveH = interpScalar(mTs, mh?.wave_height, timeUtc);
     const waveDir = interpAngleDeg(mTs, mh?.wave_direction, timeUtc);
@@ -518,6 +525,7 @@ export function parseOpenMeteoResponse(
         currentSpeedKnots: Number(currentSpeedKnots.toFixed(2)),
         currentDirectionDeg: Number(currentDirectionDeg.toFixed(1)),
         airPressureHpa: press.val !== null ? Number(press.val.toFixed(1)) : undefined,
+        precipitationMm: precip.val !== null ? Number(Math.max(0, precip.val).toFixed(1)) : undefined,
         airTemperatureC: temp.val !== null ? Number(temp.val.toFixed(1)) : undefined,
         modelUsed: model,
         isInterpolated: wSpd.interpolated || waveH.interpolated,

@@ -51,6 +51,45 @@
         return '↘';
     }
 
+    function formatTimelineTime(utcStr?: string): { date: string; time: string } {
+        if (!utcStr) return { date: '', time: '—' };
+        const parts = utcStr.trim().split(/\s+/);
+        // Expected format from formatUtcDateTime: "02 Jan 2027 14:30 UTC"
+        if (parts.length >= 4 && /^\d{2}$/.test(parts[0]) && /^[A-Za-z]{3}$/.test(parts[1]) && /^\d{2}:\d{2}/.test(parts[3])) {
+            return { date: `${parts[0]} ${parts[1]}`, time: `${parts[3].slice(0, 5)}Z` };
+        }
+        // Fallback for ISO-like "2027-01-02 14:30" or "2027-01-02T14:30Z"
+        const isoMatch = utcStr.match(/^\d{4}-(\d{2}-\d{2})[T\s](\d{2}:\d{2})/);
+        if (isoMatch) {
+            return { date: isoMatch[1], time: `${isoMatch[2]}Z` };
+        }
+        return { date: '', time: utcStr.slice(0, 8) };
+    }
+
+    function getLegAvgTemp(leg: LegAnalysis): number | null {
+        const vals = (leg.samples || [])
+            .map((s) => s.weather?.airTemperatureC)
+            .filter((v): v is number => typeof v === 'number' && isFinite(v));
+        if (vals.length === 0) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    function getLegMaxGust(leg: LegAnalysis): number | null {
+        const vals = (leg.samples || [])
+            .map((s) => s.weather?.windGustKnots)
+            .filter((v): v is number => typeof v === 'number' && isFinite(v));
+        if (vals.length === 0) return null;
+        return Math.max(...vals);
+    }
+
+    function getLegMaxPrecip(leg: LegAnalysis): number | null {
+        const vals = (leg.samples || [])
+            .map((s) => s.weather?.precipitationMm)
+            .filter((v): v is number => typeof v === 'number' && isFinite(v));
+        if (vals.length === 0) return null;
+        return Math.max(...vals);
+    }
+
     function handleMouseMove(e: MouseEvent) {
         if (!timelineContainer || !route || route.waypoints.length < 2) return;
         const rect = timelineContainer.getBoundingClientRect();
@@ -198,12 +237,10 @@
                         <span class="row-label">Time UTC</span>
                         <div class="row-cells">
                             {#each legs as leg}
-                                {@const timeParts = leg.arrivalTimeUtc ? leg.arrivalTimeUtc.split(' ') : []}
-                                {@const datePart = timeParts[0] ? timeParts[0].slice(5) : ''}
-                                {@const hourPart = timeParts[1] ? timeParts[1].slice(0, 5) : ''}
+                                {@const tFmt = formatTimelineTime(leg.arrivalTimeUtc)}
                                 <div class="cell font-mono time-cell" title="{leg.arrivalTimeUtc}">
-                                    <span class="time-d">{datePart}</span>
-                                    <span class="time-h">{hourPart}Z</span>
+                                    <span class="time-d">{tFmt.date}</span>
+                                    <span class="time-h">{tFmt.time}</span>
                                 </div>
                             {/each}
                         </div>
@@ -234,21 +271,26 @@
                         <span class="row-label">Temp °C</span>
                         <div class="row-cells">
                             {#each legs as leg}
-                                <div class="cell font-mono">27°</div>
+                                {@const avgTemp = getLegAvgTemp(leg)}
+                                <div class="cell font-mono">{avgTemp !== null ? `${Math.round(avgTemp)}°` : '—'}</div>
                             {/each}
                         </div>
                     </div>
 
-                    <!-- Row 3: Rain (mm) with visual thickness fill bar -->
+                    <!-- Row 3: Rain (mm/h) with visual thickness fill bar -->
                     <div class="w-row rain-row">
                         <span class="row-label">Rain mm</span>
                         <div class="row-cells">
                             {#each legs as leg}
-                                {@const rainVal = leg.avgWaveHeightM >= 3.0 ? 5.4 : leg.avgWindSpeedKnots >= 20 ? 1.8 : 0.2}
-                                <div class="cell font-mono rain-cell" title="{rainVal.toFixed(1)} mm">
-                                    <div class="rain-bar-fill" style="width: {Math.min(100, Math.max(12, rainVal * 18))}%;"></div>
-                                    <span class="rain-text">{rainVal.toFixed(1)}</span>
-                                </div>
+                                {@const rainVal = getLegMaxPrecip(leg)}
+                                {#if rainVal !== null}
+                                    <div class="cell font-mono rain-cell" title="{rainVal.toFixed(1)} mm/h">
+                                        <div class="rain-bar-fill" style="width: {rainVal > 0 ? Math.min(100, Math.max(10, rainVal * 18)) : 0}%;"></div>
+                                        <span class="rain-text">{rainVal.toFixed(1)}</span>
+                                    </div>
+                                {:else}
+                                    <div class="cell font-mono" style="color: #64748b;">—</div>
+                                {/if}
                             {/each}
                         </div>
                     </div>
@@ -270,8 +312,9 @@
                         <span class="row-label">Gusts kt</span>
                         <div class="row-cells">
                             {#each legs as leg}
-                                <div class="cell font-mono" style="color: #fca5a5;">
-                                    {(leg.avgWindSpeedKnots * 1.3).toFixed(0)}
+                                {@const maxGust = getLegMaxGust(leg)}
+                                <div class="cell font-mono" style="color: {maxGust !== null ? '#fca5a5' : '#64748b'};">
+                                    {maxGust !== null ? maxGust.toFixed(0) : '—'}
                                 </div>
                             {/each}
                         </div>
