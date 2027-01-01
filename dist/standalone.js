@@ -19239,6 +19239,12 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
 	        if (leg) {
 	            const sog = leg.avgEstimatedSogKnots;
 	            const sogColor = sog >= (designSpeed - 0.1) ? '#10b981' : '#ef4444';
+	            const tempVals = (leg.samples || [])
+	                .map((s) => s.weather?.airTemperatureC)
+	                .filter((v) => typeof v === 'number' && isFinite(v));
+	            const tempText = tempVals.length > 0
+	                ? `${Math.round(tempVals.reduce((a, b) => a + b, 0) / tempVals.length)}°C`
+	                : '—';
 	            popupContent += `
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; background: rgba(15,23,42,0.6); padding: 6px; border-radius: 4px;">
                     <div>
@@ -19255,7 +19261,7 @@ Suez Canal South Entrance, 27.8000, 33.7000, 12.0`
                     <div>💨 <strong>Wind:</strong> ${leg.avgWindSpeedKnots.toFixed(1)} kn (${leg.dominantWindDirDeg.toFixed(0)}°)</div>
                     <div>🌊 <strong>Sig. Wave (Hs):</strong> ${leg.avgWaveHeightM.toFixed(1)} m</div>
                     <div>🧭 <strong>Current:</strong> ${leg.avgCurrentEffectKnots >= 0 ? '+' : ''}${leg.avgCurrentEffectKnots.toFixed(1)} kn</div>
-                    <div>🌡️ <strong>Temp:</strong> 27°C</div>
+                    <div>🌡️ <strong>Temp:</strong> ${tempText}</div>
                 </div>
             `;
 	        }
