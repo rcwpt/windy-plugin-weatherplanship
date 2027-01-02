@@ -24,6 +24,38 @@
     let scrubberBearing = 0;
     let scrubberRatio = 0;
 
+    function getWaveTextColor(m: number): string {
+        return m >= 2.5 ? '#ffffff' : '#0f172a';
+    }
+
+    function getWpCumDist(wp: Waypoint, idx: number, totalCount: number, totalDist: number): number {
+        const val = (wp as Waypoint & { cumulativeDistanceNm?: number }).cumulativeDistanceNm;
+        if (typeof val === 'number' && isFinite(val)) return val;
+        return (idx / Math.max(1, totalCount - 1)) * totalDist;
+    }
+
+    function getVisiblePinIndices(wps: Waypoint[], totalDist: number): Set<number> {
+        const keep = new Set<number>();
+        if (!wps.length) return keep;
+        keep.add(0);
+        keep.add(wps.length - 1);
+        const denom = totalDist > 0 ? totalDist : 1;
+        let lastPct = 0;
+        const minGapPct = wps.length > 18 ? 6.5 : 4.2;
+        for (let i = 1; i < wps.length - 1; i++) {
+            const dist = getWpCumDist(wps[i], i, wps.length, denom);
+            const pct = (dist / denom) * 100;
+            if (pct - lastPct >= minGapPct && 100 - pct >= minGapPct) {
+                keep.add(i);
+                lastPct = pct;
+            }
+        }
+        return keep;
+    }
+
+    $: visiblePins = route ? getVisiblePinIndices(route.waypoints, route.stats.totalDistanceNm) : new Set<number>();
+    $: trackMinWidth = analysis && analysis.legs.length > 0 ? Math.max(0, analysis.legs.length * 48 + 66) : 0;
+
     function getWindColor(knots: number): string {
         if (knots < 10) return '#10b981'; // Green
         if (knots < 18) return '#00d2d3'; // Cyan
@@ -212,149 +244,153 @@
                 <!-- Day separators / tick labels -->
                 <div class="date-strip">
                     <span>DEP: {route.metadata.departurePort || route.waypoints[0].name} ({route.metadata.departureTimeUtc ? route.metadata.departureTimeUtc.replace('T', ' ').slice(0, 16) + 'Z' : 'Immediate'})</span>
-                    <span class="center-tag">{analysis ? `🕒 Weather-Adjusted ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `🧭 ${route.stats.waypointCount} Waypoints • ${totalDist.toFixed(0)} NM`}</span>
+                    <span class="center-tag">{analysis ? `🕒 ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `🧭 ${route.stats.waypointCount} WPs • ${totalDist.toFixed(0)} NM`}</span>
                     <span>ARR: {route.metadata.destinationPort || route.waypoints[route.waypoints.length - 1].name}</span>
                 </div>
 
-                <!-- Numbered Waypoint Circular Pins -->
+                <!-- Numbered Waypoint Circular Pins (collision-culled) -->
                 <div class="waypoint-pins-overlay">
                     {#each route.waypoints as wp, idx}
-                        {@const wpDist = wp.cumulativeDistanceNm || (idx / (route.waypoints.length - 1)) * totalDist}
-                        {@const leftPercent = (wpDist / totalDist) * 100}
-                        {@const isStart = idx === 0}
-                        {@const isDest = idx === route.waypoints.length - 1}
-                        {@const isSelected = selectedWaypointIndex === idx}
+                        {#if visiblePins.has(idx)}
+                            {@const wpDist = getWpCumDist(wp, idx, route.waypoints.length, totalDist)}
+                            {@const leftPercent = totalDist > 0 ? (wpDist / totalDist) * 100 : 0}
+                            {@const isStart = idx === 0}
+                            {@const isDest = idx === route.waypoints.length - 1}
+                            {@const isSelected = selectedWaypointIndex === idx}
 
-                        <button
-                            type="button"
-                            class="wp-bubble-pin"
-                            class:pin-start={isStart}
-                            class:pin-dest={isDest}
-                            class:is-active={isSelected}
-                            class:is-locked={isSelected && isLocked}
-                            style="left: {leftPercent}%;"
-                            on:mouseenter={(e) => handleWpHover(wp, idx, e)}
-                            on:click={(e) => handleWpClick(wp, idx, e)}
-                            title="{wp.name || `WP ${wp.index || idx + 1}`}: {wpDist.toFixed(1)} NM"
-                        >
-                            {isStart ? '1' : isDest ? `${route.waypoints.length}` : (wp.index || idx + 1)}
-                        </button>
+                            <button
+                                type="button"
+                                class="wp-bubble-pin"
+                                class:pin-start={isStart}
+                                class:pin-dest={isDest}
+                                class:is-active={isSelected}
+                                class:is-locked={isSelected && isLocked}
+                                style="left: {leftPercent}%;"
+                                on:mouseenter={(e) => handleWpHover(wp, idx, e)}
+                                on:click={(e) => handleWpClick(wp, idx, e)}
+                                title="{wp.name || `WP ${wp.index || idx + 1}`}: {wpDist.toFixed(1)} NM"
+                            >
+                                {isStart ? '1' : isDest ? `${route.waypoints.length}` : (wp.index || idx + 1)}
+                            </button>
+                        {/if}
                     {/each}
                 </div>
             </div>
 
-            <!-- 2. Multi-Row Weather Spectrum Grid -->
+            <!-- 2. Multi-Row Weather Spectrum Grid (Horizontally scrollable when dense) -->
             {#if analysis && legs.length > 0}
-                <div class="weather-table-rows">
-                    <!-- Row 0: Timeline Date & Time (UTC) -->
-                    <div class="w-row time-row">
-                        <span class="row-label">Time UTC</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                {@const tFmt = formatTimelineTime(leg.arrivalTimeUtc)}
-                                <div class="cell font-mono time-cell" title="{leg.arrivalTimeUtc}">
-                                    <span class="time-d">{tFmt.date}</span>
-                                    <span class="time-h">{tFmt.time}</span>
-                                </div>
-                            {/each}
-                        </div>
-                    </div>
-
-                    <!-- Row 1: Weather Condition Icon -->
-                    <div class="w-row icon-row">
-                        <span class="row-label">Weather</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                <div class="cell">
-                                    {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}
-                                        ⛈️
-                                    {:else if leg.avgWaveHeightM >= 2.2 || leg.avgWindSpeedKnots >= 20}
-                                        🌧️
-                                    {:else if leg.avgWindSpeedKnots >= 14}
-                                        🌤️
-                                    {:else}
-                                        ☀️
-                                    {/if}
-                                </div>
-                            {/each}
-                        </div>
-                    </div>
-
-                    <!-- Row 2: Temperature (°C) -->
-                    <div class="w-row">
-                        <span class="row-label">Temp °C</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                {@const avgTemp = getLegAvgTemp(leg)}
-                                <div class="cell font-mono">{avgTemp !== null ? `${Math.round(avgTemp)}°` : '—'}</div>
-                            {/each}
-                        </div>
-                    </div>
-
-                    <!-- Row 3: Rain (mm/h) with visual thickness fill bar -->
-                    <div class="w-row rain-row">
-                        <span class="row-label">Rain mm</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                {@const rainVal = getLegMaxPrecip(leg)}
-                                {#if rainVal !== null}
-                                    <div class="cell font-mono rain-cell" title="{rainVal.toFixed(1)} mm/h">
-                                        <div class="rain-bar-fill" style="width: {rainVal > 0 ? Math.min(100, Math.max(10, rainVal * 18)) : 0}%;"></div>
-                                        <span class="rain-text">{rainVal.toFixed(1)}</span>
+                <div class="weather-table-scroll">
+                    <div class="weather-table-rows" style="min-width: {trackMinWidth}px;">
+                        <!-- Row 0: Timeline Date & Time (UTC) -->
+                        <div class="w-row time-row">
+                            <span class="row-label">Time UTC</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    {@const tFmt = formatTimelineTime(leg.arrivalTimeUtc)}
+                                    <div class="cell font-mono time-cell" title="{leg.to.name} — {leg.arrivalTimeUtc}">
+                                        <span class="time-d">{tFmt.date}</span>
+                                        <span class="time-h">{tFmt.time}</span>
                                     </div>
-                                {:else}
-                                    <div class="cell font-mono" style="color: #64748b;">—</div>
-                                {/if}
-                            {/each}
+                                {/each}
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Row 4: Wind Speed (kt) & Intensity Bar -->
-                    <div class="w-row wind-speed-row">
-                        <span class="row-label">Wind kt</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                <div class="cell font-mono font-bold" style="background: {getWindColor(leg.avgWindSpeedKnots)}; color: #0b132b;">
-                                    {leg.avgWindSpeedKnots.toFixed(0)}
-                                </div>
-                            {/each}
+                        <!-- Row 1: Weather Condition Icon -->
+                        <div class="w-row icon-row">
+                            <span class="row-label">Weather</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    <div class="cell">
+                                        {#if leg.avgWaveHeightM >= 3.5 || leg.avgWindSpeedKnots >= 30}
+                                            ⛈️
+                                        {:else if leg.avgWaveHeightM >= 2.2 || leg.avgWindSpeedKnots >= 20}
+                                            🌧️
+                                        {:else if leg.avgWindSpeedKnots >= 14}
+                                            🌤️
+                                        {:else}
+                                            ☀️
+                                        {/if}
+                                    </div>
+                                {/each}
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Row 5: Wind Gusts (kt) -->
-                    <div class="w-row">
-                        <span class="row-label">Gusts kt</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                {@const maxGust = getLegMaxGust(leg)}
-                                <div class="cell font-mono" style="color: {maxGust !== null ? '#fca5a5' : '#64748b'};">
-                                    {maxGust !== null ? maxGust.toFixed(0) : '—'}
-                                </div>
-                            {/each}
+                        <!-- Row 2: Temperature (°C) -->
+                        <div class="w-row">
+                            <span class="row-label">Temp °C</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    {@const avgTemp = getLegAvgTemp(leg)}
+                                    <div class="cell font-mono">{avgTemp !== null ? `${Math.round(avgTemp)}°` : '—'}</div>
+                                {/each}
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Row 6: Wind Direction Arrows -->
-                    <div class="w-row arrow-row">
-                        <span class="row-label">Wind dir</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                <div class="cell" title="{leg.dominantWindDirDeg.toFixed(0)}°">
-                                    {getWindArrow(leg.dominantWindDirDeg)}
-                                </div>
-                            {/each}
+                        <!-- Row 3: Rain (mm/h) -->
+                        <div class="w-row rain-row">
+                            <span class="row-label">Rain mm</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    {@const rainVal = getLegMaxPrecip(leg)}
+                                    {#if rainVal !== null}
+                                        <div class="cell font-mono rain-cell" title="{rainVal.toFixed(1)} mm/h">
+                                            <div class="rain-bar-fill" style="width: {rainVal > 0 ? Math.min(100, Math.max(10, rainVal * 18)) : 0}%;"></div>
+                                            <span class="rain-text">{rainVal.toFixed(1)}</span>
+                                        </div>
+                                    {:else}
+                                        <div class="cell font-mono" style="color: #94a3b8;">—</div>
+                                    {/if}
+                                {/each}
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Row 7: Significant Wave Height (m) -->
-                    <div class="w-row wave-row">
-                        <span class="row-label">Waves m</span>
-                        <div class="row-cells">
-                            {#each legs as leg}
-                                <div class="cell font-mono font-bold" style="background: {getWaveColor(leg.avgWaveHeightM)}; color: #f1f5f9;">
-                                    {leg.avgWaveHeightM.toFixed(1)}
-                                </div>
-                            {/each}
+                        <!-- Row 4: Wind Speed (kt) -->
+                        <div class="w-row wind-speed-row">
+                            <span class="row-label">Wind kt</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    <div class="cell font-mono font-bold" style="background: {getWindColor(leg.avgWindSpeedKnots)}; color: #0f172a;">
+                                        {leg.avgWindSpeedKnots.toFixed(0)}
+                                    </div>
+                                {/each}
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Wind Gusts (kt) -->
+                        <div class="w-row">
+                            <span class="row-label">Gusts kt</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    {@const maxGust = getLegMaxGust(leg)}
+                                    <div class="cell font-mono" style="color: {maxGust !== null ? '#b91c1c' : '#94a3b8'}; font-weight: {maxGust !== null ? '600' : '400'};">
+                                        {maxGust !== null ? maxGust.toFixed(0) : '—'}
+                                    </div>
+                                {/each}
+                            </div>
+                        </div>
+
+                        <!-- Row 6: Wind Direction Arrows -->
+                        <div class="w-row arrow-row">
+                            <span class="row-label">Wind dir</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    <div class="cell" title="{leg.dominantWindDirDeg.toFixed(0)}°">
+                                        {getWindArrow(leg.dominantWindDirDeg)}
+                                    </div>
+                                {/each}
+                            </div>
+                        </div>
+
+                        <!-- Row 7: Significant Wave Height (m) -->
+                        <div class="w-row wave-row">
+                            <span class="row-label">Waves m</span>
+                            <div class="row-cells">
+                                {#each legs as leg}
+                                    <div class="cell font-mono font-bold" style="background: {getWaveColor(leg.avgWaveHeightM)}; color: {getWaveTextColor(leg.avgWaveHeightM)};">
+                                        {leg.avgWaveHeightM.toFixed(1)}
+                                    </div>
+                                {/each}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -390,11 +426,11 @@
         position: fixed;
         bottom: 0;
         left: 0;
-        right: 400px; /* Space for Windy's 400px right-hand sidebar pane */
-        height: 200px;
+        right: var(--wps-sidebar-width, 400px);
+        height: 222px;
         background: #ffffff;
         border-top: 1px solid #cbd5e1;
-        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.2);
         display: flex;
         z-index: 2500;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -487,12 +523,13 @@
 
     /* Date & Waypoint Track Header (Windy-style grey strip + red waypoint track) */
     .timeline-date-track {
-        height: 28px;
+        height: 36px;
         background: #6b7280;
         border-bottom: 2px solid #d32f2f;
         position: relative;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        padding-top: 4px;
         flex-shrink: 0;
     }
 
@@ -526,7 +563,7 @@
 
     .wp-bubble-pin {
         position: absolute;
-        top: 19px;
+        top: 24px;
         transform: translateX(-50%);
         width: 18px;
         height: 18px;
@@ -563,20 +600,29 @@
     }
 
     /* Weather Table Rows */
-    .weather-table-rows {
+    .weather-table-scroll {
         flex: 1;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-top: 9px;
+        padding-bottom: 6px;
+    }
+
+    .weather-table-rows {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding-top: 10px;
+        height: 100%;
+        width: 100%;
         padding-bottom: 2px;
     }
 
     .w-row {
         display: flex;
         align-items: center;
-        height: 18px;
+        height: 19px;
         border-bottom: 1px solid #f1f5f9;
+        flex-shrink: 0;
     }
     .w-row:last-child { border-bottom: none; }
 
@@ -587,6 +633,14 @@
         color: #475569;
         padding-left: 8px;
         flex-shrink: 0;
+        position: sticky;
+        left: 0;
+        background: #f8fafc;
+        z-index: 5;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        border-right: 1px solid #e2e8f0;
     }
 
     .row-cells {
@@ -597,6 +651,7 @@
 
     .cell {
         flex: 1;
+        min-width: 42px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -604,21 +659,25 @@
         text-align: center;
         color: #0f172a;
         border-right: 1px dashed #e2e8f0;
+        white-space: nowrap;
+        padding: 0 2px;
     }
 
     .time-row {
-        height: 18px;
+        height: 24px;
         background: #f1f5f9;
     }
     .time-cell {
         display: flex;
         flex-direction: column;
-        line-height: 1.05;
+        justify-content: center;
+        line-height: 1.1;
         font-size: 8px;
         color: #334155;
+        white-space: nowrap;
     }
-    .time-d { color: #0f172a; font-weight: 700; }
-    .time-h { color: #475569; font-size: 7.5px; }
+    .time-d { color: #0f172a; font-weight: 700; white-space: nowrap; }
+    .time-h { color: #475569; font-size: 7.5px; white-space: nowrap; }
 
     .rain-cell {
         position: relative;
@@ -695,8 +754,9 @@
     }
     .badge-coords {
         font-size: 8px;
-        color: #cbd5e1;
-        font-family: monospace;
+        color: #1e293b;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 600;
     }
 
     .pre-analysis-timeline-placeholder {

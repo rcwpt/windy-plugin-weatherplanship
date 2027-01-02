@@ -23,7 +23,8 @@ export function parseRtz(xmlContent: string): ParsedRtzResult {
     const routeRoot = parsed.route || parsed.Route;
     const routeInfo = routeRoot.routeInfo || routeRoot.RouteInfo || {};
     
-    const routeName = routeInfo['@_routeName'] || routeInfo.routeName || routeRoot['@_version'] ? `RTZ Route (${routeInfo['@_routeName'] || 'Imported'})` : 'RTZ Voyage';
+    const rawRouteName = routeInfo['@_routeName'] || routeInfo.routeName;
+    const routeName = rawRouteName ? String(rawRouteName).trim() : 'RTZ Voyage';
     const vesselName = routeInfo['@_vesselName'] || routeInfo.vesselName || undefined;
     const imoNumber = routeInfo['@_vesselIMO'] || routeInfo.vesselIMO || undefined;
     const vesselDraft = parseSafeFloat(routeInfo['@_vesselDraft'] || routeInfo.vesselDraft, 0);

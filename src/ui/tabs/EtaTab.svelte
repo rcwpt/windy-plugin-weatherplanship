@@ -46,32 +46,29 @@
                     <thead>
                         <tr>
                             <th>Leg</th>
-                            <th>Segment</th>
+                            <th>To WPT</th>
                             <th>Dist</th>
-                            <th>Design</th>
-                            <th>Current</th>
-                            <th>Wind Loss</th>
-                            <th>Wave Loss</th>
-                            <th>Est. SOG</th>
-                            <th>Time</th>
-                            <th>Arrival (UTC)</th>
+                            <th>Curr</th>
+                            <th>Loss<br><span style="font-weight:400;font-size:8.5px;">W/Wv</span></th>
+                            <th>SOG</th>
+                            <th>ETA (UTC)</th>
                         </tr>
                     </thead>
                     <tbody>
                         {#each analysis.legs as leg}
+                            {@const shortEta = leg.arrivalTimeUtc.replace(/\s+\d{4}\s+/, ' ').replace(' UTC', 'Z')}
                             <tr>
-                                <td><strong>{leg.legIndex}</strong></td>
-                                <td>{leg.from.name} → {leg.to.name}</td>
-                                <td>{leg.distanceNm.toFixed(1)} NM</td>
-                                <td>{leg.designSpeedKnots.toFixed(1)} kn</td>
-                                <td class={leg.avgCurrentEffectKnots >= 0 ? 'text-emerald' : 'text-amber'}>
-                                    {leg.avgCurrentEffectKnots >= 0 ? '+' : ''}{leg.avgCurrentEffectKnots.toFixed(2)} kn
+                                <td class="text-mono"><strong>{leg.legIndex}</strong></td>
+                                <td class="seg-cell" title="{leg.from.name} → {leg.to.name}">{leg.to.name}</td>
+                                <td class="text-mono">{leg.distanceNm.toFixed(1)}</td>
+                                <td class="text-mono {leg.avgCurrentEffectKnots >= 0 ? 'text-emerald' : 'text-amber'}">
+                                    {leg.avgCurrentEffectKnots >= 0 ? '+' : ''}{leg.avgCurrentEffectKnots.toFixed(1)}
                                 </td>
-                                <td class="text-amber">-{leg.avgWindPenaltyKnots.toFixed(2)} kn</td>
-                                <td class="text-rose">-{leg.avgWavePenaltyKnots.toFixed(2)} kn</td>
-                                <td class="text-cyan font-bold">{leg.avgEstimatedSogKnots.toFixed(2)} kn</td>
-                                <td>{leg.travelDurationHours.toFixed(1)} hrs</td>
-                                <td class="text-mono">{leg.arrivalTimeUtc}</td>
+                                <td class="text-mono" style="white-space:nowrap;">
+                                    <span class="text-amber">-{leg.avgWindPenaltyKnots.toFixed(1)}</span>/<span class="text-rose">-{leg.avgWavePenaltyKnots.toFixed(1)}</span>
+                                </td>
+                                <td class="text-cyan font-bold text-mono">{leg.avgEstimatedSogKnots.toFixed(2)}</td>
+                                <td class="text-mono eta-cell" title="{leg.arrivalTimeUtc} ({leg.travelDurationHours.toFixed(1)} hrs)">{shortEta}</td>
                             </tr>
                         {/each}
                     </tbody>
@@ -101,11 +98,13 @@
     .section-card { background: #162032; border: 1px solid #22344d; border-radius: 8px; padding: 14px; }
     .card-title { font-size: 13px; font-weight: 700; color: #00d2d3; letter-spacing: 0.5px; margin-bottom: 4px; }
     .card-desc { font-size: 11px; color: #94a3b8; margin: 0 0 10px 0; }
-    .table-wrapper { font-size: 11px; overflow-x: auto; max-height: 280px; overflow-y: auto; }
+    .table-wrapper { font-size: 10px; overflow-x: auto; max-height: 300px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th { color: #64748b; border-bottom: 1px solid #334155; padding: 6px 8px; font-weight: 600; font-size: 10.5px; position: sticky; top: 0; background: #162032; }
-    td { color: #cbd5e1; border-bottom: 1px solid #1e293b; padding: 6px 8px; }
-    .text-mono { font-family: monospace; font-size: 10px; }
+    th { color: #64748b; border-bottom: 1px solid #334155; padding: 5px 4px; font-weight: 700; font-size: 9.5px; position: sticky; top: 0; background: #162032; white-space: nowrap; }
+    td { color: #cbd5e1; border-bottom: 1px solid #1e293b; padding: 4px 4px; }
+    .seg-cell { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .eta-cell { white-space: nowrap; font-size: 9px; }
+    .text-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; }
     .font-bold { font-weight: 700; }
     .text-cyan { color: #00d2d3; }
     .text-emerald { color: #10b981; }

@@ -142,8 +142,9 @@
     .detail-header { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-bottom: 10px; }
     .detail-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
     .detail-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-    .weather-breakdown-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .breakdown-box { background: #162032; border: 1px solid #22344d; border-radius: 6px; padding: 10px; font-size: 11px; }
-    .b-title { font-weight: 700; color: #38bdf8; margin-bottom: 6px; border-bottom: 1px solid #1e293b; padding-bottom: 4px; }
-    .b-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: #cbd5e1; }
+    .weather-breakdown-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .breakdown-box { background: #162032; border: 1px solid #22344d; border-radius: 6px; padding: 8px; font-size: 10px; }
+    .b-title { font-weight: 700; color: #38bdf8; margin-bottom: 5px; border-bottom: 1px solid #1e293b; padding-bottom: 3px; font-size: 10.5px; }
+    .b-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-bottom: 3px; color: #cbd5e1; line-height: 1.25; }
+    .b-row strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

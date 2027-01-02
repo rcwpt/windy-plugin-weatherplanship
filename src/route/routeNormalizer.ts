@@ -64,7 +64,7 @@ export function normalizeRoute(
 
     const metadata: RouteMetadata = {
         routeName: metadataPartial.routeName || 'Voyage Plan',
-        vesselName: metadataPartial.vesselName || 'M/V Ocean Voyager',
+        vesselName: metadataPartial.vesselName?.trim() || undefined,
         callSign: metadataPartial.callSign,
         mmsi: metadataPartial.mmsi,
         imoNumber: metadataPartial.imoNumber,

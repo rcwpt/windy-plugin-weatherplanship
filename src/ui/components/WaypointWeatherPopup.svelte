@@ -14,6 +14,31 @@
 
     const dispatch = createEventDispatcher();
 
+    function avgSampleField(legItem: LegAnalysis | null, getter: (w: any) => number | undefined): number | null {
+        if (!legItem?.samples?.length) return null;
+        const vals = legItem.samples
+            .map((s) => getter(s.weather))
+            .filter((v): v is number => typeof v === 'number' && isFinite(v));
+        return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+
+    function formatSwellPeriod(legItem: LegAnalysis): string {
+        const p = avgSampleField(legItem, (w) => w?.swellPeriodSec);
+        return p !== null && p > 0 ? `@ ${p.toFixed(1)}s` : '';
+    }
+
+    function formatAtmoSummary(legItem: LegAnalysis): string {
+        const temp = avgSampleField(legItem, (w) => w?.airTemperatureC);
+        const rain = avgSampleField(legItem, (w) => w?.precipitationMm);
+        const press = avgSampleField(legItem, (w) => w?.airPressureHpa);
+        const parts = [
+            temp !== null ? `${temp.toFixed(1)}°C` : null,
+            rain !== null ? `☔ ${rain.toFixed(1)} mm/h` : null,
+            press !== null ? `${Math.round(press)} hPa` : null
+        ].filter(Boolean);
+        return parts.length > 0 ? parts.join(' • ') : '—';
+    }
+
     function getBeaufortName(knots: number): string {
         if (knots < 1) return 'Calm';
         if (knots <= 3) return 'Light Air (Bft 1)';
@@ -102,8 +127,8 @@
                     <strong class="d-val text-amber">{leg.avgWaveHeightM.toFixed(1)} m <span class="d-sub">(Max: {leg.maxWaveHeightM.toFixed(1)}m)</span></strong>
                 </div>
                 <div class="data-item">
-                    <span class="d-label">🌊 Swell & Period</span>
-                    <strong class="d-val">{leg.avgSwellHeightM ? `${leg.avgSwellHeightM.toFixed(1)}m` : '1.1m'} <span class="d-sub">@ 7.2s</span></strong>
+                    <span class="d-label">🌊 Swell &amp; Period</span>
+                    <strong class="d-val">{leg.avgSwellHeightM > 0 ? `${leg.avgSwellHeightM.toFixed(1)}m` : '—'} <span class="d-sub">{formatSwellPeriod(leg)}</span></strong>
                 </div>
             </div>
 
@@ -117,7 +142,7 @@
                 </div>
                 <div class="data-item">
                     <span class="d-label">🌡️ Atmosphere</span>
-                    <strong class="d-val">27.5°C &bull; ☔ 0.1 mm &bull; 1013 hPa</strong>
+                    <strong class="d-val">{formatAtmoSummary(leg)}</strong>
                 </div>
             </div>
         </div>

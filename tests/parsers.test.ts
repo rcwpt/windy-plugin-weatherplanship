@@ -27,7 +27,7 @@ describe('Marine Route Parsers & Validation', () => {
 
     it('parses valid RTZ 1.1 XML passages accurately', () => {
         const res = parseRtz(SAMPLE_RTZ);
-        expect(res.metadata.routeName).toContain('Yokohama to San Francisco');
+        expect(res.metadata.routeName).toBe('Yokohama to San Francisco');
         expect(res.metadata.vesselName).toBe('PACIFIC STAR');
         expect(res.metadata.vesselDraftM).toBe(12.5);
         expect(res.waypoints.length).toBe(3);

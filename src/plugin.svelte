@@ -768,33 +768,168 @@
     }
     /* Override dark card surfaces inside tabs when light theme is active */
     .weatherplanship-container.theme-light :global(.section-card),
+    .weatherplanship-container.theme-light :global(.action-card),
     .weatherplanship-container.theme-light :global(.empty-state),
     .weatherplanship-container.theme-light :global(.overall-risk-card),
     .weatherplanship-container.theme-light :global(.export-box),
     .weatherplanship-container.theme-light :global(.stat-card),
-    .weatherplanship-container.theme-light :global(.summary-card) {
+    .weatherplanship-container.theme-light :global(.summary-card),
+    .weatherplanship-container.theme-light :global(.card),
+    .weatherplanship-container.theme-light :global(.eta-hero-card),
+    .weatherplanship-container.theme-light :global(.about-hero-card),
+    .weatherplanship-container.theme-light :global(.leg-detail-card),
+    .weatherplanship-container.theme-light :global(.explanation-card),
+    .weatherplanship-container.theme-light :global(.breakdown-box),
+    .weatherplanship-container.theme-light :global(.model-option),
+    .weatherplanship-container.theme-light :global(.disclaimer-card),
+    .weatherplanship-container.theme-light :global(.schedule-summary-badge),
+    .weatherplanship-container.theme-light :global(.result-box),
+    .weatherplanship-container.theme-light :global(.cy-action),
+    .weatherplanship-container.theme-light :global(.progress-bar-bg) {
         background: #ffffff !important;
         border-color: #cbd5e1 !important;
         color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.disclaimer-card) {
+        background: #f1f5f9 !important;
+        border-left-color: #0284c7 !important;
+        color: #334155 !important;
+    }
+    .weatherplanship-container.theme-light :global(.schedule-summary-badge) {
+        background: #eff6ff !important;
+        border-color: #bfdbfe !important;
+        border-left-color: #0284c7 !important;
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.leg-detail-card) {
+        background: #f8fafc !important;
+        border-color: #0284c7 !important;
+    }
+    .weatherplanship-container.theme-light :global(.explanation-card),
+    .weatherplanship-container.theme-light :global(.result-box) {
+        background: #f0fdf4 !important;
+        border-color: #16a34a !important;
+    }
+    .weatherplanship-container.theme-light :global(.model-option.selected) {
+        background: #fef2f2 !important;
+        border-color: #b91c1c !important;
+    }
+    .weatherplanship-container.theme-light :global(.breakdown-box) {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
     }
     .weatherplanship-container.theme-light :global(.card-title) {
         color: #b91c1c !important;
     }
     .weatherplanship-container.theme-light :global(.card-desc),
     .weatherplanship-container.theme-light :global(.empty-desc),
-    .weatherplanship-container.theme-light :global(.exp-desc) {
+    .weatherplanship-container.theme-light :global(.exp-desc),
+    .weatherplanship-container.theme-light :global(.mode-desc),
+    .weatherplanship-container.theme-light :global(.model-desc),
+    .weatherplanship-container.theme-light :global(.detail-meta),
+    .weatherplanship-container.theme-light :global(.hero-label),
+    .weatherplanship-container.theme-light :global(.hero-sub),
+    .weatherplanship-container.theme-light :global(.label),
+    .weatherplanship-container.theme-light :global(.sub),
+    .weatherplanship-container.theme-light :global(.preset-label),
+    .weatherplanship-container.theme-light :global(.table-footer),
+    .weatherplanship-container.theme-light :global(.result-bullets),
+    .weatherplanship-container.theme-light :global(.progress-label) {
         color: #475569 !important;
     }
     .weatherplanship-container.theme-light :global(.empty-title),
     .weatherplanship-container.theme-light :global(.exp-title),
-    .weatherplanship-container.theme-light :global(.h-title) {
+    .weatherplanship-container.theme-light :global(.h-title),
+    .weatherplanship-container.theme-light :global(.mode-name),
+    .weatherplanship-container.theme-light :global(.model-name),
+    .weatherplanship-container.theme-light :global(.detail-title),
+    .weatherplanship-container.theme-light :global(.s-header),
+    .weatherplanship-container.theme-light :global(.val),
+    .weatherplanship-container.theme-light :global(.hero-val),
+    .weatherplanship-container.theme-light :global(.b-row),
+    .weatherplanship-container.theme-light :global(.route-header-info),
+    .weatherplanship-container.theme-light :global(.about-subtitle),
+    .weatherplanship-container.theme-light :global(.features-list),
+    .weatherplanship-container.theme-light :global(.features-list strong),
+    .weatherplanship-container.theme-light :global(.recommendation-text),
+    .weatherplanship-container.theme-light :global(.reasons-list),
+    .weatherplanship-container.theme-light :global(.result-summary),
+    .weatherplanship-container.theme-light :global(.checkbox-row),
+    .weatherplanship-container.theme-light :global(.cy-name),
+    .weatherplanship-container.theme-light :global(.cy-grid strong) {
         color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.app-title) {
+        color: #b91c1c !important;
+    }
+    .weatherplanship-container.theme-light :global(.app-tagline),
+    .weatherplanship-container.theme-light :global(.b-title),
+    .weatherplanship-container.theme-light :global(.reasons-title),
+    .weatherplanship-container.theme-light :global(.result-hint),
+    .weatherplanship-container.theme-light :global(.link) {
+        color: #0369a1 !important;
+    }
+    .weatherplanship-container.theme-light :global(.text-cyan) {
+        color: #0369a1 !important;
+    }
+    .weatherplanship-container.theme-light :global(.text-amber) {
+        color: #b45309 !important;
+    }
+    .weatherplanship-container.theme-light :global(.text-emerald) {
+        color: #047857 !important;
+    }
+    .weatherplanship-container.theme-light :global(.text-rose) {
+        color: #be123c !important;
     }
     .weatherplanship-container.theme-light :global(.hazard-item),
     .weatherplanship-container.theme-light :global(.cyclone-card) {
         background: #f8fafc !important;
         border-color: #cbd5e1 !important;
         color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.cy-header),
+    .weatherplanship-container.theme-light :global(.detail-header),
+    .weatherplanship-container.theme-light :global(.b-title) {
+        border-bottom-color: #cbd5e1 !important;
+    }
+    .weatherplanship-container.theme-light :global(.cy-grid) {
+        color: #475569 !important;
+    }
+    .weatherplanship-container.theme-light :global(.alert-warning) {
+        background: #fffbeb !important;
+        border-color: #f59e0b !important;
+        color: #92400e !important;
+    }
+    .weatherplanship-container.theme-light :global(.alert-error) {
+        background: #fef2f2 !important;
+        border-color: #dc2626 !important;
+        color: #991b1b !important;
+    }
+    .weatherplanship-container.theme-light :global(.preset-chip),
+    .weatherplanship-container.theme-light :global(.wave-tag),
+    .weatherplanship-container.theme-light :global(.tag) {
+        background: #e0f2fe !important;
+        border-color: #7dd3fc !important;
+        color: #0369a1 !important;
+    }
+    .weatherplanship-container.theme-light :global(.preset-chip:hover) {
+        background: #bae6fd !important;
+        border-color: #0284c7 !important;
+        color: #0c4a6e !important;
+    }
+    .weatherplanship-container.theme-light :global(.btn-outline) {
+        border-color: #94a3b8 !important;
+        color: #334155 !important;
+    }
+    .weatherplanship-container.theme-light :global(.eta-hero-card .hero-col.highlight) {
+        border-left-color: #cbd5e1 !important;
+        border-right-color: #cbd5e1 !important;
+    }
+    .weatherplanship-container.theme-light :global(.hero-divider) {
+        color: #64748b !important;
+    }
+    .weatherplanship-container.theme-light :global(.progress-bar-fill) {
+        background: #0284c7 !important;
     }
     .weatherplanship-container.theme-light :global(input),
     .weatherplanship-container.theme-light :global(select),
@@ -847,6 +982,9 @@
     .weatherplanship-container.theme-light :global(table td) {
         color: #1e293b !important;
         border-color: #e2e8f0 !important;
+    }
+    .weatherplanship-container.theme-light :global(table tbody tr:hover) {
+        background: #f1f5f9 !important;
     }
     .weatherplanship-container.theme-light :global(table tbody tr.active),
     .weatherplanship-container.theme-light :global(table tbody tr.selected) {

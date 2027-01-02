@@ -41,16 +41,24 @@ describe('Multi-Format Route & Passage Report Exporters', () => {
         expect(csv).toContain('San Francisco');
 
         const html = generatePrintableReportHtml(analysis);
-        expect(html).toContain('Advanced Passage Weather & Routing Report');
+        expect(html).toContain('Advanced Passage Weather &amp; Routing Report');
         expect(html).toContain('@c.wijaya.t');
         expect(html).toContain('@rcwpt');
         expect(html).toContain('Voyage Executive Summary');
-        expect(html).toContain('Detailed Waypoint Weather & Navigation Matrix');
+        expect(html).toContain('Detailed Waypoint Weather &amp; Navigation Matrix');
         expect(html).toContain('Multi-Layered Performance Visualization');
-        expect(html).toContain('performanceChart');
-        expect(html).toContain('6-Day 00:00 UTC Synoptic Progression');
+        expect(html).toContain('speedCurrentChart');
+        expect(html).toContain('windWaveChart');
+        expect(html).toContain('00:00 UTC Synoptic Progression');
+        expect(html).toContain('tinyworldmap');
+        expect(html).toContain('<path d=');
+        expect(html).toContain('DEP');
         expect(html).toContain('Page Break on Headings');
         expect(html).toContain('DAY 1');
         expect(html).toContain('Tropical Cyclone');
+        // Regression guards: zero fabricated constants
+        expect(html).not.toContain('VOY-2026/09-A');
+        expect(html).not.toContain('RTZ Route (');
+        expect(html).not.toContain('Chart.js');
     });
 });
