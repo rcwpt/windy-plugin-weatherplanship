@@ -123,6 +123,7 @@
                 lon: pos.lon,
                 bearing: pos.bearing,
                 timeUtc: scrubberTimeUtc,
+                timestampMs: currTime.getTime(),
                 clientX: e.clientX
             });
         }
@@ -144,13 +145,26 @@
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
         dispatch('waypointHover', { wp, idx, clientX: rect.left + rect.width / 2 });
     }
+
+    // Portal the bottom bar to document.body so it spans across the Windy map
+    // instead of being clipped inside Windy's 400px right-hand sidebar pane.
+    function portalToBody(node: HTMLElement) {
+        document.body.appendChild(node);
+        return {
+            destroy() {
+                if (node.parentNode) {
+                    node.parentNode.removeChild(node);
+                }
+            }
+        };
+    }
 </script>
 
 {#if route && route.waypoints && route.waypoints.length > 0}
     {@const totalDist = route.stats.totalDistanceNm}
     {@const legs = analysis?.legs || []}
     
-    <div class="windy-bottom-bar" role="region" aria-label="Passage Weather Timeline">
+    <div class="windy-bottom-bar" use:portalToBody role="region" aria-label="Passage Weather Timeline">
         <!-- Left Summary Box -->
         <div class="summary-control-pane">
             <div class="dist-display">
@@ -198,7 +212,7 @@
                 <!-- Day separators / tick labels -->
                 <div class="date-strip">
                     <span>DEP: {route.metadata.departurePort || route.waypoints[0].name} ({route.metadata.departureTimeUtc ? route.metadata.departureTimeUtc.replace('T', ' ').slice(0, 16) + 'Z' : 'Immediate'})</span>
-                    <span class="center-tag">{analysis ? `🕒 Weather-Adjusted ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `🧭 ${route.stats.waypointCount} Waypoints &bull; ${totalDist.toFixed(0)} NM`}</span>
+                    <span class="center-tag">{analysis ? `🕒 Weather-Adjusted ETA: ${analysis.summary.weatherAdjustedEtaUtc}` : `🧭 ${route.stats.waypointCount} Waypoints • ${totalDist.toFixed(0)} NM`}</span>
                     <span>ARR: {route.metadata.destinationPort || route.waypoints[route.waypoints.length - 1].name}</span>
                 </div>
 
@@ -373,20 +387,18 @@
 
 <style>
     .windy-bottom-bar {
-        position: absolute;
+        position: fixed;
         bottom: 0;
         left: 0;
-        right: 420px; /* Space for right sidebar */
-        height: 180px;
-        background: rgba(15, 23, 42, 0.96);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-top: 2px solid #00d2d3;
-        box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.85);
+        right: 400px; /* Space for Windy's 400px right-hand sidebar pane */
+        height: 200px;
+        background: #ffffff;
+        border-top: 1px solid #cbd5e1;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.25);
         display: flex;
-        z-index: 1500;
+        z-index: 2500;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        color: #f1f5f9;
+        color: #1e293b;
         user-select: none;
         overflow: hidden;
     }
@@ -401,13 +413,13 @@
 
     /* Left Controls Pane */
     .summary-control-pane {
-        width: 140px;
-        background: #0b132b;
-        border-right: 1px solid #1e293b;
+        width: 132px;
+        background: #f8fafc;
+        border-right: 1px solid #e2e8f0;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 8px 10px;
+        padding: 10px 10px 8px;
         flex-shrink: 0;
     }
 
@@ -418,49 +430,49 @@
     }
     .dist-num {
         font-size: 20px;
-        font-weight: 900;
-        color: #ffffff;
-        font-family: monospace;
+        font-weight: 700;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
     }
     .dist-unit {
         font-size: 11px;
-        font-weight: 700;
-        color: #00d2d3;
+        font-weight: 600;
+        color: #475569;
     }
 
     .speed-control-row {
         display: flex;
         align-items: center;
         gap: 4px;
-        font-size: 10.5px;
-        color: #94a3b8;
+        font-size: 11px;
+        color: #475569;
     }
 
     .speed-input {
         width: 44px;
-        background: #1e293b;
-        border: 1px solid #334155;
-        color: #00d2d3;
-        font-weight: bold;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        font-weight: 600;
         font-size: 11px;
-        border-radius: 4px;
+        border-radius: 3px;
         padding: 2px 4px;
         text-align: center;
     }
 
     .btn-analyze-bottom {
-        background: #0284c7;
+        background: #d32f2f;
         color: #ffffff;
         border: none;
-        padding: 6px 8px;
-        border-radius: 4px;
-        font-weight: 700;
+        padding: 5px 8px;
+        border-radius: 3px;
+        font-weight: 600;
         font-size: 11px;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background 0.15s;
     }
-    .btn-analyze-bottom:hover { background: #0369a1; }
-    .btn-analyze-bottom.analyzing { background: #f59e0b; }
+    .btn-analyze-bottom:hover { background: #b71c1c; }
+    .btn-analyze-bottom.analyzing { background: #d97706; }
 
     /* Center Main Canvas */
     .timeline-main-canvas {
@@ -470,80 +482,84 @@
         position: relative;
         overflow: hidden;
         cursor: crosshair;
-        background: #060a17;
+        background: #ffffff;
     }
 
-    /* Date & Waypoint Track Header */
+    /* Date & Waypoint Track Header (Windy-style grey strip + red waypoint track) */
     .timeline-date-track {
-        height: 32px;
-        background: #0f172a;
-        border-bottom: 1px solid #1e293b;
+        height: 28px;
+        background: #6b7280;
+        border-bottom: 2px solid #d32f2f;
         position: relative;
         display: flex;
         align-items: center;
+        flex-shrink: 0;
     }
 
     .date-strip {
         width: 100%;
         display: flex;
         justify-content: space-between;
-        padding: 0 14px;
+        gap: 8px;
+        padding: 0 12px;
         font-size: 9.5px;
-        font-weight: 700;
-        color: #94a3b8;
+        font-weight: 600;
+        color: #f8fafc;
         pointer-events: none;
+        white-space: nowrap;
+        overflow: hidden;
     }
-    .center-tag { color: #38bdf8; }
+    .date-strip span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .center-tag { color: #fef08a; flex-shrink: 0; }
 
     .waypoint-pins-overlay {
         position: absolute;
         top: 0;
-        left: 0;
-        right: 0;
+        left: 12px;
+        right: 12px;
         bottom: 0;
         pointer-events: none;
     }
 
     .wp-bubble-pin {
         position: absolute;
-        top: 5px;
+        top: 19px;
         transform: translateX(-50%);
-        width: 20px;
-        height: 20px;
+        width: 18px;
+        height: 18px;
         border-radius: 50%;
-        background: #dc2626;
+        background: #b91c1c;
         color: #ffffff;
-        font-size: 9.5px;
-        font-weight: 800;
-        border: 2px solid #ffffff;
+        font-size: 9px;
+        font-weight: 700;
+        border: 1.5px solid #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         pointer-events: auto;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-        transition: transform 0.15s, background 0.15s;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        transition: transform 0.12s, background 0.12s;
         z-index: 10;
     }
 
     .wp-bubble-pin:hover {
-        transform: translateX(-50%) scale(1.3);
-        background: #00d2d3;
-        color: #0b132b;
+        transform: translateX(-50%) scale(1.2);
+        background: #0f172a;
         z-index: 20;
     }
 
-    .wp-bubble-pin.pin-start { background: #16a34a; }
-    .wp-bubble-pin.pin-dest { background: #dc2626; }
+    .wp-bubble-pin.pin-start { background: #15803d; }
+    .wp-bubble-pin.pin-dest { background: #b91c1c; }
     .wp-bubble-pin.is-active {
-        background: #00d2d3;
-        color: #0b132b;
-        transform: translateX(-50%) scale(1.35);
-        box-shadow: 0 0 12px #00d2d3;
+        background: #0f172a;
+        transform: translateX(-50%) scale(1.25);
     }
     .wp-bubble-pin.is-locked {
-        background: #10b981;
-        box-shadow: 0 0 14px #10b981;
+        background: #15803d;
     }
 
     /* Weather Table Rows */
@@ -551,25 +567,25 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        justify-content: space-around;
-        padding: 2px 0;
+        justify-content: space-between;
+        padding-top: 10px;
+        padding-bottom: 2px;
     }
 
     .w-row {
         display: flex;
         align-items: center;
         height: 18px;
-        border-bottom: 1px solid rgba(30, 41, 59, 0.4);
+        border-bottom: 1px solid #f1f5f9;
     }
     .w-row:last-child { border-bottom: none; }
 
     .row-label {
-        width: 60px;
-        font-size: 8.5px;
-        font-weight: 700;
-        color: #64748b;
-        text-transform: uppercase;
-        padding-left: 6px;
+        width: 66px;
+        font-size: 9.5px;
+        font-weight: 600;
+        color: #475569;
+        padding-left: 8px;
         flex-shrink: 0;
     }
 
@@ -586,26 +602,27 @@
         justify-content: center;
         font-size: 9.5px;
         text-align: center;
-        border-right: 1px solid rgba(30, 41, 59, 0.3);
+        color: #0f172a;
+        border-right: 1px dashed #e2e8f0;
     }
 
     .time-row {
-        height: 20px;
-        background: rgba(30, 41, 59, 0.4);
+        height: 18px;
+        background: #f1f5f9;
     }
     .time-cell {
         display: flex;
         flex-direction: column;
-        line-height: 1.1;
+        line-height: 1.05;
         font-size: 8px;
-        color: #94a3b8;
+        color: #334155;
     }
-    .time-d { color: #cbd5e1; font-weight: 700; }
-    .time-h { color: #38bdf8; font-size: 7.5px; }
+    .time-d { color: #0f172a; font-weight: 700; }
+    .time-h { color: #475569; font-size: 7.5px; }
 
     .rain-cell {
         position: relative;
-        background: rgba(14, 165, 233, 0.08);
+        background: #f8fafc;
         overflow: hidden;
     }
     .rain-bar-fill {
@@ -613,32 +630,31 @@
         left: 0;
         top: 0;
         bottom: 0;
-        background: rgba(56, 189, 248, 0.4);
-        border-right: 1px solid #38bdf8;
+        background: rgba(56, 189, 248, 0.35);
+        border-right: 1px solid #0284c7;
         pointer-events: none;
     }
     .rain-text {
         position: relative;
         z-index: 2;
-        font-weight: bold;
-        color: #38bdf8;
+        font-weight: 600;
+        color: #0369a1;
         font-size: 9px;
     }
 
     .icon-row { height: 22px; }
-    .arrow-row .cell { font-size: 12px; color: #38bdf8; font-weight: bold; }
+    .arrow-row .cell { font-size: 12px; color: #334155; font-weight: 700; }
 
-    .font-mono { font-family: monospace; }
-    .font-bold { font-weight: bold; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .font-bold { font-weight: 700; }
 
-    /* Scrubber Cursor Line */
+    /* Scrubber Cursor Line (Windy amber line) */
     .scrubber-line {
         position: absolute;
         top: 0;
         bottom: 0;
         width: 2px;
-        background: #facc15; /* Yellow scrubber */
-        box-shadow: 0 0 8px #facc15;
+        background: #eab308;
         pointer-events: none;
         z-index: 100;
     }
@@ -648,35 +664,34 @@
         top: 2px;
         left: 50%;
         transform: translateX(-50%);
-        background: #0f172a;
-        border: 1.5px solid #facc15;
-        color: #ffffff;
-        padding: 3px 8px;
-        border-radius: 5px;
+        background: #eab308;
+        color: #0f172a;
+        padding: 2px 7px;
+        border-radius: 3px;
         font-size: 9px;
         font-weight: 700;
         white-space: nowrap;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 1px;
     }
     .badge-title {
-        font-weight: 800;
-        color: #facc15;
+        font-weight: 700;
+        color: #0f172a;
         font-size: 9.5px;
     }
     .badge-dtg {
-        color: #94a3b8;
+        color: #334155;
         font-weight: 600;
         font-size: 8px;
     }
     .badge-time {
         font-size: 8.5px;
-        font-weight: 800;
-        color: #38bdf8;
-        font-family: monospace;
+        font-weight: 700;
+        color: #0f172a;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .badge-coords {
         font-size: 8px;

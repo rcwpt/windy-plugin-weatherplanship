@@ -1,114 +1,79 @@
 # WeatherPlanShip ⚓
-### Advanced Marine Passage Planning & Weather Routing Plugin for Windy.com
 
-**Created by:** [@c.wijaya.t](https://instagram.com/c.wijaya.t)  
-**GitHub:** [@rcwpt](https://github.com/rcwpt)  
-**Plugin Identifier:** `windy-plugin-weatherplanship`
+![Plugin](https://img.shields.io/badge/Windy_Plugin-v1.0.0-b91c1c?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-33%20passed-16a34a?style=flat-square)
+![Author](https://img.shields.io/badge/Author-%40c.wijaya.t-0f172a?style=flat-square)
+![GitHub](https://img.shields.io/badge/GitHub-%40rcwpt-334155?style=flat-square)
 
----
+**Marine Passage Planning, Weather Routing & Dynamic ETA Plugin for [Windy.com](https://www.windy.com)**
 
-## Overview
-
-**WeatherPlanShip** is a commercial-grade marine passage planning, weather routing, dynamic ETA estimation, and oceanographic hazard intelligence plugin built specifically for commercial navigators, ship masters, passage planning specialists, and voyage operators on [Windy.com](https://www.windy.com).
-
-The plugin integrates directly with Windy's map canvas (Leaflet) and numerical weather prediction datasets to perform multi-factor environmental ship performance modeling along voyages.
+- **Author:** [@c.wijaya.t](https://instagram.com/c.wijaya.t)
+- **GitHub:** [@rcwpt](https://github.com/rcwpt)
+- **Plugin Identifier:** `windy-plugin-weatherplanship`
 
 ---
 
 ## Key Features
 
-1. **Multi-Format Marine Route Ingestion:**
-   - **RTZ (IEC 61174 Edition 4 standard XML)**
-   - **Admiralty Digital Course (ADC) XML & Tables**
-   - **GPX 1.1 Routes & Tracks**
-   - **Marine CSV & Delimited coordinate tables**
-   - **Manual coordinate paste & built-in commercial route presets**
+1. **Multi-Format Route Ingestion:**
+   - **RTZ** (IEC 61174 XML), **ADC**, **GPX 1.1**, **CSV**, manual coordinate paste, and built-in sample routes (`North Atlantic`, `Transpacific`, `Asia-Europe`).
+   - Verified with real ECDIS routes (e.g. `V2611C CNWEF-KRUSN-1.rtz`, 26 waypoints / 685.3 NM).
 
-2. **Route Diagnostics & Validation:**
-   - Automated detection of malformed coordinates, duplicate waypoints, abnormal leg lengths, and topological errors.
-   - Interactive **Fix / Ignore / Cancel** diagnostic workflow.
+2. **Windy-Native UI (Light Default + Dark Toggle):**
+   - Light sidebar theme (`#ffffff` / `#f8fafc`, red accents) matching the **Windy-style Bottom Timeline Bar**.
+   - One-click **Light / Dark** toggle (`🌙` / `☀️`) in the plugin header.
 
-3. **Empirical Hydrodynamic Vessel Speed Model:**
-   - Real-time resolution of ocean current into along-track (assistance / resistance) and cross-track vectors:
-     $$\text{SOG} \approx \text{Design Speed} + \Delta V_{\text{current}} - \Delta V_{\text{wind}} - \Delta V_{\text{wave}} - \Delta V_{\text{swell}}$$
-   - Non-linear quadratic wave resistance loss ($\propto H_s^2$) modulated by encounter angles (head seas, beam seas, following seas).
-   - Wind aspect classification (Head, Bow Quarter, Beam, Stern Quarter, Following).
+3. **Interactive Bottom Timeline Bar & Live Map Weather Sync:**
+   - Portaled cleanly across the bottom of the Windy map (`position: fixed; right: 400px`).
+   - Displays `Time UTC`, weather icons, temperature, proportional **rain fill bars**, wind speed heatmap, gusts, wind direction arrows, and significant wave height (`Waves m`).
+   - Hovering moves a **crisp white circular dot** along the route on the Windy map **and syncs Windy's live weather layer timestamp** (`W.store.set('timestamp', ts)`) to the vessel's ETA along the passage.
 
-4. **Sequential Time-Dependent Dynamic ETA Engine:**
-   - Leg-by-leg equidistant subdivision (10–25 NM intervals).
-   - Sequentially steps through voyage timeline, sampling weather at each point's estimated time of arrival.
-   - Computes Design Speed ETA vs Weather-Adjusted Dynamic ETA vs Weather Delay.
+4. **Dynamic ETA & Empirical Hydrodynamic Speed Model:**
+   - Resolves ocean current, wind, wave ($H_s^2$), and swell encounter angles into leg-by-leg SOG estimates.
+   - Displays Design Speed ETA vs Weather-Adjusted Dynamic ETA and cumulative delay/gain.
 
-5. **Land-Avoiding A* Ocean Route Optimizer:**
-   - Multi-objective optimization: **BALANCED**, **FASTEST**, **WEATHER SAFER**, **FUEL / EFFICIENCY**.
-   - Strict geometric land avoidance (continents and islands are impassable barriers; international straits such as Gibraltar, Malacca, Singapore, Suez, and English Channel are navigable corridors).
-   - Ocean-safe path simplification and route smoothing.
+5. **Land-Avoiding A\* Ocean Route Optimizer & Bathymetry Support:**
+   - Multi-objective modes: `BALANCED`, `FASTEST`, `WEATHER SAFER`, `FUEL / EFFICIENCY`.
+   - Coarse `2° × 2°` / `6h` weather grid cache to avoid per-node HTTP storms.
+   - Coastal port approach exemption (`25 NM` radius) around start/destination waypoints.
+   - Lazy regional **NOAA ETOPO180 bathymetry** helper (`src/routing/bathymetry.ts`) for optional shallow-water avoidance (`window.SIR099_BATHY`).
 
-6. **Tropical Cyclone & Marine Hazard Intelligence:**
-   - Active cyclone tracking with Closest Point of Approach (CPA), time at CPA, and dangerous semi-circle warnings.
-   - 5-level risk index: 🟢 SAFE, 🟡 CAUTION, 🟠 WARNING, 🔴 DANGER, ⚫ EXTREME.
+6. **Marine Hazard & Tropical Cyclone Intelligence:**
+   - Tracks wind/wave/swell thresholds and cyclone CPA with 5-level risk scoring (`SAFE`, `CAUTION`, `WARNING`, `DANGER`, `EXTREME`).
 
-7. **Multi-Format Export Suite:**
-   - Professional Printable Passage Weather Plan Report (HTML/PDF ready).
-   - IEC 61174 RTZ 1.1 XML route export.
-   - GPX 1.1 route file.
-   - Comprehensive CSV log table with leg-by-leg metrics.
-   - Complete JSON analysis object.
+7. **In-App Print & Layout Studio + Multi-Format Exports:**
+   - Full-screen **Print & Layout Studio** modal inside Windy (`iframe srcdoc`) with customizable paper size, orientation, margins, font scale, Chart.js graph, and dynamic voyage-day synoptic tracking map.
+   - Export to **HTML**, **CSV**, **RTZ 1.1**, **GPX 1.1**, and **JSON**.
 
 ---
 
-## Project Structure
-
-```
-windy-plugin-weatherplanship/
-├── src/
-│   ├── plugin.svelte              # Main Windy plugin entry component
-│   ├── pluginConfig.ts            # ExternalPluginConfig configuration
-│   ├── types/                     # TypeScript interfaces (route, weather, vessel, hazards, routing)
-│   ├── utils/                     # Geodesy (Haversine/Vincenty), vectors, units, time, validation
-│   ├── route/                     # RTZ, ADC, GPX, CSV parsers, normalizer, validator, editor
-│   ├── weather/                   # Weather provider, LRU forecast cache, wind/wave/swell/current analyzers
-│   ├── vessel/                    # Empirical Kwon speed loss & vessel profiles (Container, Tanker, Bulk, etc.)
-│   ├── hazards/                   # Cyclone tracking, CPA calculation, 5-level risk scoring
-│   ├── routing/                   # Land mask, marine search mesh, cost function, time-dependent A*
-│   ├── analysis/                  # Route sampler, ETA calculator, confidence scoring, explanation engine
-│   ├── export/                    # CSV, JSON, GPX, RTZ & Printable Report generators
-│   ├── map/                       # Leaflet map rendering & interactive overlays
-│   └── ui/                        # Maritime dark-navy Svelte component suite (9 navigation tabs)
-├── tests/                         # Vitest unit test suite (28 tests across 9 suites)
-├── examples/                      # Sample RTZ, GPX, and CSV route files
-├── rollup.config.js               # Rollup build config for Windy Plugin SDK
-├── vitest.config.ts               # Test configuration
-└── package.json
-```
-
----
-
-## Getting Started & Development
+## Development & Local Testing in Windy
 
 ### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Run Automated Test Suite
+### 2. Run Unit Tests & Build
 ```bash
 npm test
-```
-
-### 3. Build Plugin Bundle
-```bash
 npm run build
 ```
-Generates `dist/plugin.js`, `dist/plugin.css`, and `dist/pluginConfig.json`.
+Generates `dist/plugin.js` (with `window.W` module compatibility and `export const __pluginConfig`), `dist/pluginConfig.json`, and `dist/standalone.js`.
 
-### 4. Test in Windy Developer Mode
-1. Run local dev server:
-   ```bash
-   npm start
-   ```
-2. Open [windy.com/developer-mode](https://www.windy.com/developer-mode) in your browser.
-3. Load `https://localhost:9999/plugin.js`.
+### 3. Serve Locally & Load in Windy Developer Mode
+```bash
+npm start
+```
+1. Open [windy.com/developer-mode](https://www.windy.com/developer-mode).
+2. Enter `https://localhost:9999/plugin.js` and click **Install & open plugin**.
+3. If your browser warns about the local self-signed SSL certificate, visit `https://localhost:9999/plugin.js` once and accept it (or trust `.cert.pem` in your user root store on Windows: `certutil -user -addstore Root .cert.pem`).
+
+---
+
+## Live Preview & Standalone Edition
+- **GitHub Pages (Standalone Leaflet Demo):** `https://rcwpt.github.io/windy-plugin-weatherplanship/`
+- **Windy Plugin Distribution:** To share with other Windy users, upload via GitHub Actions (`.github/workflows/publish.yml`) with a `WINDY_API_KEY` from [api.windy.com/keys](https://api.windy.com/keys).
 
 ---
 

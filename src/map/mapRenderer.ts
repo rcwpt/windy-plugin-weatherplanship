@@ -526,70 +526,58 @@ export class RouteMapRenderer {
 
         this.vesselLayerGroup.clearLayers();
 
-        // 1. Heading Beam Polyline
-        const beamDistNm = 12;
-        const rad = bearing * (Math.PI / 180);
-        const beamLat = lat + (beamDistNm / 60) * Math.cos(rad);
-        const beamLon = lon + (beamDistNm / (60 * Math.cos(lat * (Math.PI / 180)))) * Math.sin(rad);
-
-        const beamLine = typeof L.polyline === 'function'
-            ? L.polyline([[lat, lon], [beamLat, beamLon]], { color: '#facc15', weight: 2, dashArray: '3, 4', opacity: 0.85 })
-            : new L.Polyline([[lat, lon], [beamLat, beamLon]], { color: '#facc15', weight: 2, dashArray: '3, 4', opacity: 0.85 });
-        beamLine.addTo(this.vesselLayerGroup);
-
-        // 2. Rotating Vessel Marker
+        // 1. Crisp White Circular Dot (matching Windy Route Planner planned position marker)
         const latStr = formatDegreesMinutes(lat, true);
         const lonStr = formatDegreesMinutes(lon, false);
-        const shipSvg = `
+        const dotHtml = `
             <div style="
                 position: relative;
-                width: 40px;
-                height: 40px;
+                width: 16px;
+                height: 16px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 pointer-events: none;
             ">
                 <div style="
-                    transform: rotate(${bearing}deg);
-                    font-size: 24px;
-                    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.9));
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                ">
-                    🚢
-                </div>
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    background: #ffffff;
+                    border: 2px solid #1e293b;
+                    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+                "></div>
                 <div style="
                     position: absolute;
-                    top: -46px;
-                    background: rgba(15, 23, 42, 0.95);
-                    border: 1.5px solid #facc15;
+                    bottom: 20px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: rgba(30, 30, 30, 0.92);
                     color: #ffffff;
-                    font-size: 9px;
-                    font-weight: 700;
-                    padding: 3px 8px;
-                    border-radius: 4px;
+                    font-size: 10px;
+                    font-weight: 600;
+                    padding: 3px 7px;
+                    border-radius: 3px;
                     white-space: nowrap;
-                    box-shadow: 0 3px 10px rgba(0,0,0,0.85);
+                    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    gap: 1px;
+                    line-height: 1.25;
                 ">
-                    <div style="color:#facc15; font-weight:800; font-size:9.5px;">
-                        ${timeUtc ? `🕒 ${timeUtc}` : `🚢 ${distanceNm.toFixed(1)} NM`}
+                    <div style="color:#f5c542; font-weight:700; font-size:10px;">
+                        ${timeUtc ? `${timeUtc} UTC` : `${distanceNm.toFixed(1)} NM`}
                     </div>
-                    <div style="color:#94a3b8; font-size:8px; font-family:monospace;">
-                        ${latStr}, ${lonStr} &bull; ${bearing.toFixed(0)}°T
+                    <div style="color:#e2e8f0; font-size:9px; font-family:monospace;">
+                        ${latStr}, ${lonStr} · ${bearing.toFixed(0)}°T
                     </div>
                 </div>
             </div>
         `;
 
         const icon = typeof L.divIcon === 'function'
-            ? L.divIcon({ html: shipSvg, className: 'vessel-scrubber-marker', iconSize: [36, 36], iconAnchor: [18, 18] })
-            : new L.DivIcon({ html: shipSvg, className: 'vessel-scrubber-marker', iconSize: [36, 36], iconAnchor: [18, 18] });
+            ? L.divIcon({ html: dotHtml, className: 'vessel-scrubber-marker', iconSize: [16, 16], iconAnchor: [8, 8] })
+            : new L.DivIcon({ html: dotHtml, className: 'vessel-scrubber-marker', iconSize: [16, 16], iconAnchor: [8, 8] });
 
         const marker = typeof L.marker === 'function'
             ? L.marker([lat, lon], { icon, zIndexOffset: 50000 })

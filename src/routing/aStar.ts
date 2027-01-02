@@ -4,8 +4,29 @@ import type { VesselProfile } from '../types/vessel';
 import type { TropicalCyclone } from '../types/hazards';
 import { calculateDistanceNm, calculateInitialBearingDeg } from '../utils/geo';
 import { doesSegmentCrossLand } from './landMask';
+import { isShallowOrLand } from './bathymetry';
 import { fetchPointWeather } from '../weather/weatherProvider';
 import { evaluateEdgeCost } from './costFunction';
+
+type CachedWeather = Awaited<ReturnType<typeof fetchPointWeather>>;
+
+// Coarse in-memory weather cache (2° x 2° grid, 6h time bucket) to prevent
+// per-node HTTP storms during A* optimization.
+const weatherGridCache = new Map<string, CachedWeather>();
+
+async function fetchCachedWeather(lat: number, lon: number, timeUtc: number): Promise<CachedWeather> {
+    const latBucket = Math.round(lat / 2) * 2;
+    const lonBucket = Math.round(lon / 2) * 2;
+    const timeBucket = Math.round(timeUtc / (6 * 3600 * 1000));
+    const key = `${latBucket},${lonBucket},${timeBucket}`;
+
+    const cached = weatherGridCache.get(key);
+    if (cached) return cached;
+
+    const wp = await fetchPointWeather({ lat, lon, timeUtc });
+    weatherGridCache.set(key, wp);
+    return wp;
+}
 
 export interface AStarState {
     node: GraphNode;
@@ -62,20 +83,32 @@ export async function findOptimalOceanPath(
             if (!currState) continue;
 
             for (const next of nextStageNodes) {
-                // Strict land avoidance: Reject any edge intersecting land polygons
-                if (doesSegmentCrossLand(curr, next, 8)) {
-                    continue; // Impassable land barrier
+                // Exempt coastal port approach radius (25 NM) around start & destination
+                // so simplified continental hulls don't reject valid harbor departures/arrivals.
+                const nearStart = calculateDistanceNm(curr, startNode) < 25;
+                const nearDest = calculateDistanceNm(next, destNode) < 25;
+                if (!nearStart && !nearDest) {
+                    // Strict land avoidance: Reject any edge intersecting land polygons
+                    if (doesSegmentCrossLand(curr, next, 12)) {
+                        continue; // Impassable land barrier
+                    }
+                    // Bathymetry shallow-water check (when regional ETOPO180 DB is loaded)
+                    const midLat = (curr.lat + next.lat) / 2;
+                    const midLon = (curr.lon + next.lon) / 2;
+                    if (isShallowOrLand(midLat, midLon, 15)) {
+                        continue; // Too shallow or land
+                    }
                 }
 
                 const dist = calculateDistanceNm(curr, next);
                 const bearing = calculateInitialBearingDeg(curr, next);
 
-                // Sample weather at arrival time
-                const weather = await fetchPointWeather({
-                    lat: (curr.lat + next.lat) / 2,
-                    lon: (curr.lon + next.lon) / 2,
-                    timeUtc: currState.timeUtc
-                });
+                // Sample weather using coarse grid cache (2° x 2°, 6h bucket)
+                const weather = await fetchCachedWeather(
+                    (curr.lat + next.lat) / 2,
+                    (curr.lon + next.lon) / 2,
+                    currState.timeUtc
+                );
 
                 const edgeCost = evaluateEdgeCost(
                     curr,

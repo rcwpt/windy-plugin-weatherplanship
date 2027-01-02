@@ -43,10 +43,11 @@ const server = https.createServer({
     key: pems.private,
     cert: pems.cert
 }, (req, res) => {
-    // Enable CORS for Windy.com
+    // Enable CORS & Private Network Access (Chrome/Edge) for Windy.com
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', '*');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
     if (req.method === 'OPTIONS') {
         res.writeHead(200);

@@ -201,7 +201,9 @@ export function generatePrintableReportHtml(analysis: RouteAnalysis, comparison?
         statusText: string;
     }> = [];
 
-    for (let day = 1; day <= 6; day++) {
+    const actualDays = Math.max(1, Math.min(6, Math.ceil((arrMs - baseDate.getTime()) / (24 * 3600 * 1000))));
+
+    for (let day = 1; day <= actualDays; day++) {
         const targetTimeMs = baseDate.getTime() + day * 24 * 3600 * 1000;
         const targetDate = new Date(targetTimeMs);
         const dateUtcStr = `${targetDate.toISOString().slice(0, 10)} 00:00 UTC`;

@@ -67,6 +67,7 @@
     let speedUnit: SpeedUnit = 'KNOTS';
     let distanceUnit: DistanceUnit = 'NM';
     let debugMode: boolean = false;
+    let sidebarTheme: 'light' | 'dark' = 'light';
 
     let mapRenderer: RouteMapRenderer | null = null;
 
@@ -313,7 +314,9 @@
         }
     }
 
-    function handleScrubberMove(e: CustomEvent<{ distanceNm: number; lat: number; lon: number; bearing: number; timeUtc: string }>) {
+    let lastWindyTimestampUpdate = 0;
+
+    function handleScrubberMove(e: CustomEvent<{ distanceNm: number; lat: number; lon: number; bearing: number; timeUtc: string; timestampMs?: number }>) {
         if (mapRenderer) {
             mapRenderer.setVesselScrubberPosition(
                 e.detail.lat,
@@ -322,6 +325,23 @@
                 e.detail.distanceNm,
                 e.detail.timeUtc
             );
+        }
+
+        // Sync Windy's live map weather layer timestamp with the scrubber ETA (like Windy Route Planner)
+        const ts = e.detail.timestampMs;
+        if (ts && typeof ts === 'number' && !Number.isNaN(ts)) {
+            const now = Date.now();
+            if (now - lastWindyTimestampUpdate > 120) {
+                lastWindyTimestampUpdate = now;
+                try {
+                    const wStore = (window as any).W?.store;
+                    if (wStore && typeof wStore.set === 'function') {
+                        wStore.set('timestamp', ts);
+                    }
+                } catch {
+                    // Ignore in standalone / non-Windy mode
+                }
+            }
         }
     }
 
@@ -348,14 +368,14 @@
     }
 </script>
 
-<div class="weatherplanship-container">
+<div class="weatherplanship-container" class:theme-light={sidebarTheme === 'light'}>
     <!-- Top Header -->
     <header class="plugin-header">
         <div class="header-brand">
             <span class="brand-icon">⚓</span>
             <div class="brand-text">
                 <span class="brand-title">WeatherPlanShip</span>
-                <span class="brand-sub">IMO Passage Planning &bull; @c.wijaya.t</span>
+                <span class="brand-sub">IMO Passage Planning • @c.wijaya.t</span>
             </div>
         </div>
         <div class="header-actions">
@@ -366,6 +386,13 @@
             {:else if originalAnalysis}
                 <span class="status-badge badge-ready">✓ Analyzed</span>
             {/if}
+            <button
+                class="theme-btn"
+                on:click={() => (sidebarTheme = sidebarTheme === 'light' ? 'dark' : 'light')}
+                title={sidebarTheme === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
+            >
+                {sidebarTheme === 'light' ? '🌙' : '☀️'}
+            </button>
             <button class="close-btn" on:click={closePlugin} title="Close WeatherPlanShip">✕</button>
         </div>
     </header>
@@ -666,5 +693,188 @@
 
     .plugin-footer strong {
         color: #94a3b8;
+    }
+
+    .theme-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid #475569;
+        color: #f1f5f9;
+        border-radius: 4px;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+    /* ── LIGHT THEME (DEFAULT, MATCHES WINDY BOTTOM BAR) ── */
+    .weatherplanship-container.theme-light {
+        background-color: #f8fafc;
+        color: #0f172a;
+    }
+    .weatherplanship-container.theme-light .plugin-header {
+        background: #ffffff;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .weatherplanship-container.theme-light .brand-title {
+        color: #b91c1c;
+    }
+    .weatherplanship-container.theme-light .brand-sub {
+        color: #475569;
+    }
+    .weatherplanship-container.theme-light .theme-btn,
+    .weatherplanship-container.theme-light .close-btn {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+    .weatherplanship-container.theme-light .close-btn:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+    .weatherplanship-container.theme-light .plugin-nav-grid {
+        background: #f1f5f9;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .weatherplanship-container.theme-light .nav-btn {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #334155;
+    }
+    .weatherplanship-container.theme-light .nav-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .weatherplanship-container.theme-light .nav-btn.active {
+        background: #b91c1c;
+        border-color: #b91c1c;
+        color: #ffffff;
+        box-shadow: none;
+    }
+    .weatherplanship-container.theme-light .plugin-body {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+    .weatherplanship-container.theme-light .plugin-footer {
+        background: #ffffff;
+        border-top: 1px solid #cbd5e1;
+        color: #64748b;
+    }
+    .weatherplanship-container.theme-light .plugin-footer strong {
+        color: #0f172a;
+    }
+    /* Override dark card surfaces inside tabs when light theme is active */
+    .weatherplanship-container.theme-light :global(.section-card),
+    .weatherplanship-container.theme-light :global(.empty-state),
+    .weatherplanship-container.theme-light :global(.overall-risk-card),
+    .weatherplanship-container.theme-light :global(.export-box),
+    .weatherplanship-container.theme-light :global(.stat-card),
+    .weatherplanship-container.theme-light :global(.summary-card) {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.card-title) {
+        color: #b91c1c !important;
+    }
+    .weatherplanship-container.theme-light :global(.card-desc),
+    .weatherplanship-container.theme-light :global(.empty-desc),
+    .weatherplanship-container.theme-light :global(.exp-desc) {
+        color: #475569 !important;
+    }
+    .weatherplanship-container.theme-light :global(.empty-title),
+    .weatherplanship-container.theme-light :global(.exp-title),
+    .weatherplanship-container.theme-light :global(.h-title) {
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.hazard-item),
+    .weatherplanship-container.theme-light :global(.cyclone-card) {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(input),
+    .weatherplanship-container.theme-light :global(select),
+    .weatherplanship-container.theme-light :global(textarea) {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+    }
+
+    /* Fix remaining dark navy buttons/cards/banners across all 9 tabs in Light mode */
+    .weatherplanship-container.theme-light :global(.btn-secondary),
+    .weatherplanship-container.theme-light :global(.sample-btn),
+    .weatherplanship-container.theme-light :global(.mode-card),
+    .weatherplanship-container.theme-light :global(.model-card),
+    .weatherplanship-container.theme-light :global(.stat-box),
+    .weatherplanship-container.theme-light :global(.detail-card),
+    .weatherplanship-container.theme-light :global(.eta-banner),
+    .weatherplanship-container.theme-light :global(.eta-summary-card),
+    .weatherplanship-container.theme-light :global(.local-time-banner),
+    .weatherplanship-container.theme-light :global(.note-box),
+    .weatherplanship-container.theme-light :global(.hero-banner),
+    .weatherplanship-container.theme-light :global(.author-card),
+    .weatherplanship-container.theme-light :global(.info-card) {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.btn-secondary:hover),
+    .weatherplanship-container.theme-light :global(.sample-btn:hover),
+    .weatherplanship-container.theme-light :global(.mode-card:hover),
+    .weatherplanship-container.theme-light :global(.model-card:hover) {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.mode-card.active),
+    .weatherplanship-container.theme-light :global(.model-card.active) {
+        background: #fef2f2 !important;
+        border-color: #b91c1c !important;
+        color: #0f172a !important;
+    }
+
+    /* Fix dark table headers & low-contrast body rows in Light mode */
+    .weatherplanship-container.theme-light :global(table thead th),
+    .weatherplanship-container.theme-light :global(table th) {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+    }
+    .weatherplanship-container.theme-light :global(table tbody td),
+    .weatherplanship-container.theme-light :global(table td) {
+        color: #1e293b !important;
+        border-color: #e2e8f0 !important;
+    }
+    .weatherplanship-container.theme-light :global(table tbody tr.active),
+    .weatherplanship-container.theme-light :global(table tbody tr.selected) {
+        background: #fee2e2 !important;
+        color: #0f172a !important;
+    }
+
+    /* Fix white-on-white / faint grey text in WEATHER, ROUTING, HAZARDS, SETTINGS, ABOUT */
+    .weatherplanship-container.theme-light :global(label),
+    .weatherplanship-container.theme-light :global(strong),
+    .weatherplanship-container.theme-light :global(h2),
+    .weatherplanship-container.theme-light :global(h3),
+    .weatherplanship-container.theme-light :global(h4),
+    .weatherplanship-container.theme-light :global(.leg-detail-title),
+    .weatherplanship-container.theme-light :global(.risk-summary),
+    .weatherplanship-container.theme-light :global(.h-desc),
+    .weatherplanship-container.theme-light :global(.h-loc),
+    .weatherplanship-container.theme-light :global(.stat-value),
+    .weatherplanship-container.theme-light :global(.info-value),
+    .weatherplanship-container.theme-light :global(.cap-title),
+    .weatherplanship-container.theme-light :global(.checkbox-label) {
+        color: #0f172a !important;
+    }
+    .weatherplanship-container.theme-light :global(.stat-label),
+    .weatherplanship-container.theme-light :global(.info-label),
+    .weatherplanship-container.theme-light :global(.cap-desc),
+    .weatherplanship-container.theme-light :global(.meta-text),
+    .weatherplanship-container.theme-light :global(.slider-label) {
+        color: #334155 !important;
     }
 </style>

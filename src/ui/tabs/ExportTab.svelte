@@ -54,6 +54,21 @@
         showPreviewModal = true;
     }
 
+    function portalToBody(node: HTMLElement) {
+        document.body.appendChild(node);
+        return {
+            destroy() {
+                if (node.parentNode) node.parentNode.removeChild(node);
+            }
+        };
+    }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key === 'Escape' && showPreviewModal) {
+            showPreviewModal = false;
+        }
+    }
+
     function printReport() {
         if (!analysis) return;
         const html = generatePrintableReportHtml(analysis, comparison || undefined);
@@ -62,6 +77,10 @@
         const win = window.open(url, '_blank');
         if (win) {
             win.focus();
+        } else {
+            // Fallback to in-app preview modal if popup/blob tabs are blocked
+            previewReportHtml = html;
+            showPreviewModal = true;
         }
     }
 
@@ -85,8 +104,11 @@
             <p class="card-desc">Interactive Print & Layout Studio with customizable paper sizes (A4, A3, Letter, Legal), orientation (Portrait/Landscape), margin controls, font scaling, and multi-layered Chart.js visualization.</p>
 
             <div class="btn-group">
-                <button class="btn btn-action" on:click={printReport}>
+                <button class="btn btn-action" on:click={openReportPreview}>
                     🖨️ OPEN PRINT & LAYOUT STUDIO (WITH CUSTOM SIDEBAR)
+                </button>
+                <button class="btn btn-secondary" on:click={printReport} style="margin-top:6px;width:100%;">
+                    ↗ Open Studio in New Browser Tab
                 </button>
                 <button class="btn btn-secondary" on:click={downloadReportHtml} style="margin-top:6px;width:100%;">
                     💾 Download Standalone HTML Report File
@@ -131,6 +153,25 @@
     {/if}
 </div>
 
+<svelte:window on:keydown={handleKeydown} />
+
+{#if showPreviewModal}
+    <div class="report-modal-backdrop" use:portalToBody role="dialog" aria-modal="true" aria-label="Print and Layout Studio">
+        <div class="report-modal-header">
+            <span class="report-modal-title">🖨️ Passage Report — Print & Layout Studio</span>
+            <div class="report-modal-actions">
+                <button class="btn-modal-download" on:click={downloadReportHtml}>💾 Download HTML</button>
+                <button class="btn-modal-close" on:click={() => (showPreviewModal = false)} title="Close (Esc)">✕ Close</button>
+            </div>
+        </div>
+        <iframe
+            class="report-modal-iframe"
+            title="Passage Report Preview"
+            srcdoc={previewReportHtml}
+        ></iframe>
+    </div>
+{/if}
+
 <style>
     .tab-content { display: flex; flex-direction: column; gap: 14px; }
     .empty-state { text-align: center; padding: 40px 20px; background: #162032; border-radius: 8px; border: 1px dashed #334155; }
@@ -153,4 +194,57 @@
     .exp-icon { font-size: 20px; margin-bottom: 4px; }
     .exp-title { font-size: 12px; font-weight: 700; color: #f8fafc; }
     .exp-desc { font-size: 10.5px; color: #94a3b8; line-height: 1.3; margin: 4px 0 10px 0; flex: 1; }
+
+    .report-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: #0f172a;
+        display: flex;
+        flex-direction: column;
+    }
+    .report-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 16px;
+        background: #1e293b;
+        border-bottom: 1px solid #334155;
+        color: #f8fafc;
+        flex-shrink: 0;
+    }
+    .report-modal-title {
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .report-modal-actions {
+        display: flex;
+        gap: 8px;
+    }
+    .btn-modal-download {
+        background: #0284c7;
+        color: #ffffff;
+        border: none;
+        border-radius: 4px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-modal-close {
+        background: #dc2626;
+        color: #ffffff;
+        border: none;
+        border-radius: 4px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .report-modal-iframe {
+        flex: 1;
+        width: 100%;
+        border: none;
+        background: #ffffff;
+    }
 </style>
